@@ -624,6 +624,137 @@ app.get('/verify-bot', async (req, res) => {
 </html>`);
 });
 
+// Hosted password reset page linked from reset emails
+app.get('/reset-password', (_req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Password — Amygdala</title>
+  <link rel="icon" type="image/png" href="/fevicon.png?v=4">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(62, 142, 126, 0.12), transparent 65%), #090b0d;
+      color: #e4eeea;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: #121519;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 30px 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    .logo { width: 44px; height: 44px; border-radius: 10px; display: block; margin-bottom: 14px; }
+    h1 { font-size: 20px; font-weight: 700; margin-bottom: 6px; color: #e4eeea; }
+    p.sub { font-size: 13px; color: #98a2a0; line-height: 1.5; margin-bottom: 20px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #a9cdb8; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      background: #090b0d;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: #e4eeea;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    input:focus { outline: none; border-color: #3e8e7e; }
+    button {
+      width: 100%;
+      background: #2f7a6b;
+      color: #f4f9f7;
+      border: 1px solid rgba(228, 238, 234, 0.22);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #3e8e7e; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .msg { margin-top: 14px; font-size: 13px; line-height: 1.45; min-height: 18px; }
+    .msg.ok { color: #a9cdb8; }
+    .msg.err { color: #f0b8a8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="/fevicon.png?v=4" alt="Amygdala" class="logo">
+    <h1>Reset Password</h1>
+    <p class="sub">Enter your reset token (if not pre-filled) and choose a new password of at least 8 characters.</p>
+    <form id="resetForm">
+      <label for="tokenInput">Reset Token</label>
+      <input id="tokenInput" type="text" placeholder="Paste single-use reset token" required>
+      <label for="pwInput">New Password</label>
+      <input id="pwInput" type="password" placeholder="At least 8 characters" minlength="8" required>
+      <label for="pwConfirm">Confirm Password</label>
+      <input id="pwConfirm" type="password" placeholder="Re-enter new password" minlength="8" required>
+      <button id="submitBtn" type="submit">Update Password</button>
+    </form>
+    <div id="statusMsg" class="msg"></div>
+  </div>
+  <script>
+    var params = new URLSearchParams(window.location.search);
+    var tokenInput = document.getElementById('tokenInput');
+    var initialToken = params.get('token') || '';
+    if (initialToken) tokenInput.value = initialToken;
+
+    document.getElementById('resetForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      var st = document.getElementById('statusMsg');
+      var btn = document.getElementById('submitBtn');
+      var token = tokenInput.value.trim();
+      var pw = document.getElementById('pwInput').value;
+      var confirmPw = document.getElementById('pwConfirm').value;
+
+      if (pw !== confirmPw) {
+        st.className = 'msg err';
+        st.textContent = 'Passwords do not match.';
+        return;
+      }
+
+      btn.disabled = true;
+      st.className = 'msg';
+      st.textContent = 'Updating password...';
+
+      try {
+        var res = await fetch('/console/auth/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: token, newPassword: pw })
+        });
+        var data = await res.json();
+        if (!res.ok) {
+          st.className = 'msg err';
+          st.textContent = data.error || 'Could not reset password.';
+        } else {
+          st.className = 'msg ok';
+          st.textContent = 'Password updated successfully. You can now sign in with your new password.';
+          document.getElementById('resetForm').reset();
+        }
+      } catch (err) {
+        st.className = 'msg err';
+        st.textContent = 'Network error. Please try again.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>`);
+});
+
 // Auth callback landing page for OAuth redirects
 app.get('/auth/callback', (_req, res) => {
   res.setHeader('Content-Type', 'text/html');
