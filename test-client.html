@@ -181,7 +181,7 @@
     }
 
     .capsule-tabs {
-      background: #0d2623;
+      background: #0e1013;
       border: 1px solid var(--card-border);
       border-radius: 999px;
       padding: 4px;
@@ -1129,7 +1129,7 @@
       margin-bottom: 12px;
     }
     .code-tab-btn {
-      background: #0f302c;
+      background: #0e1013;
       border: 1px solid var(--card-border);
       color: var(--text-muted);
       padding: 6px 14px;
@@ -1147,7 +1147,7 @@
 
     .code-box-container {
       position: relative;
-      background: #0c221f;
+      background: #0b0d10;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       padding: 16px;
@@ -1233,7 +1233,7 @@
 
     /* Universal Code Display Box */
     .code-display-box {
-      background: #0c221f;
+      background: #0b0d10;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       padding: 14px 16px;
@@ -1498,7 +1498,7 @@
       margin-top: 16px;
     }
     .step-card {
-      background: #0f302c;
+      background: #0e1013;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 16px;
@@ -1632,7 +1632,7 @@
     }
 
     .active-key-item {
-      background: #0f302c;
+      background: #0e1013;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 14px 16px;
@@ -1702,7 +1702,7 @@
       left: 0;
       width: 290px;
       max-width: 85vw;
-      background: #0d2623;
+      background: #0e1013;
       border-right: 1px solid var(--card-border);
       z-index: 130;
       padding: 20px 16px;
@@ -2231,7 +2231,7 @@
       margin-bottom: 20px;
     }
     .tenant-stat-card {
-      background: #0f302c;
+      background: #0e1013;
       padding: 16px;
       border-radius: 12px;
       border: 1px solid var(--card-border);
@@ -2258,160 +2258,245 @@
     }
 
     /* ==========================================================================
-       BOTANICAL FOREST STUDIO (#E4EEEA #A9CDB8 #3E8E7E #123B36)
+       OBSIDIAN NEUTRAL + TASTEFUL TEAL ACCENT (#E4EEEA #A9CDB8 #3E8E7E #123B36)
+       90% clean neutral charcoal · 10% restrained brand accents
        ========================================================================== */
     :root {
-      --pine-deep: #123b36;
-      --sage-soft: #a9cdb8;
-      --botanical-teal: #3e8e7e;
-      --mint-mist: #e4eeea;
-      --teal-ink: #081816;
+      --bg: #090b0d;
+      --bg-surface: #0e1013;
+      --sidebar-bg: #0b0d10;
+      --card-bg: #121519;
+      --card-elevated: #181c21;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-border-hover: rgba(255, 255, 255, 0.16);
+      --input-bg: #0d1014;
+      --input-border: rgba(255, 255, 255, 0.11);
+      --text: #e4eeea;
+      --text-muted: #98a2a0;
+      --text-dim: #66706e;
+      --accent: #3e8e7e;
+      --accent-strong: #2f7a6b;
+      --accent-hover: #3e8e7e;
+      --accent-soft: #a9cdb8;
+      --accent-pine: #123b36;
+      --success: #6ee7b7;
+      --success-bg: rgba(18, 59, 54, 0.72);
+      --success-border: rgba(62, 142, 126, 0.45);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.12);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.1);
+      --danger-border: rgba(248, 113, 113, 0.28);
+      --method-get: #6ee7b7;
+      --method-get-bg: rgba(18, 59, 54, 0.65);
+      --method-post: #a9cdb8;
+      --method-post-bg: rgba(62, 142, 126, 0.16);
+      --method-delete: #f87171;
+      --method-delete-bg: rgba(248, 113, 113, 0.12);
+      --method-patch: #fcd34d;
+      --method-patch-bg: rgba(245, 158, 11, 0.12);
     }
 
     body {
-      background-color: #0a1a18;
+      background-color: #090b0d !important;
       background-image:
-        radial-gradient(ellipse at 12% 0%, rgba(62, 142, 126, 0.07) 0%, transparent 45%),
-        radial-gradient(ellipse at 88% 100%, rgba(18, 59, 54, 0.14) 0%, transparent 48%);
+        radial-gradient(ellipse 60% 35% at 50% -10%, rgba(62, 142, 126, 0.11) 0%, transparent 70%) !important;
+      color: var(--text);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
 
-    /* High-contrast espresso ink on Champagne Gold primary buttons & badges */
+    /* Subtle neutral orbs instead of green bath */
+    .orb-1 {
+      background: radial-gradient(circle, rgba(62, 142, 126, 0.08) 0%, transparent 65%) !important;
+    }
+    .orb-2 {
+      background: radial-gradient(circle, rgba(169, 205, 184, 0.03) 0%, transparent 65%) !important;
+    }
+    .celestial-arc {
+      background: radial-gradient(ellipse at 80% 0%, rgba(62, 142, 126, 0.09) 0%, transparent 65%) !important;
+    }
+
+    /* Primary buttons — sharp Supabase-style dark emerald with crisp white text */
     .btn-submit,
     .btn-create-key-primary,
     .btn-copy-prompt,
     .step-num-badge {
-      color: #081816 !important;
-      background: #3e8e7e;
-      border: 1px solid rgba(228, 238, 234, 0.35);
-      box-shadow: 0 4px 14px rgba(4, 14, 12, 0.45);
-      font-weight: 700;
+      background: #2f7a6b !important;
+      color: #f4f9f7 !important;
+      border: 1px solid rgba(169, 205, 184, 0.28) !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+      font-weight: 600 !important;
     }
     .btn-submit:hover,
     .btn-create-key-primary:hover,
     .btn-copy-prompt:hover {
-      background: #a9cdb8;
-      color: #081816 !important;
+      background: #3e8e7e !important;
+      color: #ffffff !important;
+      border-color: rgba(169, 205, 184, 0.45) !important;
     }
     .btn-copy-prompt.copied {
-      background: #a9cdb8 !important;
-      color: #081816 !important;
-      border-color: rgba(168, 207, 178, 0.45) !important;
+      background: #123b36 !important;
+      color: #a9cdb8 !important;
+      border-color: rgba(62, 142, 126, 0.6) !important;
     }
 
-    /* Dark ink inside gold avatars */
+    /* Refined avatar monogram */
     .user-avatar-sm,
     .profile-avatar-round {
-      background: linear-gradient(135deg, #3e8e7e 0%, #a9cdb8 100%) !important;
-      color: #081816 !important;
-      box-shadow: 0 6px 16px rgba(4, 14, 12, 0.45) !important;
+      background: #123b36 !important;
+      color: #e4eeea !important;
+      border: 1px solid rgba(169, 205, 184, 0.35) !important;
+      box-shadow: none !important;
     }
 
-    /* Consistent refined radii and hairline borders */
-    .login-container {
-      background: #123b36;
-      border: 1px solid rgba(62, 142, 126, 0.18);
-      border-radius: 18px;
-      padding: 36px 32px;
-      box-shadow: 0 18px 42px rgba(4, 14, 12, 0.55), inset 0 1px 0 rgba(228, 238, 234, 0.08);
+    /* Clean charcoal sidebar */
+    .sidebar {
+      width: 244px;
+      background: #0b0d10 !important;
+      border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+      padding: 20px 12px;
+      box-shadow: none !important;
     }
-    .brain-glow-wrap {
-      width: 60px;
-      height: 60px;
-      border-radius: 16px;
-      background: #0d2623;
-      border: 1px solid rgba(62, 142, 126, 0.25);
-      box-shadow: 0 6px 18px rgba(4, 14, 12, 0.4);
+    .main-wrapper {
+      margin-left: 244px;
+      background: transparent !important;
     }
     .brand-img {
       border-radius: 9px;
-      border: 1px solid rgba(62, 142, 126, 0.2);
-    }
-    .sidebar {
-      width: 248px;
-      background: #0d2623;
-      border-right: 1px solid rgba(169, 205, 184, 0.18);
-      padding: 22px 14px;
-    }
-    .main-wrapper {
-      margin-left: 248px;
-      background: transparent;
+      border: 1px solid rgba(169, 205, 184, 0.18);
     }
     .nav-item {
-      border-radius: 9px;
-      padding: 9px 12px;
+      border-radius: 8px;
+      padding: 8px 12px;
       font-size: 13.5px;
-      color: #a9cdb8;
+      color: #98a2a0 !important;
     }
     .nav-item:hover {
-      background: rgba(18, 59, 54, 0.24);
-      color: #e4eeea;
+      background: rgba(255, 255, 255, 0.05) !important;
+      color: #e4eeea !important;
     }
     .nav-item.active {
-      background: rgba(62, 142, 126, 0.12);
-      color: #e4eeea;
-      box-shadow: inset 0 0 0 1px rgba(62, 142, 126, 0.2);
+      background: rgba(62, 142, 126, 0.12) !important;
+      color: #e4eeea !important;
+      box-shadow: inset 0 0 0 1px rgba(62, 142, 126, 0.25) !important;
     }
     .nav-item.active::before {
-      background: #3e8e7e;
-      width: 3px;
+      background: #3e8e7e !important;
+      width: 2.5px;
     }
     .sidebar-card {
-      background: linear-gradient(155deg, rgba(18, 59, 54, 0.25) 0%, #123b36 100%);
-      border: 1px solid rgba(62, 142, 126, 0.16);
-      border-radius: 14px;
+      background: #121519 !important;
+      border: 1px solid rgba(255, 255, 255, 0.07) !important;
+      border-radius: 12px;
+      box-shadow: none !important;
+    }
+    .sidebar-wave path {
+      stroke: #3e8e7e !important;
     }
 
-    /* Clean, uncluttered topbar */
+    /* Crisp minimal topbar */
     .topbar {
-      height: 64px;
-      background: rgba(11, 30, 27, 0.96);
-      border-bottom: 1px solid rgba(169, 205, 184, 0.16);
+      height: 60px;
+      background: rgba(11, 13, 16, 0.94) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
       padding: 0 28px;
-      gap: 14px;
+      gap: 12px;
     }
     .search-box {
-      width: 280px;
-      background: #123b36;
-      border: 1px solid rgba(169, 205, 184, 0.22);
-      border-radius: 9px;
-      padding: 7px 12px;
+      width: 260px;
+      background: #121519 !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      border-radius: 8px;
+      padding: 6px 11px;
     }
-    .search-box input { color: #e4eeea; }
-    .search-box input::placeholder { color: #7ea896; }
+    .search-box:focus-within {
+      border-color: rgba(62, 142, 126, 0.65) !important;
+      box-shadow: 0 0 0 3px rgba(62, 142, 126, 0.14) !important;
+    }
+    .search-box input { color: #e4eeea !important; }
+    .search-box input::placeholder { color: #66706e !important; }
+    .search-kbd {
+      background: rgba(255, 255, 255, 0.06) !important;
+      color: #7d8785 !important;
+    }
     .project-switcher-wrap {
-      background: #123b36;
-      border: 1px solid rgba(169, 205, 184, 0.24);
-      border-radius: 9px;
-      padding: 6px 10px;
+      background: #121519 !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+    .project-switcher-label {
+      color: #66706e !important;
+      font-size: 10px;
+    }
+    .project-switcher-select {
+      color: #e4eeea !important;
+      font-size: 12.5px;
+    }
+    .project-switcher-select option {
+      background: #121519 !important;
+      color: #e4eeea !important;
     }
     .cloud-badge {
-      background: #123b36;
-      border: 1px solid rgba(169, 205, 184, 0.2);
-      color: #c4decf;
-      padding: 6px 12px;
+      background: #121519 !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      color: #98a2a0 !important;
+      padding: 5px 11px;
+      font-size: 12px;
+    }
+    .cloud-dot,
+    .pulse-dot {
+      background: #3e8e7e !important;
+      box-shadow: 0 0 8px rgba(62, 142, 126, 0.8) !important;
     }
     .topbar-icon-btn,
     .user-pill {
-      background: #123b36;
-      border-color: rgba(169, 205, 184, 0.22);
+      background: #121519 !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      color: #98a2a0 !important;
     }
+    .user-pill { color: #e4eeea !important; }
+    .topbar-icon-btn:hover,
+    .user-pill:hover {
+      background: #181c21 !important;
+      border-color: rgba(255, 255, 255, 0.18) !important;
+      color: #e4eeea !important;
+    }
+    .badge-dot { background: #3e8e7e !important; }
 
-    /* Calm, spacious content layout */
+    /* Clean charcoal cards with razor-thin borders */
     .content-body {
       padding: 28px 32px 48px;
-      max-width: 1320px;
+      max-width: 1280px;
     }
     .welcome-header-card h1 {
-      font-size: 26px;
-      font-weight: 800;
-      color: #e4eeea;
+      font-size: 25px;
+      font-weight: 700;
+      color: #e4eeea !important;
       letter-spacing: -0.025em;
     }
     .welcome-header-card p {
-      color: #a9cdb8;
+      color: #8b9593 !important;
       font-size: 13.5px;
+    }
+    .quote-text { color: #98a2a0 !important; font-size: 12.5px; }
+    .quote-author { color: #66706e !important; }
+
+    .login-container {
+      background: #111418 !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      border-radius: 16px;
+      padding: 36px 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55) !important;
+    }
+    .brain-glow-wrap {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: #123b36 !important;
+      border: 1px solid rgba(169, 205, 184, 0.28) !important;
+      box-shadow: none !important;
     }
     .glass-card-panel,
     .profile-banner-card,
@@ -2421,166 +2506,247 @@
     .bottom-action-card,
     .tenant-panel,
     .tenant-stat-card,
-    .modal-card {
-      background: #123b36;
-      border: 1px solid rgba(62, 142, 126, 0.14);
-      border-radius: 14px;
-      box-shadow: 0 8px 20px rgba(4, 14, 12, 0.36), inset 0 1px 0 rgba(228, 238, 234, 0.05);
+    .modal-card,
+    .user-dropdown-menu,
+    .search-palette {
+      background: #121519 !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
     }
     .profile-banner-card {
-      background: linear-gradient(135deg, #15453f 0%, #10332f 100%);
+      background: linear-gradient(120deg, #121519 60%, rgba(18, 59, 54, 0.35) 100%) !important;
       padding: 22px 26px;
     }
     .stat-card-box:hover,
     .bottom-action-card:hover,
-    .project-card-box:hover {
-      background: #184c45;
-      border-color: rgba(62, 142, 126, 0.32);
+    .project-card-box:hover,
+    .glass-card-panel:hover {
+      background: #171b20 !important;
+      border-color: rgba(255, 255, 255, 0.16) !important;
     }
     .stat-circle-icon,
     .action-circle-icon,
     .project-icon-box {
-      background: #184e47;
-      border: 1px solid rgba(169, 205, 184, 0.24);
-      color: #a9cdb8;
+      background: #1a1e23 !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      color: #a9cdb8 !important;
     }
+    .stat-big-val { color: #e4eeea !important; font-weight: 700; }
+    .stat-sub-label { color: #8b9593 !important; }
+    .stat-progress-bar { background: rgba(255, 255, 255, 0.08) !important; }
+    .stat-progress-fill { background: #3e8e7e !important; }
+
+    /* Purposeful semantic badges (#123B36 pine + #A9CDB8 sage ONLY for verified/active/prod) */
+    .verified-badge-pill,
+    .badge-production {
+      background: #123b36 !important;
+      color: #a9cdb8 !important;
+      border: 1px solid rgba(62, 142, 126, 0.45) !important;
+    }
+    .badge-staging {
+      background: rgba(245, 158, 11, 0.12) !important;
+      color: #fbbf24 !important;
+      border-color: rgba(245, 158, 11, 0.32) !important;
+    }
+    .badge-development {
+      background: rgba(56, 189, 248, 0.12) !important;
+      color: #7dd3fc !important;
+      border-color: rgba(56, 189, 248, 0.3) !important;
+    }
+    .user-dropdown-plan {
+      background: #123b36 !important;
+      color: #a9cdb8 !important;
+      border: 1px solid rgba(62, 142, 126, 0.4) !important;
+    }
+
+    /* Buttons & inputs */
     .btn-outline-project {
-      background: #184c45;
-      color: #e4eeea;
-      border: 1px solid rgba(169, 205, 184, 0.3);
-      border-radius: 9px;
+      background: #181c21 !important;
+      color: #e4eeea !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      border-radius: 8px;
     }
     .btn-outline-project:hover {
-      background: #1f5f57;
-      border-color: #3e8e7e;
+      background: #21262d !important;
+      border-color: rgba(255, 255, 255, 0.24) !important;
     }
     .btn-refresh-tenant {
-      background: rgba(18, 59, 54, 0.26);
-      border: 1px solid rgba(62, 142, 126, 0.26);
-      color: #e4eeea;
+      background: #181c21 !important;
+      border: 1px solid rgba(255, 255, 255, 0.11) !important;
+      color: #d0d7d5 !important;
       border-radius: 8px;
     }
     .btn-refresh-tenant:hover {
-      background: rgba(62, 142, 126, 0.16);
-      border-color: #3e8e7e;
+      background: #21262d !important;
+      border-color: rgba(62, 142, 126, 0.5) !important;
+      color: #e4eeea !important;
+    }
+    .btn-square-arrow {
+      background: #1a1e23 !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      color: #98a2a0 !important;
     }
     .btn-square-arrow:hover {
-      background: #3e8e7e;
-      color: #081816;
-      border-color: #3e8e7e;
+      background: #2f7a6b !important;
+      color: #fff !important;
+      border-color: #3e8e7e !important;
     }
-    .code-box-container,
-    .code-display-box {
-      background: #0a1a18;
-      border: 1px solid rgba(169, 205, 184, 0.2);
-      border-radius: 10px;
-      color: #e4eeea;
+    .btn-delete-key,
+    .btn-revoke-session {
+      background: rgba(248, 113, 113, 0.1) !important;
+      border: 1px solid rgba(248, 113, 113, 0.26) !important;
+      color: #fca5a5 !important;
     }
-    .code-tab-btn {
-      background: #0d2623;
-      border-color: rgba(169, 205, 184, 0.2);
-      color: #a9cdb8;
+    .btn-delete-key:hover,
+    .btn-revoke-session:hover {
+      background: rgba(248, 113, 113, 0.2) !important;
     }
-    .code-tab-btn.active {
-      background: rgba(62, 142, 126, 0.14);
-      color: #e4eeea;
-      border-color: rgba(62, 142, 126, 0.4);
+    .btn-logout-pill {
+      background: rgba(248, 113, 113, 0.1) !important;
+      border: 1px solid rgba(248, 113, 113, 0.26) !important;
+      color: #fca5a5 !important;
     }
     .capsule-tabs {
-      background: #0d2623;
-      border: 1px solid rgba(169, 205, 184, 0.22);
+      background: #0b0d10 !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
     }
     .capsule-tab.active {
-      background: #1a514a;
-      color: #e4eeea;
-      box-shadow: inset 0 1px 0 rgba(228, 238, 234, 0.18);
+      background: #1f242b !important;
+      color: #e4eeea !important;
+      box-shadow: none !important;
     }
     .btn-oauth {
-      background: #0d2623;
-      border: 1px solid rgba(169, 205, 184, 0.26);
-      color: #e4eeea;
-      border-radius: 10px;
+      background: #161a1f !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      color: #e4eeea !important;
+      border-radius: 9px;
     }
     .btn-oauth:hover {
-      background: #184c45;
-      border-color: #3e8e7e;
+      background: #1e2329 !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
     }
     .glass-input {
-      background: #0d2623;
-      border: 1px solid rgba(169, 205, 184, 0.28);
-      color: #e4eeea;
-      border-radius: 10px;
+      background: #0d1014 !important;
+      border: 1px solid rgba(255, 255, 255, 0.11) !important;
+      color: #e4eeea !important;
+      border-radius: 9px;
     }
-    .glass-input::placeholder { color: #7ea896; }
+    .glass-input::placeholder { color: #5f6866 !important; }
     .glass-input:focus {
-      border-color: #3e8e7e;
-      background: #103430;
-      box-shadow: 0 0 0 3px rgba(62, 142, 126, 0.16);
+      border-color: #3e8e7e !important;
+      background: #0f1318 !important;
+      box-shadow: 0 0 0 3px rgba(62, 142, 126, 0.16) !important;
     }
-    .docs-hero-card {
-      background: linear-gradient(135deg, rgba(18, 59, 54, 0.26) 0%, #123b36 100%);
-      border: 1px solid rgba(62, 142, 126, 0.22);
-      border-radius: 16px;
+
+    /* Crisp dark code editor styling + clean readable syntax highlighting */
+    .code-box-container,
+    .code-display-box {
+      background: #0b0d10 !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      border-radius: 9px;
+      color: #dce4e1 !important;
+    }
+    .code-tab-btn {
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      color: #8b9593 !important;
+      border-radius: 7px;
+      padding: 5px 11px;
+    }
+    .code-tab-btn:hover { color: #e4eeea !important; background: rgba(255, 255, 255, 0.05) !important; }
+    .code-tab-btn.active {
+      background: rgba(62, 142, 126, 0.16) !important;
+      color: #e4eeea !important;
+      border-color: rgba(62, 142, 126, 0.4) !important;
+    }
+    .tok-kw { color: #c4b5fd !important; font-weight: 600; }
+    .tok-str { color: #a9cdb8 !important; }
+    .tok-url { color: #7dd3fc !important; text-decoration: none !important; }
+    .tok-flag { color: #fcd34d !important; font-weight: 600; }
+    .tok-method { color: #6ee7b7 !important; font-weight: 700; }
+    .tok-fn { color: #93c5fd !important; }
+    .tok-prop { color: #a9cdb8 !important; }
+    .tok-num { color: #fdba74 !important; }
+    .tok-comment { color: #6e7781 !important; font-style: italic; }
+
+    /* Docs, agent prompt & tables */
+    .docs-hero-card,
+    .agent-prompt-callout {
+      background: linear-gradient(135deg, #121519 55%, rgba(18, 59, 54, 0.35) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      border-radius: 14px;
     }
     .docs-subtab.active {
-      background: rgba(62, 142, 126, 0.14);
-      border-color: rgba(62, 142, 126, 0.35);
-      color: #e4eeea;
+      background: rgba(62, 142, 126, 0.16) !important;
+      border-color: rgba(62, 142, 126, 0.4) !important;
+      color: #e4eeea !important;
     }
-    .agent-prompt-callout {
-      background: linear-gradient(135deg, rgba(18, 59, 54, 0.28) 0%, #123b36 100%);
-      border: 1px solid rgba(62, 142, 126, 0.3);
-      border-radius: 16px;
+    .step-card,
+    .active-key-item {
+      background: #0e1013 !important;
+      border: 1px solid rgba(255, 255, 255, 0.07) !important;
+      border-radius: 10px;
     }
     .tenant-table th {
-      color: #a9cdb8;
-      border-bottom: 1px solid rgba(169, 205, 184, 0.2);
+      color: #8b9593 !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
       font-size: 11px;
       letter-spacing: 0.05em;
     }
     .tenant-table td {
-      border-bottom: 1px solid rgba(169, 205, 184, 0.1);
-      color: #d3e7dc;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+      color: #d4dcda !important;
     }
     .session-status.active {
-      background: rgba(169, 205, 184, 0.16);
-      color: #d0e6d9;
-      border: 1px solid rgba(169, 205, 184, 0.32);
+      background: #123b36 !important;
+      color: #a9cdb8 !important;
+      border: 1px solid rgba(62, 142, 126, 0.45) !important;
     }
     .session-status.revoked {
-      background: rgba(18, 59, 54, 0.28);
-      color: #3e8e7e;
-      border: 1px solid rgba(62, 142, 126, 0.28);
+      background: rgba(255, 255, 255, 0.06) !important;
+      color: #98a2a0 !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
     }
-    .active-key-item {
-      background: #0f2f2b;
-      border: 1px solid rgba(169, 205, 184, 0.2);
-      border-radius: 12px;
+    .create-project-prompt-card {
+      background: #0e1013 !important;
+      border: 1px dashed rgba(255, 255, 255, 0.14) !important;
+    }
+    .create-project-prompt-card:hover {
+      border-color: rgba(62, 142, 126, 0.55) !important;
+      background: rgba(18, 59, 54, 0.16) !important;
     }
     .app-footer {
-      background: #0b1e1b;
-      border-top: 1px solid rgba(169, 205, 184, 0.14);
-      color: #7ea896;
+      background: #0b0d10 !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+      color: #66706e !important;
     }
-    .app-footer a { color: #a9cdb8; }
-    .app-footer a:hover { color: #3e8e7e; }
+    .app-footer a { color: #8b9593 !important; }
+    .app-footer a:hover { color: #e4eeea !important; }
     .amygdala-toast {
-      background: #184e47;
-      color: #e4eeea;
-      border: 1px solid rgba(62, 142, 126, 0.45);
+      background: #123b36 !important;
+      color: #e4eeea !important;
+      border: 1px solid rgba(62, 142, 126, 0.55) !important;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
     }
     .mobile-drawer {
-      background: #0d2623;
-      border-right-color: rgba(169, 205, 184, 0.2);
+      background: #0b0d10 !important;
+      border-right-color: rgba(255, 255, 255, 0.08) !important;
     }
     .mobile-bottom-nav {
-      background: rgba(11, 30, 27, 0.96);
-      border-top-color: rgba(169, 205, 184, 0.2);
+      background: rgba(11, 13, 16, 0.96) !important;
+      border-top-color: rgba(255, 255, 255, 0.08) !important;
     }
     .mobile-bottom-item.active,
     .mobile-bottom-item.active svg {
-      color: #a9cdb8;
-      stroke: #a9cdb8;
+      color: #a9cdb8 !important;
+      stroke: #a9cdb8 !important;
+    }
+    .modal-card div[style*="background: #0f302c"],
+    .glass-card-panel div[style*="background: #0f302c"],
+    #section-projects div[style*="background: #0f302c"] {
+      background: #0d1014 !important;
+      border-color: rgba(255, 255, 255, 0.07) !important;
     }
     @media (max-width: 1100px) {
       .tenant-stats-row { grid-template-columns: repeat(2, 1fr); }
@@ -2590,7 +2756,6 @@
       .content-body { padding: 18px 14px 86px; }
       .search-box { width: auto; flex: 1; }
     }
-
   </style>
 </head>
 <body>
@@ -3306,15 +3471,15 @@
             </div>
 
             <div class="project-details-grid">
-              <div style="background: #0f302c; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
+              <div style="background: #0e1013; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
                 <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Environment</div>
                 <div style="font-size: 14px; font-weight: 600; color: #e4eeea; margin-top: 4px; text-transform: capitalize;" id="projEnvValue">Production</div>
               </div>
-              <div style="background: #0f302c; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
+              <div style="background: #0e1013; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
                 <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Base Service URL</div>
                 <div style="font-size: 13px; font-family: var(--font-mono); color: #3e8e7e; margin-top: 4px; word-break: break-word; overflow-wrap: anywhere;">https://amygdala-api-37nt.onrender.com</div>
               </div>
-              <div style="background: #0f302c; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
+              <div style="background: #0e1013; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
                 <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Allowed Origins</div>
                 <div style="font-size: 13px; font-family: var(--font-mono); color: #e4eeea; margin-top: 4px; word-break: break-word;" id="projOriginsValue">*</div>
               </div>
@@ -3497,7 +3662,7 @@
 
                 <div style="flex: 1; min-width: 260px;">
                   <div style="font-size: 12px; color: var(--text-dim); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Manual Secret Key</div>
-                  <div id="mfaSecretVal" style="font-family: var(--font-mono); font-size: 13px; color: #3e8e7e; background: #0f302c; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--card-border); margin-bottom: 16px; word-break: break-all;"></div>
+                  <div id="mfaSecretVal" style="font-family: var(--font-mono); font-size: 13px; color: #3e8e7e; background: #0e1013; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--card-border); margin-bottom: 16px; word-break: break-all;"></div>
 
                   <div style="font-size: 12px; color: var(--text-dim); margin-bottom: 6px;">Enter 6-Digit Verification Code:</div>
                   <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -3555,12 +3720,12 @@
             <div class="glass-card-panel">
               <h3 style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 16px;">Active Session &amp; Controls</h3>
               <div style="display: flex; flex-direction: column; gap: 12px;">
-                <div style="background: #0f302c; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--card-border);">
                   <div style="color: var(--text-dim); text-transform: uppercase; font-size: 11px; font-weight: 700; margin-bottom: 3px;">Cryptography Algorithm</div>
                   <div style="color: #3e8e7e; font-family: var(--font-mono); font-size: 13px; font-weight: 600; word-break: break-word;">RS256 (2048-bit RSA Asymmetric)</div>
                 </div>
 
-                <div style="background: #0f302c; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--card-border);">
                   <div style="color: var(--text-dim); text-transform: uppercase; font-size: 11px; font-weight: 700; margin-bottom: 3px;">Token Lifespan</div>
                   <div style="color: #d0e6d9; font-size: 13px; font-weight: 600; word-break: break-word;">15-min Access / 48h Rotating Refresh</div>
                 </div>
@@ -3929,7 +4094,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
               
               <div style="display: flex; flex-direction: column; gap: 14px;">
                 <!-- 1. POST /v1/auth/signup -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
@@ -3961,7 +4126,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 2. POST /v1/auth/login -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
@@ -3987,7 +4152,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 3. POST /v1/auth/refresh -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
@@ -4009,7 +4174,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 4. GET /v1/auth/me -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
@@ -4031,7 +4196,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 5. PATCH /v1/auth/me -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-patch">PATCH</span>
@@ -4045,7 +4210,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 6. DELETE /v1/auth/me -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-delete">DELETE</span>
@@ -4059,7 +4224,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 7. POST /v1/auth/mfa/enroll -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
@@ -4073,7 +4238,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 8. POST /v1/auth/mfa/verify -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
@@ -4087,7 +4252,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 9. DELETE /v1/auth/mfa/enroll -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-delete">DELETE</span>
@@ -4101,7 +4266,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 10. GET /v1/auth/oauth/google -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
@@ -4115,7 +4280,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 11. GET /v1/auth/oauth/github -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
@@ -4129,7 +4294,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 12. POST /v1/auth/forgot-password -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
@@ -4143,7 +4308,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 13. POST /v1/auth/reset-password -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
@@ -4157,7 +4322,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 14. GET /v1/auth/.well-known/jwks.json -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
@@ -4171,7 +4336,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 15. Key Management Endpoints -->
-                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
@@ -4264,23 +4429,23 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
               </p>
 
               <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">400</span>
                   <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Bad Request</strong> — Zod schema validation failed (missing password, malformed email, or invalid payload).</div>
                 </div>
-                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">401</span>
                   <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Unauthorized</strong> — Invalid password, expired RS256 token, revoked refresh token, or invalid <code>x-api-key</code>.</div>
                 </div>
-                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">403</span>
                   <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Forbidden</strong> — Cloudflare Turnstile bot verification failed or CORS origin mismatch for this API key.</div>
                 </div>
-                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">409</span>
                   <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Conflict</strong> — Email already registered under this tenant pool.</div>
                 </div>
-                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">429</span>
                   <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Too Many Requests</strong> — Redis sliding window rate limit exceeded (e.g. max 5 login attempts / 15 mins).</div>
                 </div>
@@ -4387,11 +4552,11 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-        <div style="background: #0f302c; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
+        <div style="background: #0e1013; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
           <div style="font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Application</div>
           <div id="revealKeyName" style="font-size: 13px; color: #e4eeea; font-weight: 600; margin-top: 3px; word-break: break-word;">—</div>
         </div>
-        <div style="background: #0f302c; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
+        <div style="background: #0e1013; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
           <div style="font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Key ID Prefix</div>
           <div id="revealKeyPrefix" style="font-size: 12.5px; color: #3e8e7e; font-family: var(--font-mono); margin-top: 3px;">—</div>
         </div>
@@ -4399,7 +4564,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
 
       <div>
         <label style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); display: block; margin-bottom: 6px;">Full API Key (Secret)</label>
-        <div id="revealKeyRaw" style="background: #0c221f; border: 1px solid rgba(169, 205, 184, 0.35); border-radius: 10px; padding: 12px 14px; font-family: var(--font-mono); font-size: 12.5px; color: #d0e6d9; word-break: break-all; user-select: all;"></div>
+        <div id="revealKeyRaw" style="background: #0b0d10; border: 1px solid rgba(169, 205, 184, 0.35); border-radius: 10px; padding: 12px 14px; font-family: var(--font-mono); font-size: 12.5px; color: #d0e6d9; word-break: break-all; user-select: all;"></div>
       </div>
 
       <div style="font-size: 12px; color: var(--text-muted);" id="revealKeyOriginsWrap">
@@ -4528,72 +4693,94 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
     let currentQuickSnippetLang = 'curl';
 
     // =========================================================================
-    // MULTI-COLOR SYNTAX HIGHLIGHTING ENGINE
+    // MULTI-COLOR SYNTAX HIGHLIGHTING ENGINE (Single-pass tokenizer — never corrupts HTML)
     // =========================================================================
+    function escapeCodeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function highlightSyntax(code, lang = 'bash') {
       if (!code) return '';
-      
-      // Escape HTML entities first
-      let text = code
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+      const esc = escapeCodeHtml;
+      const wrap = (cls, raw) => '<span class="' + cls + '">' + esc(raw) + '</span>';
 
       if (lang === 'curl' || lang === 'bash') {
-        // Comments
-        text = text.replace(/(#[^\n]*)/g, '<span class="tok-comment">$1</span>');
-        // URLs
-        text = text.replace(/(https?:\/\/[^\s\\'"]+)/g, '<span class="tok-url">$1</span>');
-        // Flags (-X, -H, -d, --header)
-        text = text.replace(/(\s-[XHd]\b|\s--[a-zA-Z-]+)/g, '<span class="tok-flag">$1</span>');
-        // HTTP verbs
-        text = text.replace(/\b(POST|GET|PATCH|DELETE|PUT)\b/g, '<span class="tok-method">$1</span>');
-        // Strings (double or single quotes)
-        text = text.replace(/'([^']*)'/g, "<span class=\"tok-str\">'$1'</span>");
-        text = text.replace(/"([^"]*)"/g, '<span class="tok-str">"$1"</span>');
-        // curl keyword
-        text = text.replace(/\b(curl)\b/g, '<span class="tok-kw">$1</span>');
-      } else if (lang === 'js' || lang === 'javascript' || lang === 'ts') {
-        // Comments
-        text = text.replace(/(\/\/[^\n]*)/g, '<span class="tok-comment">$1</span>');
-        // Strings
-        text = text.replace(/`([^`]*)`/g, '<span class="tok-str">`$1`</span>');
-        text = text.replace(/'([^']*)'/g, "<span class=\"tok-str\">'$1'</span>");
-        text = text.replace(/"([^"]*)"/g, '<span class="tok-str">"$1"</span>');
-        // Keywords
-        const kwRegex = /\b(import|export|from|const|let|var|function|async|await|return|if|else|try|catch|new|throw)\b/g;
-        text = text.replace(kwRegex, '<span class="tok-kw">$1</span>');
-        // Numbers & booleans
-        text = text.replace(/\b(true|false|null|undefined|\d+)\b/g, '<span class="tok-num">$1</span>');
-        // Functions
-        text = text.replace(/\b(fetch|create|use|post|get|json|getItem|setItem|reject|clear)\b(?=\()/g, '<span class="tok-fn">$1</span>');
-      } else if (lang === 'python') {
-        // Comments
-        text = text.replace(/(#[^\n]*)/g, '<span class="tok-comment">$1</span>');
-        // Strings
-        text = text.replace(/"([^"]*)"/g, '<span class="tok-str">"$1"</span>');
-        text = text.replace(/'([^']*)'/g, "<span class=\"tok-str\">'$1'</span>");
-        // Keywords
-        text = text.replace(/\b(import|from|def|return|if|else|try|except|as)\b/g, '<span class="tok-kw">$1</span>');
-        // Functions
-        text = text.replace(/\b(post|get|json|decode)\b(?=\()/g, '<span class="tok-fn">$1</span>');
-      } else if (lang === 'go') {
-        // Comments
-        text = text.replace(/(\/\/[^\n]*)/g, '<span class="tok-comment">$1</span>');
-        // Strings
-        text = text.replace(/"([^"]*)"/g, '<span class="tok-str">"$1"</span>');
-        // Keywords
-        text = text.replace(/\b(package|import|func|return|var|type|struct)\b/g, '<span class="tok-kw">$1</span>');
-      } else if (lang === 'http') {
-        // HTTP method line
-        text = text.replace(/^(POST|GET|PATCH|DELETE)\s+([^\s]+)\s+(HTTP\/[0-9.]+)/gm, '<span class="tok-method">$1</span> <span class="tok-url">$2</span> <span class="tok-kw">$3</span>');
-        // Headers
-        text = text.replace(/^([A-Za-z0-9-]+):/gm, '<span class="tok-prop">$1</span>:');
-        // Strings
-        text = text.replace(/"([^"]*)"/g, '<span class="tok-str">"$1"</span>');
+        const re = /(#[^\n]*)|('[^']*'|"(?:\\.|[^"\\])*")|(https?:\/\/[^\s\\'"]+)|((?:^|\s)(?:-[XHd]|--[a-zA-Z-]+)(?=\s|$))|\b(POST|GET|PATCH|DELETE|PUT)\b|\b(curl)\b/gm;
+        let out = '', last = 0, m;
+        while ((m = re.exec(code)) !== null) {
+          out += esc(code.slice(last, m.index));
+          if (m[1]) out += wrap('tok-comment', m[1]);
+          else if (m[2]) out += wrap('tok-str', m[2]);
+          else if (m[3]) out += wrap('tok-url', m[3]);
+          else if (m[4]) out += wrap('tok-flag', m[4]);
+          else if (m[5]) out += wrap('tok-method', m[5]);
+          else if (m[6]) out += wrap('tok-kw', m[6]);
+          last = re.lastIndex;
+        }
+        return out + esc(code.slice(last));
       }
 
-      return text;
+      if (lang === 'js' || lang === 'javascript' || lang === 'ts') {
+        const re = /(\/\/[^\n]*)|(`[^`]*`|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|\b(import|export|from|const|let|var|function|async|await|return|if|else|try|catch|new|throw|class|interface)\b|\b(true|false|null|undefined|\d+)\b|\b(fetch|create|use|post|get|json|getItem|setItem|reject|clear|stringify)\b(?=\()/g;
+        let out = '', last = 0, m;
+        while ((m = re.exec(code)) !== null) {
+          out += esc(code.slice(last, m.index));
+          if (m[1]) out += wrap('tok-comment', m[1]);
+          else if (m[2]) out += wrap('tok-str', m[2]);
+          else if (m[3]) out += wrap('tok-kw', m[3]);
+          else if (m[4]) out += wrap('tok-num', m[4]);
+          else if (m[5]) out += wrap('tok-fn', m[5]);
+          last = re.lastIndex;
+        }
+        return out + esc(code.slice(last));
+      }
+
+      if (lang === 'python') {
+        const re = /(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(import|from|def|return|if|else|try|except|as)\b|\b(True|False|None|\d+)\b|\b(post|get|json|decode)\b(?=\()/g;
+        let out = '', last = 0, m;
+        while ((m = re.exec(code)) !== null) {
+          out += esc(code.slice(last, m.index));
+          if (m[1]) out += wrap('tok-comment', m[1]);
+          else if (m[2]) out += wrap('tok-str', m[2]);
+          else if (m[3]) out += wrap('tok-kw', m[3]);
+          else if (m[4]) out += wrap('tok-num', m[4]);
+          else if (m[5]) out += wrap('tok-fn', m[5]);
+          last = re.lastIndex;
+        }
+        return out + esc(code.slice(last));
+      }
+
+      if (lang === 'go') {
+        const re = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|\b(package|import|func|return|var|type|struct)\b/g;
+        let out = '', last = 0, m;
+        while ((m = re.exec(code)) !== null) {
+          out += esc(code.slice(last, m.index));
+          if (m[1]) out += wrap('tok-comment', m[1]);
+          else if (m[2]) out += wrap('tok-str', m[2]);
+          else if (m[3]) out += wrap('tok-kw', m[3]);
+          last = re.lastIndex;
+        }
+        return out + esc(code.slice(last));
+      }
+
+      if (lang === 'http') {
+        const re = /^(POST|GET|PATCH|DELETE|PUT)(\s+)([^\s]+)(\s+)(HTTP\/[0-9.]+)|^([A-Za-z0-9-]+)(:)|("(?:\\.|[^"\\])*")/gm;
+        let out = '', last = 0, m;
+        while ((m = re.exec(code)) !== null) {
+          out += esc(code.slice(last, m.index));
+          if (m[1]) {
+            out += wrap('tok-method', m[1]) + esc(m[2]) + wrap('tok-url', m[3]) + esc(m[4]) + wrap('tok-kw', m[5]);
+          } else if (m[6]) {
+            out += wrap('tok-prop', m[6]) + esc(m[7]);
+          } else if (m[8]) {
+            out += wrap('tok-str', m[8]);
+          }
+          last = re.lastIndex;
+        }
+        return out + esc(code.slice(last));
+      }
+
+      return esc(code);
     }
 
     // Authenticated API Fetch wrapper (uses same-origin /console/auth — no exposed client API key)
@@ -4748,9 +4935,9 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       } else {
         dot.style.background = '#3e8e7e';
         dot.style.boxShadow = 'none';
-        title.innerHTML = '<span style="color: #3e8e7e;">Not Enabled</span>';
+        title.innerHTML = '<span style="color: #f59e0b;">Not Enabled</span>';
         statMfa.innerText = 'Not Enabled';
-        statMfa.style.color = '#3e8e7e';
+        statMfa.style.color = '#f59e0b';
         btn.innerText = 'Enable MFA Now';
         btn.style.background = '#3e8e7e';
         btn.style.borderColor = 'rgba(255, 255, 255, 0.2)';
@@ -5689,7 +5876,7 @@ export class AmygdalaClient {
           if (statKeysTextEl) statKeysTextEl.innerText = `${count} / ∞`;
           if (statKeysProgressEl) {
             statKeysProgressEl.style.width = '100%';
-            statKeysProgressEl.style.background = 'linear-gradient(90deg, #a9cdb8, #3e8e7e, #e4eeea)';
+            statKeysProgressEl.style.background = 'linear-gradient(90deg, #123b36, #3e8e7e, #a9cdb8)';
           }
           if (statKeysPercentEl) statKeysPercentEl.innerText = 'Unlimited';
           if (keysPageCountEl) keysPageCountEl.innerText = `${count} ${count === 1 ? 'Key' : 'Keys'} · Unlimited`;

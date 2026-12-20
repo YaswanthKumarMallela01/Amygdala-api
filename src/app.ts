@@ -60,10 +60,13 @@ app.use('/console/auth', consoleAuthMiddleware, authRouter);
 // Health check (no API key required)
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
-// Public config for frontend (Turnstile sitekey, etc.)
+// Public config for frontend (Turnstile sitekey, hosted verification helper, etc.)
 app.get('/config', (_req, res) => {
+  const baseUrl = env.APP_BASE_URL.replace(/\/$/, '');
   res.json({
     turnstileSiteKey: env.TURNSTILE_SITE_KEY,
+    hostedTurnstileUrl: `${baseUrl}/verify-bot`,
+    hostedTurnstileScript: `${baseUrl}/amygdala-turnstile.js`,
     appName: 'Amygdala'
   });
 });
@@ -272,10 +275,10 @@ app.get('/verify-bot', async (req, res) => {
 <title>Amygdala Verification</title>
 <link rel="icon" type="image/png" href="/fevicon.png?v=4">
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a1a18;color:#e4eeea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;}
-  .card{max-width:390px;width:100%;background:#123b36;border:1px solid rgba(169,205,184,.28);border-radius:16px;padding:28px;text-align:center;}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090b0d;color:#e4eeea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;}
+  .card{max-width:390px;width:100%;background:#121519;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:28px;text-align:center;}
   h1{font-size:19px;margin:0 0 8px;color:#e4eeea;}
-  p{font-size:13.5px;color:#a9cdb8;line-height:1.5;margin:0;}
+  p{font-size:13.5px;color:#98a2a0;line-height:1.5;margin:0;}
 </style></head>
 <body><div class="card"><h1>Verification Unavailable</h1><p>${safeMsg}</p></div></body></html>`);
   };
@@ -340,19 +343,19 @@ app.get('/verify-bot', async (req, res) => {
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: radial-gradient(circle at 50% 0%, rgba(62, 142, 126, 0.22), transparent 62%), #0a1a18;
+      background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(62, 142, 126, 0.12), transparent 65%), #090b0d;
       color: #e4eeea;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     .card {
       width: 100%;
       max-width: 380px;
-      background: #123b36;
-      border: 1px solid rgba(169, 205, 184, 0.28);
-      border-radius: 18px;
+      background: #121519;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
       padding: 30px 24px;
       text-align: center;
-      box-shadow: 0 18px 40px rgba(4, 14, 12, 0.55);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
     .logo {
       width: 48px;
@@ -362,12 +365,12 @@ app.get('/verify-bot', async (req, res) => {
       display: block;
     }
     h1 { font-size: 19px; font-weight: 700; color: #e4eeea; margin-bottom: 6px; letter-spacing: -0.01em; }
-    p { font-size: 13px; color: #a9cdb8; line-height: 1.5; margin-bottom: 20px; }
+    p { font-size: 13px; color: #98a2a0; line-height: 1.5; margin-bottom: 20px; }
     .app-pill {
       display: inline-block;
-      background: rgba(62, 142, 126, 0.24);
-      border: 1px solid rgba(169, 205, 184, 0.35);
-      color: #e4eeea;
+      background: #123b36;
+      border: 1px solid rgba(62, 142, 126, 0.45);
+      color: #a9cdb8;
       padding: 2px 10px;
       border-radius: 999px;
       font-size: 12px;
@@ -470,13 +473,13 @@ app.get('/auth/callback', (_req, res) => {
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0a1a18;
-      --card-bg: #123b36;
-      --card-border: rgba(169, 205, 184, 0.28);
+      --bg: #090b0d;
+      --card-bg: #121519;
+      --card-border: rgba(255, 255, 255, 0.09);
       --text: #e4eeea;
-      --text-muted: #a9cdb8;
-      --accent: #3e8e7e;
-      --accent-dark: #081816;
+      --text-muted: #98a2a0;
+      --accent: #2f7a6b;
+      --accent-dark: #f4f9f7;
       --success: #a9cdb8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -590,7 +593,8 @@ app.get('/auth/callback', (_req, res) => {
       transition: background-color 0.2s ease, transform 0.2s ease;
     }
     .btn-primary:hover {
-      background: #a9cdb8;
+      background: #3e8e7e;
+      color: #ffffff;
       transform: translateY(-1px);
     }
     .token-details-toggle {

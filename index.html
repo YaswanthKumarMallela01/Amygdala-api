@@ -17,26 +17,26 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #0a1a18;
-      --surface: #123b36;
-      --surface2: #194a44;
-      --border: rgba(169, 205, 184, 0.22);
-      --border-hover: rgba(169, 205, 184, 0.42);
+      --bg: #090b0d;
+      --surface: #121519;
+      --surface2: #181c21;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hover: rgba(255, 255, 255, 0.18);
       --text: #e4eeea;
-      --text2: #a9cdb8;
-      --accent: #3e8e7e;
-      --accent-hover: #a9cdb8;
-      --accent-ink: #081816;
+      --text2: #98a2a0;
+      --accent: #2f7a6b;
+      --accent-hover: #3e8e7e;
+      --accent-ink: #f4f9f7;
       --umber: #123b36;
       --green: #a9cdb8;
-      --red: #e0917e;
-      --orange: #a9cdb8;
-      --radius: 14px;
+      --red: #f87171;
+      --orange: #fbbf24;
+      --radius: 12px;
     }
 
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at 20% 0%, rgba(62, 142, 126, 0.16), transparent 48%), var(--bg);
+      background: radial-gradient(ellipse 60% 35% at 50% -10%, rgba(62, 142, 126, 0.11), transparent 65%), var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
@@ -45,7 +45,7 @@
 
     /* --- TOP BANNER --- */
     .tenant-badge-bar {
-      background: rgba(18, 59, 54, 0.72);
+      background: #0b0d10;
       border-bottom: 1px solid var(--border);
       padding: 8px 18px;
       font-size: 12px;
@@ -54,14 +54,14 @@
       gap: 8px;
       align-items: center;
       justify-content: space-between;
-      color: var(--text);
+      color: var(--text2);
     }
     .tenant-badge-bar code {
-      background: rgba(10, 26, 24, 0.75);
+      background: #123b36;
       padding: 2px 7px;
       border-radius: 5px;
-      color: var(--text2);
-      border: 1px solid var(--border);
+      color: #a9cdb8;
+      border: 1px solid rgba(62, 142, 126, 0.4);
       font-family: 'JetBrains Mono', monospace;
     }
 
@@ -81,7 +81,7 @@
 
     /* --- NAV --- */
     nav {
-      background: var(--surface);
+      background: #0b0d10;
       border-bottom: 1px solid var(--border);
       padding: 0 24px;
       height: 60px;
