@@ -20,6 +20,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().default(3000),
   MASTER_API_KEY: z.string().optional(),
   UNLIMITED_API_KEY_EMAILS: z.string().optional(),
+  CLOUDFLARE_API_TOKEN: z.string().optional(),
+  CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().optional(),

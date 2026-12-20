@@ -6,6 +6,7 @@ import { authMiddleware } from '../../../middleware/auth';
 import { validate } from '../../../middleware/validate';
 import { generateRandomToken, hashToken } from '../../../utils/crypto';
 import { getUserKeyQuota, UUID_REGEX, isMissingColumnError } from '../../../utils/key-quota';
+import { syncTurnstileDomains } from '../../../services/cloudflare.service';
 
 const router = Router();
 
@@ -102,6 +103,9 @@ router.post('/', validate(createProjectSchema), async (req, res) => {
       };
     }
 
+    // Optionally auto-register explicit origins in Cloudflare Turnstile (non-blocking)
+    syncTurnstileDomains(sanitizedOrigins).catch(() => {});
+
     logger.info({ userId, projectId: project.id, environment: project.environment }, 'New project workspace created');
 
     res.status(201).json({
@@ -194,6 +198,46 @@ router.delete('/:id/sessions/:sessionId', async (req, res) => {
   }
 });
 
+router.get('/:id/past-users', async (req, res) => {
+  const projectId = req.params.id;
+  const userId = req.user?.sub;
+
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  if (!UUID_REGEX.test(projectId)) {
+    return res.status(400).json({ error: 'Invalid project ID format' });
+  }
+
+  try {
+    const ownership = await query('SELECT id FROM api_clients WHERE id = $1 AND user_id = $2', [projectId, userId]);
+    if (ownership.rows.length === 0) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    try {
+      const result = await query(
+        `SELECT id, original_user_id, email, name, email_verified, had_mfa,
+                oauth_providers, original_created_at, deleted_at, deletion_reason, deleted_from_origin
+         FROM past_users
+         WHERE client_id = $1
+         ORDER BY deleted_at DESC
+         LIMIT 200`,
+        [projectId]
+      );
+      return res.json({ pastUsers: result.rows });
+    } catch (err: any) {
+      if (err?.code === '42P01') {
+        return res.json({ pastUsers: [] });
+      }
+      throw err;
+    }
+  } catch (err) {
+    logger.error({ err }, 'Error fetching past users');
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 router.get('/:id/stats', async (req, res) => {
   const projectId = req.params.id;
   const userId = req.user?.sub;
@@ -220,7 +264,15 @@ router.get('/:id/stats', async (req, res) => {
     const loginsTodayResult = await query('SELECT COUNT(*) FROM tenant_login_sessions WHERE client_id = $1 AND logged_in_at >= CURRENT_DATE', [projectId]);
     const loginsToday = parseInt(loginsTodayResult.rows[0].count, 10);
 
-    res.json({ totalUsers, activeSessions, loginsToday });
+    let totalPastUsers = 0;
+    try {
+      const pastResult = await query('SELECT COUNT(*) FROM past_users WHERE client_id = $1', [projectId]);
+      totalPastUsers = parseInt(pastResult.rows[0].count, 10);
+    } catch (err: any) {
+      if (err?.code !== '42P01') throw err;
+    }
+
+    res.json({ totalUsers, activeSessions, loginsToday, totalPastUsers });
   } catch (err) {
     logger.error({ err }, 'Error fetching project stats');
     res.status(500).json({ error: 'Internal server error' });

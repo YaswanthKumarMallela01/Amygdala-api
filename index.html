@@ -5,32 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Amygdala Client Demo (v1.1.0)</title>
   <meta name="amygdala-turnstile-sitekey" content="">
-  <link rel="icon" type="image/png" href="/fevicon.png?v=2" />
-  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
-  <link rel="apple-touch-icon" href="/fevicon.png?v=2" />
+  <link rel="icon" type="image/png" href="/fevicon.png?v=3" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=3" />
+  <link rel="apple-touch-icon" href="/fevicon.png?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <script src="/amygdala-turnstile.js" async defer></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #0b0d14;
-      --surface: #141824;
-      --surface2: #1e2436;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-hover: rgba(255, 255, 255, 0.16);
-      --text: #f1f5f9;
-      --text2: #94a3b8;
-      --accent: #6366f1;
-      --accent-hover: #4f46e5;
-      --green: #10b981;
-      --red: #ef4444;
-      --orange: #f59e0b;
+      --bg: #14100d;
+      --surface: #211a15;
+      --surface2: #2c231d;
+      --border: rgba(229, 191, 137, 0.16);
+      --border-hover: rgba(229, 191, 137, 0.34);
+      --text: #f6ebce;
+      --text2: #a78b71;
+      --accent: #e5bf89;
+      --accent-hover: #f0cf9e;
+      --accent-ink: #1c1410;
+      --umber: #6f5849;
+      --green: #8ab896;
+      --red: #d97864;
+      --orange: #e5bf89;
       --radius: 14px;
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 0%, rgba(229, 191, 137, 0.08), transparent 48%), var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
@@ -39,7 +45,7 @@
 
     /* --- TOP BANNER --- */
     .tenant-badge-bar {
-      background: linear-gradient(90deg, rgba(99, 102, 241, 0.15) 0%, rgba(16, 185, 129, 0.1) 100%);
+      background: rgba(111, 88, 73, 0.22);
       border-bottom: 1px solid var(--border);
       padding: 8px 18px;
       font-size: 12px;
@@ -48,29 +54,30 @@
       gap: 8px;
       align-items: center;
       justify-content: space-between;
-      color: #c7d2fe;
+      color: var(--text);
     }
     .tenant-badge-bar code {
-      background: rgba(0, 0, 0, 0.4);
-      padding: 2px 6px;
-      border-radius: 4px;
-      color: #38bdf8;
-      font-family: monospace;
+      background: rgba(20, 16, 13, 0.65);
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
     }
 
     /* --- FILE PROTOCOL WARNING --- */
     .file-warning {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: rgba(229, 191, 137, 0.1);
+      border: 1px solid rgba(229, 191, 137, 0.3);
       border-radius: 10px;
       padding: 12px 16px;
       margin-bottom: 20px;
       font-size: 12.5px;
-      color: #fde68a;
+      color: var(--text);
       line-height: 1.5;
     }
-    .file-warning strong { color: #fbbf24; }
-    .file-warning a { color: #38bdf8; text-decoration: underline; font-weight: 600; }
+    .file-warning strong { color: var(--accent); }
+    .file-warning a { color: var(--accent); text-decoration: underline; font-weight: 600; }
 
     /* --- NAV --- */
     nav {
@@ -90,7 +97,7 @@
       transition: border-color .15s, color .15s, background-color .15s;
     }
     nav button:hover { border-color: var(--accent); color: var(--text); }
-    nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    nav button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
     /* --- MAIN --- */
     main {
@@ -107,7 +114,7 @@
       max-width: 460px;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
     }
-    .card h2 { margin-bottom: 6px; font-size: 22px; font-weight: 700; color: #fff; }
+    .card h2 { margin-bottom: 6px; font-size: 22px; font-weight: 700; color: var(--text); }
     .card .subtitle { color: var(--text2); font-size: 13.5px; margin-bottom: 24px; line-height: 1.5; }
 
     /* --- FORM --- */
@@ -123,16 +130,16 @@
       width: 100%; padding: 12px; border: none; border-radius: 8px;
       font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 20px; transition: .15s;
     }
-    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
     .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
     .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 
     .btn-oauth {
       background: var(--surface2); color: var(--text); border: 1px solid var(--border); margin-top: 10px;
       padding: 10px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600;
-      display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: all .15s; width: 100%;
+      display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: border-color .15s, background-color .15s; width: 100%;
     }
-    .btn-oauth:hover { border-color: var(--accent); background: rgba(99, 102, 241, 0.08); }
+    .btn-oauth:hover { border-color: var(--accent); background: rgba(229, 191, 137, 0.1); }
 
     .divider {
       display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--text2); font-size: 12.5px;
@@ -160,9 +167,9 @@
       padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; animation: slideIn .25s;
       max-width: 380px; word-break: break-word; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
     }
-    .toast.success { background: #065f46; color: #a7f3d0; border: 1px solid rgba(52, 211, 153, 0.3); }
-    .toast.error { background: #7f1d1d; color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.3); }
-    .toast.info { background: #1e293b; color: #93c5fd; border: 1px solid rgba(147, 197, 253, 0.2); }
+    .toast.success { background: #263128; color: #b9d7c0; border: 1px solid rgba(138, 184, 150, 0.35); }
+    .toast.error { background: #3b221c; color: #f4c6bc; border: 1px solid rgba(217, 120, 100, 0.4); }
+    .toast.info { background: #2a211b; color: #f6ebce; border: 1px solid rgba(229, 191, 137, 0.3); }
     @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } }
 
     /* --- DASHBOARD --- */
@@ -172,23 +179,23 @@
       border-bottom: 1px solid var(--border); font-size: 13.5px;
     }
     .profile-row .label { color: var(--text2); font-weight: 500; }
-    .profile-row .value { color: #fff; font-weight: 600; word-break: break-all; text-align: right; max-width: 260px; }
+    .profile-row .value { color: var(--text); font-weight: 600; word-break: break-all; text-align: right; max-width: 260px; }
 
     .badge {
       display: inline-block; padding: 3px 10px; border-radius: 50px; font-size: 11.5px; font-weight: 700;
     }
-    .badge-green { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); }
-    .badge-orange { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+    .badge-green { background: rgba(138, 184, 150, 0.16); color: #a8cfb2; border: 1px solid rgba(138, 184, 150, 0.35); }
+    .badge-orange { background: rgba(229, 191, 137, 0.16); color: var(--accent); border: 1px solid rgba(229, 191, 137, 0.35); }
 
     .mfa-section {
       margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border);
     }
-    .mfa-section h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: #fff; }
+    .mfa-section h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
     .qr-wrap { text-align: center; margin: 16px 0; }
     .qr-wrap img { border-radius: 8px; background: #fff; padding: 8px; }
     .secret-box {
       background: var(--surface2); padding: 10px; border-radius: 8px; text-align: center;
-      font-family: monospace; font-size: 13px; margin: 8px 0; word-break: break-all; color: #38bdf8;
+      font-family: 'JetBrains Mono', monospace; font-size: 13px; margin: 8px 0; word-break: break-all; color: var(--accent);
     }
 
     /* --- SPINNER --- */
@@ -254,7 +261,7 @@
   </div>
 
   <nav>
-    <span class="logo">🧠 Amygdala Auth Test</span>
+    <span class="logo"><img src="/fevicon.png?v=3" alt="Amygdala" style="width:26px;height:26px;border-radius:7px;" /> Amygdala Client</span>
     <div class="nav-links" id="nav-links"></div>
   </nav>
 
@@ -370,26 +377,68 @@
     // ==================== TURNSTILE HELPER ====================
     let turnstileWidgetIds = {};
 
+    function renderHostedTurnstileButton(el, callback) {
+      el.innerHTML = '';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-oauth';
+      btn.style.marginTop = '14px';
+      btn.textContent = 'Verify You Are Human (Hosted)';
+      btn.onclick = async () => {
+        if (!requireApiKey()) return;
+        btn.disabled = true;
+        btn.textContent = 'Opening security check...';
+        try {
+          if (!window.AmygdalaTurnstile) {
+            throw new Error('Hosted Turnstile helper script did not load.');
+          }
+          const token = await window.AmygdalaTurnstile.verify({ apiKey: API_KEY, baseUrl: API });
+          btn.textContent = 'Human Verified';
+          btn.style.borderColor = '#8ab896';
+          btn.style.color = '#a8cfb2';
+          callback(token);
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = 'Verify You Are Human (Hosted)';
+          toast(err.message || 'Verification failed', 'error');
+        }
+      };
+      el.appendChild(btn);
+    }
+
     async function renderTurnstile(containerId, callback) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const isSameHost = (() => {
+        try { return new URL(API).origin === window.location.origin; } catch { return false; }
+      })();
+      // On third-party domains, automatically use Amygdala's hosted /verify-bot popup
+      // so Cloudflare Turnstile works with zero per-domain Cloudflare configuration!
+      if (!isSameHost) {
+        renderHostedTurnstileButton(el, callback);
+        return;
+      }
       if (!TURNSTILE_SITE_KEY) {
         await ensureTurnstileSiteKey();
       }
-      if (!TURNSTILE_SITE_KEY) return;
+      if (!TURNSTILE_SITE_KEY) {
+        renderHostedTurnstileButton(el, callback);
+        return;
+      }
       if (typeof turnstile === 'undefined') {
         setTimeout(() => renderTurnstile(containerId, callback), 300);
         return;
       }
-      const el = document.getElementById(containerId);
-      if (!el) return;
       try {
         const id = turnstile.render(`#${containerId}`, {
           sitekey: TURNSTILE_SITE_KEY,
           callback: callback,
+          'error-callback': () => renderHostedTurnstileButton(el, callback),
           theme: 'dark',
         });
         turnstileWidgetIds[containerId] = id;
       } catch (e) {
-        console.warn('Turnstile render warning:', e);
+        renderHostedTurnstileButton(el, callback);
       }
     }
 

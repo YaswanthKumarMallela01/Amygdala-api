@@ -6,6 +6,7 @@ import { query } from '../../../db/client';
 import { generateRandomToken, hashToken } from '../../../utils/crypto';
 import { logger } from '../../../utils/logger';
 import { getUserKeyQuota, UUID_REGEX, isMissingColumnError } from '../../../utils/key-quota';
+import { syncTurnstileDomains } from '../../../services/cloudflare.service';
 
 const router = Router();
 
@@ -102,6 +103,9 @@ router.post('/', authMiddleware, validate(createKeySchema), async (req, res) => 
         environment: environment || 'production'
       };
     }
+
+    // Optionally auto-register explicit origins in Cloudflare Turnstile (non-blocking)
+    syncTurnstileDomains(sanitizedOrigins).catch(() => {});
 
     logger.info({ userId, keyId: newKeyRecord.id, unlimited: quota.unlimited }, 'New user API key generated');
 

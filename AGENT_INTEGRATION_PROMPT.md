@@ -31,7 +31,7 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 ### Profile (requires `Authorization: Bearer <accessToken>` + `x-api-key`)
 - `GET /v1/auth/me` -> `{ id, email, name, email_verified, mfa_enabled, created_at }`
 - `PATCH /v1/auth/me` — Body: `{ name }`
-- `DELETE /v1/auth/me` -> permanently deletes user & revokes sessions
+- `DELETE /v1/auth/me` -> revokes active credentials & sessions, and **archives the user's email and metadata into Amygdala's Past Users archive** (`past_users`) so email data is retained in Amygdala.
 
 ### TOTP MFA (requires `Authorization: Bearer <accessToken>` + `x-api-key`)
 - `POST /v1/auth/mfa/enroll` -> `{ qrCode, secret }`
@@ -57,14 +57,26 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 
 ### Project Tenant Management (requires developer `Authorization: Bearer <accessToken>` + `x-api-key`)
 - `GET /v1/auth/projects/:id/users`
+- `GET /v1/auth/projects/:id/past-users` (archived deleted accounts with retained email)
 - `GET /v1/auth/projects/:id/sessions`
 - `DELETE /v1/auth/projects/:id/sessions/:sessionId`
-- `GET /v1/auth/projects/:id/stats`
+- `GET /v1/auth/projects/:id/stats` (includes `totalPastUsers`)
 
-## 3. Cloudflare Turnstile Bot Protection
-- Fetch the public site key dynamically from `GET https://amygdala-api-37nt.onrender.com/config` -> `{ turnstileSiteKey, appName }`.
-- Render the Turnstile widget (`https://challenges.cloudflare.com/turnstile/v0/api.js`) on **Signup** (always required) and conditionally on **Login** (required after 3 failed attempts).
-- Pass the resulting token in `turnstileToken`. On failure/expiry, reset the widget.
+## 3. Zero-Config Cloudflare Turnstile Bot Protection (Any Domain!)
+- Works on **ANY website domain automatically** without registering each domain separately in Cloudflare!
+- Load Amygdala's hosted helper script:
+  ```html
+  <script src="https://amygdala-api-37nt.onrender.com/amygdala-turnstile.js"></script>
+  ```
+- Obtain a real, genuine Cloudflare Turnstile token from Amygdala's already-whitelisted domain via popup:
+  ```js
+  const turnstileToken = await window.AmygdalaTurnstile.verify({
+    apiKey: API_KEY, // public project key or fetched config
+  });
+  ```
+  (Or redirect mode for strict popup blockers: `window.AmygdalaTurnstile.verify({ apiKey, mode: 'redirect' })`, then call `window.AmygdalaTurnstile.consumeRedirectToken()` after returning.)
+- Ensure your site origin is included in your API key's Allowed Origins list (or `*`).
+- Pass the token as `turnstileToken` on **Signup** (always required) and conditionally on **Login** (required after 3 failed attempts).
 
 ## 4. Token Storage & Silent Refresh Pattern
 - Keep `accessToken` in memory (or short-lived state) whenever possible; avoid exposing tokens in URLs or logs.

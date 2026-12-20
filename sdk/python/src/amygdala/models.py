@@ -68,12 +68,28 @@ class TenantSession:
 
 
 @dataclass(frozen=True)
+class PastUser:
+    """Archived account retained in Amygdala when deleted from a client app."""
+
+    id: str
+    original_user_id: str
+    email: str
+    name: Optional[str]
+    oauth_providers: List[str]
+    original_created_at: Optional[str]
+    deleted_at: str
+    deletion_reason: str = "user_requested"
+    deleted_from_origin: Optional[str] = None
+
+
+@dataclass(frozen=True)
 class ProjectStats:
     """Aggregate metrics for a tenant project."""
 
     total_users: int
     active_sessions: int
     logins_today: int
+    total_past_users: int = 0
 
 
 @dataclass(frozen=True)

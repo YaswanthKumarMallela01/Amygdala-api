@@ -6,6 +6,8 @@ import fs from 'fs';
 import { logger } from './utils/logger';
 import { apiKeyMiddleware, consoleAuthMiddleware } from './middleware/api-key';
 import { createRateLimiter } from './middleware/rate-limit';
+import { query } from './db/client';
+import { hashToken } from './utils/crypto';
 import authRouter from './routes/v1/auth';
 
 import { env } from './config/env';
@@ -138,6 +140,319 @@ app.get('/demo', serveClientApp);
 app.get('/sample-client', serveClientApp);
 app.get('/index.html', serveClientApp);
 
+// Helper to check if an origin is allowed for a given api_clients row
+function isOriginAllowedForClient(origin: string, allowedOrigins: string[] = []): boolean {
+  if (!origin) return false;
+  if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    const appOrigin = new URL(env.APP_BASE_URL).origin;
+    if (
+      parsed.origin === appOrigin ||
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '127.0.0.1' ||
+      parsed.hostname.endsWith('.onrender.com')
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+// Drop-in cross-origin helper script for zero-config hosted Cloudflare Turnstile on ANY website
+app.get('/amygdala-turnstile.js', (_req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.send(`(function(global){
+  'use strict';
+  var scriptEl = document.currentScript;
+  var defaultBase = (scriptEl && scriptEl.src) ? new URL(scriptEl.src).origin : '${env.APP_BASE_URL.replace(/\/$/, '')}';
+
+  function verify(opts) {
+    opts = opts || {};
+    var apiKey = String(opts.apiKey || '').trim();
+    var baseUrl = String(opts.baseUrl || defaultBase).replace(/\\/$/, '');
+    var mode = opts.mode || 'popup';
+    var timeoutMs = Number(opts.timeoutMs || 180000);
+
+    if (!apiKey) {
+      return Promise.reject(new Error('AmygdalaTurnstile.verify requires { apiKey }'));
+    }
+
+    var targetOrigin = window.location.origin;
+    if (mode === 'redirect') {
+      var returnUrl = opts.redirectUri || (window.location.origin + window.location.pathname);
+      window.location.href = baseUrl + '/verify-bot?api_key=' + encodeURIComponent(apiKey) + '&redirect_uri=' + encodeURIComponent(returnUrl);
+      return new Promise(function(){});
+    }
+
+    var expectedOrigin = new URL(baseUrl).origin;
+    var url = baseUrl + '/verify-bot?api_key=' + encodeURIComponent(apiKey) + '&origin=' + encodeURIComponent(targetOrigin);
+    var w = 440, h = 420;
+    var left = Math.max(0, Math.round((window.screenX || 0) + (window.outerWidth - w) / 2));
+    var top = Math.max(0, Math.round((window.screenY || 0) + (window.outerHeight - h) / 2));
+    var popup = window.open(url, 'amygdala_turnstile_verify', 'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',menubar=no,toolbar=no,status=no');
+
+    if (!popup) {
+      return Promise.reject(new Error('Popup blocked. Allow popups or call AmygdalaTurnstile.verify({ apiKey, mode: "redirect" }).'));
+    }
+
+    return new Promise(function(resolve, reject) {
+      var settled = false;
+      function cleanup() {
+        window.removeEventListener('message', onMessage);
+        clearInterval(closeTimer);
+        clearTimeout(timeoutTimer);
+      }
+      function onMessage(ev) {
+        if (ev.origin !== expectedOrigin || !ev.data || ev.data.type !== 'amygdala:turnstile') return;
+        if (settled) return;
+        settled = true;
+        cleanup();
+        try { popup.close(); } catch (e) {}
+        if (ev.data.token) resolve(ev.data.token);
+        else reject(new Error(ev.data.error || 'Verification cancelled or failed'));
+      }
+      var closeTimer = setInterval(function() {
+        if (popup.closed && !settled) {
+          settled = true;
+          cleanup();
+          reject(new Error('Verification window closed before completing challenge.'));
+        }
+      }, 400);
+      var timeoutTimer = setTimeout(function() {
+        if (!settled) {
+          settled = true;
+          cleanup();
+          try { popup.close(); } catch (e) {}
+          reject(new Error('Verification timed out.'));
+        }
+      }, timeoutMs);
+      window.addEventListener('message', onMessage);
+    });
+  }
+
+  function consumeRedirectToken() {
+    var hash = window.location.hash ? window.location.hash.substring(1) : '';
+    if (!hash) return null;
+    var params = new URLSearchParams(hash);
+    var token = params.get('turnstile_token');
+    if (!token) return null;
+    params.delete('turnstile_token');
+    var rest = params.toString();
+    history.replaceState(null, '', window.location.pathname + window.location.search + (rest ? '#' + rest : ''));
+    return token;
+  }
+
+  global.AmygdalaTurnstile = {
+    verify: verify,
+    consumeRedirectToken: consumeRedirectToken
+  };
+})(window);`);
+});
+
+// Hosted Turnstile verification page — runs on Amygdala's own Cloudflare-verified domain
+// so any client website using a valid API key gets real Turnstile without per-domain Cloudflare config.
+app.get('/verify-bot', async (req, res) => {
+  res.setHeader('Cross-Origin-Opener-Policy', 'unsafe-none');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+
+  const apiKey = String(req.query.api_key || req.query['x-api-key'] || req.query.apiKey || '').trim();
+  const originParam = String(req.query.origin || '').trim();
+  const redirectUriParam = String(req.query.redirect_uri || '').trim();
+
+  const renderError = (statusCode: number, message: string) => {
+    const safeMsg = message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return res.status(statusCode).send(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Amygdala Verification</title>
+<link rel="icon" type="image/png" href="/fevicon.png?v=3">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#14100d;color:#f6ebce;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;}
+  .card{max-width:390px;width:100%;background:#211a15;border:1px solid rgba(229,191,137,.22);border-radius:16px;padding:28px;text-align:center;}
+  h1{font-size:19px;margin:0 0 8px;color:#f6ebce;}
+  p{font-size:13.5px;color:#a78b71;line-height:1.5;margin:0;}
+</style></head>
+<body><div class="card"><h1>Verification Unavailable</h1><p>${safeMsg}</p></div></body></html>`);
+  };
+
+  if (!apiKey) {
+    return renderError(400, 'Missing api_key parameter. Pass your project API key when opening /verify-bot.');
+  }
+
+  let client: any;
+  try {
+    const hash = hashToken(apiKey);
+    const result = await query('SELECT id, name, allowed_origins FROM api_clients WHERE api_key_hash = $1', [hash]);
+    if (result.rows.length === 0) {
+      return renderError(401, 'Invalid API key. Check your project credentials and try again.');
+    }
+    client = result.rows[0];
+  } catch (err) {
+    logger.error({ err }, 'Hosted Turnstile verification DB error');
+    return renderError(503, 'Authentication database is temporarily unavailable.');
+  }
+
+  let targetOrigin = '';
+  let validatedRedirect = '';
+  if (redirectUriParam) {
+    try {
+      const parsed = new URL(redirectUriParam);
+      if (!isOriginAllowedForClient(parsed.origin, client.allowed_origins || [])) {
+        return renderError(403, `Redirect origin '${parsed.origin}' is not allowed for this API key.`);
+      }
+      validatedRedirect = redirectUriParam;
+      targetOrigin = parsed.origin;
+    } catch {
+      return renderError(400, 'Invalid redirect_uri parameter.');
+    }
+  } else if (originParam) {
+    if (!isOriginAllowedForClient(originParam, client.allowed_origins || [])) {
+      return renderError(403, `Origin '${originParam}' is not allowed for this API key.`);
+    }
+    targetOrigin = originParam;
+  } else {
+    return renderError(400, 'Provide either origin (for popup mode) or redirect_uri (for redirect mode).');
+  }
+
+  const safeSiteKey = JSON.stringify(env.TURNSTILE_SITE_KEY || '');
+  const safeTargetOrigin = JSON.stringify(targetOrigin);
+  const safeRedirect = JSON.stringify(validatedRedirect);
+  const safeAppName = String(client.name || 'Application').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  return res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify Human — Amygdala</title>
+  <link rel="icon" type="image/png" href="/fevicon.png?v=3">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=renderHostedTurnstile" async defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 0%, rgba(229, 191, 137, 0.12), transparent 60%), #14100d;
+      color: #f6ebce;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #211a15;
+      border: 1px solid rgba(229, 191, 137, 0.22);
+      border-radius: 18px;
+      padding: 30px 24px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      margin: 0 auto 14px;
+      display: block;
+    }
+    h1 { font-size: 19px; font-weight: 700; color: #f6ebce; margin-bottom: 6px; letter-spacing: -0.01em; }
+    p { font-size: 13px; color: #a78b71; line-height: 1.5; margin-bottom: 20px; }
+    .app-pill {
+      display: inline-block;
+      background: rgba(229, 191, 137, 0.12);
+      border: 1px solid rgba(229, 191, 137, 0.28);
+      color: #e5bf89;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .widget-wrap {
+      display: flex;
+      justify-content: center;
+      min-height: 68px;
+      align-items: center;
+    }
+    .status {
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: #a78b71;
+      min-height: 18px;
+    }
+    .status.ok { color: #8ab896; }
+    .status.err { color: #d98c6c; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="/fevicon.png?v=3" alt="Amygdala" class="logo">
+    <h1>Security Check</h1>
+    <div class="app-pill">${safeAppName}</div>
+    <p>Complete this quick human verification to continue securely. No domain setup required.</p>
+    <div class="widget-wrap"><div id="tsWidget"></div></div>
+    <div class="status" id="statusMsg">Waiting for verification...</div>
+  </div>
+  <script>
+    var SITE_KEY = ${safeSiteKey};
+    var TARGET_ORIGIN = ${safeTargetOrigin};
+    var REDIRECT_URI = ${safeRedirect};
+
+    function finish(token) {
+      var st = document.getElementById('statusMsg');
+      st.className = 'status ok';
+      st.textContent = 'Verified! Returning you...';
+      if (REDIRECT_URI) {
+        var sep = REDIRECT_URI.indexOf('#') >= 0 ? '&' : '#';
+        window.location.href = REDIRECT_URI + sep + 'turnstile_token=' + encodeURIComponent(token);
+        return;
+      }
+      if (window.opener) {
+        window.opener.postMessage({ type: 'amygdala:turnstile', token: token }, TARGET_ORIGIN);
+        setTimeout(function() { window.close(); }, 350);
+      } else {
+        st.textContent = 'Verified! You may close this window.';
+      }
+    }
+
+    function renderHostedTurnstile() {
+      var el = document.getElementById('tsWidget');
+      if (!SITE_KEY) {
+        document.getElementById('statusMsg').className = 'status err';
+        document.getElementById('statusMsg').textContent = 'Turnstile site key is not configured on this server.';
+        return;
+      }
+      if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+        setTimeout(renderHostedTurnstile, 200);
+        return;
+      }
+      window.turnstile.render(el, {
+        sitekey: SITE_KEY,
+        theme: 'dark',
+        callback: finish,
+        'error-callback': function() {
+          var st = document.getElementById('statusMsg');
+          st.className = 'status err';
+          st.textContent = 'Verification encountered an error. Please try again.';
+        },
+        'expired-callback': function() {
+          var st = document.getElementById('statusMsg');
+          st.className = 'status';
+          st.textContent = 'Verification expired. Please verify again.';
+        }
+      });
+    }
+  </script>
+</body>
+</html>`);
+});
+
 // Auth callback landing page for OAuth redirects
 app.get('/auth/callback', (_req, res) => {
   res.setHeader('Content-Type', 'text/html');
@@ -147,22 +462,22 @@ app.get('/auth/callback', (_req, res) => {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Amygdala - Authenticating...</title>
-  <link rel="icon" type="image/png" href="/fevicon.png?v=2">
-  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
-  <link rel="apple-touch-icon" href="/fevicon.png?v=2">
+  <link rel="icon" type="image/png" href="/fevicon.png?v=3">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=3">
+  <link rel="apple-touch-icon" href="/fevicon.png?v=3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #000000;
-      --card-bg: rgba(12, 16, 26, 0.7);
-      --card-border: rgba(255, 255, 255, 0.12);
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent: #6366f1;
-      --accent-glow: rgba(99, 102, 241, 0.35);
-      --success: #10b981;
+      --bg: #14100d;
+      --card-bg: #211a15;
+      --card-border: rgba(229, 191, 137, 0.2);
+      --text: #f6ebce;
+      --text-muted: #a78b71;
+      --accent: #e5bf89;
+      --accent-dark: #1c1410;
+      --success: #8ab896;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -177,12 +492,11 @@ app.get('/auth/callback', (_req, res) => {
       overflow: hidden;
       position: relative;
     }
-    /* Subtle background ambient glow */
     .glow-bg {
       position: absolute;
       width: 600px;
       height: 600px;
-      background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(16, 185, 129, 0.05) 40%, transparent 70%);
+      background: radial-gradient(circle, rgba(229, 191, 137, 0.14) 0%, rgba(111, 88, 73, 0.08) 45%, transparent 72%);
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
@@ -192,25 +506,24 @@ app.get('/auth/callback', (_req, res) => {
     .card {
       position: relative;
       z-index: 10;
-      background: rgba(12, 16, 26, 0.96);
+      background: var(--card-bg);
       border: 1px solid var(--card-border);
-      border-radius: 24px;
+      border-radius: 18px;
       padding: 40px;
-      max-width: 520px;
+      max-width: 480px;
       width: 100%;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(246, 235, 206, 0.08);
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
     .check-icon-wrap {
-      width: 68px;
-      height: 68px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+      background: rgba(138, 184, 150, 0.14);
+      border: 1px solid rgba(138, 184, 150, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -220,18 +533,18 @@ app.get('/auth/callback', (_req, res) => {
     }
     @keyframes pulseGlow {
       0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.05); opacity: 0.85; }
+      50% { transform: scale(1.04); opacity: 0.85; }
     }
     .check-icon-wrap svg {
-      width: 32px;
-      height: 32px;
-      color: #10b981;
+      width: 30px;
+      height: 30px;
+      color: var(--success);
     }
     h1 {
       font-size: 24px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: #ffffff;
+      color: #f6ebce;
       margin-bottom: 8px;
     }
     p {
@@ -243,7 +556,7 @@ app.get('/auth/callback', (_req, res) => {
     .progress-bar-wrap {
       width: 100%;
       height: 4px;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(246, 235, 206, 0.1);
       border-radius: 99px;
       overflow: hidden;
       margin-bottom: 24px;
@@ -251,7 +564,7 @@ app.get('/auth/callback', (_req, res) => {
     .progress-bar-fill {
       width: 0%;
       height: 100%;
-      background: linear-gradient(90deg, #6366f1, #10b981);
+      background: linear-gradient(90deg, #a78b71, #e5bf89, #f6ebce);
       border-radius: 99px;
       animation: fillBar 1.6s ease forwards;
     }
@@ -261,12 +574,12 @@ app.get('/auth/callback', (_req, res) => {
     }
     .btn-primary {
       width: 100%;
-      background: #6366f1;
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: var(--accent);
+      color: var(--accent-dark);
+      border: 1px solid rgba(246, 235, 206, 0.35);
       padding: 12px 20px;
-      border-radius: 12px;
-      font-weight: 600;
+      border-radius: 10px;
+      font-weight: 700;
       font-size: 14px;
       cursor: pointer;
       text-decoration: none;
@@ -274,11 +587,10 @@ app.get('/auth/callback', (_req, res) => {
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
-      transition: all 0.2s ease;
+      transition: background-color 0.2s ease, transform 0.2s ease;
     }
     .btn-primary:hover {
-      background: #4f46e5;
+      background: #f0cf9e;
       transform: translateY(-1px);
     }
     .token-details-toggle {
@@ -293,14 +605,14 @@ app.get('/auth/callback', (_req, res) => {
       gap: 6px;
       transition: color 0.2s;
     }
-    .token-details-toggle:hover { color: #ffffff; }
+    .token-details-toggle:hover { color: #f6ebce; }
     .token-details-card {
       display: none;
       width: 100%;
       text-align: left;
       margin-top: 16px;
-      background: #05070c;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #14100d;
+      border: 1px solid rgba(167, 139, 113, 0.22);
       border-radius: 12px;
       padding: 14px;
     }
@@ -308,15 +620,15 @@ app.get('/auth/callback', (_req, res) => {
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      color: #94a3b8;
+      color: #a78b71;
       margin-bottom: 6px;
     }
     .token-box {
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
-      color: #38bdf8;
+      color: #e5bf89;
       word-break: break-all;
-      background: rgba(0, 0, 0, 0.6);
+      background: rgba(0, 0, 0, 0.28);
       padding: 8px 10px;
       border-radius: 6px;
       max-height: 80px;

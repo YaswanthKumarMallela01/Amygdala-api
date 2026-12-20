@@ -8,7 +8,7 @@ import requests
 
 from .exceptions import AmygdalaAPIError, AmygdalaAuthError, AmygdalaConfigError
 from .jwks import DEFAULT_ISSUER, JWKSCache
-from .models import Project, ProjectStats, TenantSession, TenantUser, TokenPair, VerifiedUser
+from .models import PastUser, Project, ProjectStats, TenantSession, TenantUser, TokenPair, VerifiedUser
 
 DEFAULT_BASE_URL = "https://amygdala-api-37nt.onrender.com"
 
@@ -292,6 +292,25 @@ class AmygdalaClient:
             access_token=access_token,
         )
 
+    def get_tenant_past_users(self, project_id: str, access_token: str) -> List[PastUser]:
+        data = self._request(
+            "GET", f"/v1/auth/projects/{project_id}/past-users", access_token=access_token
+        )
+        return [
+            PastUser(
+                id=u["id"],
+                original_user_id=u["original_user_id"],
+                email=u["email"],
+                name=u.get("name"),
+                oauth_providers=list(u.get("oauth_providers") or []),
+                original_created_at=u.get("original_created_at"),
+                deleted_at=str(u.get("deleted_at", "")),
+                deletion_reason=str(u.get("deletion_reason") or "user_requested"),
+                deleted_from_origin=u.get("deleted_from_origin"),
+            )
+            for u in data.get("pastUsers", [])
+        ]
+
     def get_tenant_stats(self, project_id: str, access_token: str) -> ProjectStats:
         data = self._request(
             "GET", f"/v1/auth/projects/{project_id}/stats", access_token=access_token
@@ -300,4 +319,5 @@ class AmygdalaClient:
             total_users=int(data.get("totalUsers", 0)),
             active_sessions=int(data.get("activeSessions", 0)),
             logins_today=int(data.get("loginsToday", 0)),
+            total_past_users=int(data.get("totalPastUsers", 0)),
         )

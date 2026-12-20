@@ -10,6 +10,7 @@ from .exceptions import (
 )
 from .jwks import DEFAULT_ISSUER, JWKSCache
 from .models import (
+    PastUser,
     Project,
     ProjectStats,
     TenantSession,
@@ -33,6 +34,7 @@ __all__ = [
     "VerifiedUser",
     "TokenPair",
     "TenantUser",
+    "PastUser",
     "TenantSession",
     "ProjectStats",
     "Project",
