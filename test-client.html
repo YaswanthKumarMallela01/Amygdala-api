@@ -953,6 +953,54 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
+      text-transform: capitalize;
+    }
+    .badge-staging {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.28);
+    }
+    .badge-development {
+      background: rgba(56, 189, 248, 0.12);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .project-switcher-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #070a12;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      min-width: 0;
+    }
+    .project-switcher-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .project-switcher-select {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      max-width: 190px;
+    }
+    .project-switcher-select option {
+      background: #0a0f1d;
+      color: #f8fafc;
+    }
+    @media (max-width: 1024px) {
+      .project-switcher-label { display: none; }
+      .project-switcher-select { max-width: 130px; }
     }
     .project-id-row {
       display: flex;
@@ -2444,6 +2492,13 @@
           <span class="search-kbd">Ctrl K</span>
         </div>
 
+        <div class="project-switcher-wrap" title="Switch active project workspace">
+          <span class="project-switcher-label">Project</span>
+          <select id="topbarProjectSwitcher" class="project-switcher-select" onchange="selectActiveProject(this.value)" aria-label="Switch active project">
+            <option value="">No projects</option>
+          </select>
+        </div>
+
         <div class="topbar-right">
           <a href="https://amygdala-api-37nt.onrender.com" target="_blank" class="cloud-badge" title="Live API Root">
             <div class="cloud-dot"></div>
@@ -2614,8 +2669,8 @@
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
                 </div>
                 <div>
-                  <div class="stat-big-val">1</div>
-                  <div class="stat-sub-label">Project</div>
+                  <div class="stat-big-val" id="statProjectsCount">0</div>
+                  <div class="stat-sub-label" id="statProjectsLabel">Projects</div>
                 </div>
               </div>
               <div class="stat-card-action-row">
@@ -2688,7 +2743,7 @@
                     <span class="project-name-text">API Test Web App</span>
                   </div>
                   <div style="display: flex; align-items: center; gap: 10px;">
-                    <span class="badge-production">Production</span>
+                    <span class="badge-production" id="dashProjEnvBadge">Production</span>
                     <span style="color: var(--text-dim); cursor: pointer; font-size: 16px;">⋮</span>
                   </div>
                 </div>
@@ -2704,15 +2759,15 @@
                 <div class="project-meta-row">
                   <div class="project-meta-item">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    <span>Created Sep 18, 2026</span>
+                    <span id="dashProjCreated">—</span>
                   </div>
                   <div class="project-meta-item">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/></svg>
-                    <span>API Keys <strong style="color: #fff;" id="projKeyCount">1 key</strong></span>
+                    <span>API Keys <strong style="color: #fff;" id="projKeyCount">0 keys</strong></span>
                   </div>
                   <div class="project-meta-item">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
-                    <span>Origins *</span>
+                    <span id="dashProjOrigins">Origins *</span>
                   </div>
                   <div class="btn-square-arrow" onclick="navigate('projects')">&rarr;</div>
                 </div>
@@ -2729,7 +2784,7 @@
                     <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 2px;">Organize your keys, settings and integrations.</div>
                   </div>
                 </div>
-                <button class="btn-outline-project" onclick="openCreateKeyModal()">+ New Project</button>
+                <button class="btn-outline-project" onclick="openCreateProjectModal()">+ New Project</button>
               </div>
 
               <!-- Reveal Box if key generated -->
@@ -2828,12 +2883,20 @@
              SECTION 2: DEDICATED PROJECTS VIEW
              ==================================================================== -->
         <div id="section-projects" style="display: none; flex-direction: column; gap: 24px;">
-          <div class="welcome-header-card">
+          <div class="welcome-header-card" style="flex-wrap: wrap; gap: 14px;">
             <div>
               <h1>Projects &amp; Environments</h1>
-              <p>Configure project instances, allowed domain origins, and deployment settings.</p>
+              <p>Create isolated project workspaces, switch environments, and manage per-project users and sessions.</p>
             </div>
-            <button class="btn-create-key-primary" onclick="openCreateKeyModal()">+ Create Project Key</button>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <div class="project-switcher-wrap">
+                <span class="project-switcher-label">Active</span>
+                <select id="projectsViewSwitcher" class="project-switcher-select" onchange="selectActiveProject(this.value)" aria-label="Select project workspace">
+                  <option value="">No projects</option>
+                </select>
+              </div>
+              <button class="btn-create-key-primary" onclick="openCreateProjectModal()">+ Create New Project</button>
+            </div>
           </div>
 
           <div class="glass-card-panel">
@@ -2841,42 +2904,45 @@
               <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
                 <div class="project-icon-box" style="width: 48px; height: 48px; font-size: 22px;">🚀</div>
                 <div>
-                  <div style="font-size: 18px; font-weight: 800; color: #fff;" id="projNameTitle">API Test Web App</div>
+                  <div style="font-size: 18px; font-weight: 800; color: #fff;" id="projNameTitle">No Project Yet</div>
                   <div style="font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); word-break: break-all;" id="projIdDisplay">ID: —</div>
                 </div>
               </div>
-              <span class="badge-production">Production Active</span>
+              <span class="badge-production" id="projEnvBadge">Production</span>
             </div>
 
             <div class="project-details-grid">
               <div style="background: #05080f; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
-                <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Target Cloud</div>
-                <div style="font-size: 14px; font-weight: 600; color: #fff; margin-top: 4px;">Render Production Cloud</div>
+                <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Environment</div>
+                <div style="font-size: 14px; font-weight: 600; color: #fff; margin-top: 4px; text-transform: capitalize;" id="projEnvValue">Production</div>
               </div>
               <div style="background: #05080f; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
                 <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Base Service URL</div>
                 <div style="font-size: 13px; font-family: var(--font-mono); color: #38bdf8; margin-top: 4px; word-break: break-word; overflow-wrap: anywhere;">https://amygdala-api-37nt.onrender.com</div>
               </div>
               <div style="background: #05080f; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
-                <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Session Expiration</div>
-                <div style="font-size: 14px; font-weight: 600; color: #fff; margin-top: 4px;">15m Access / 48h Session</div>
+                <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Allowed Origins</div>
+                <div style="font-size: 13px; font-family: var(--font-mono); color: #fff; margin-top: 4px; word-break: break-word;" id="projOriginsValue">*</div>
               </div>
             </div>
 
-            <div style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
-              This project acts as the multi-tenant identity pool for your web application. All users authenticated through your API keys belong to this workspace tenant.
+            <div style="font-size: 13px; color: var(--text-muted); line-height: 1.6;" id="projDescriptionText">
+              This project acts as the multi-tenant identity pool for your web application. All users authenticated through its API key belong exclusively to this workspace tenant.
             </div>
           </div>
 
-          <!-- Project API Keys Panel (Inline inside Projects section — Issue #5) -->
+          <!-- Project API Keys Panel (Inline inside Projects section — Issue #5 & #6) -->
           <div class="tenant-panel" id="projectKeysPanel">
-            <div class="tenant-panel-header">
+            <div class="tenant-panel-header" style="flex-wrap: wrap; gap: 10px;">
               <div class="tenant-panel-title">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
                 Project API Keys
                 <span class="tenant-panel-badge" id="projectKeysBadge">0</span>
               </div>
-              <button class="btn-refresh-tenant" onclick="openCreateKeyModal()">+ New Key</button>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-refresh-tenant" id="btnToggleProjectKeysFilter" onclick="toggleProjectKeysScope()">Showing: Selected Project</button>
+                <button class="btn-refresh-tenant" onclick="openCreateProjectModal()">+ New Key</button>
+              </div>
             </div>
             <div id="projectKeysList">
               <div style="color: var(--text-dim); font-size: 13px; text-align: center; padding: 20px;">Loading project keys...</div>
@@ -3818,6 +3884,45 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       </div>
 
       <button class="btn-submit" onclick="submitCreateKey()">Generate API Key &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Modal: Create New Project (Issue #6) -->
+  <div class="modal-backdrop" id="createProjectModal">
+    <div class="modal-card" style="max-width: 520px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 18px; font-weight: 700; color: #fff;">Create New Project</h3>
+        <button onclick="closeCreateProjectModal()" style="background: none; border: none; color: #94a3b8; font-size: 20px; cursor: pointer;" aria-label="Close">&times;</button>
+      </div>
+      <p id="createProjectModalSubtitle" style="font-size: 13px; color: var(--text-muted);">
+        Each project gets its own isolated user directory, login sessions, and API key.
+      </p>
+
+      <div class="input-wrap">
+        <label style="font-size: 12px; font-weight: 600; color: #94a3b8; display: block; margin-bottom: 6px;">Project Name</label>
+        <input type="text" id="projectNameInput" class="glass-input" style="padding-left: 14px;" placeholder="e.g. Staging Environment, Mobile App" maxlength="60">
+      </div>
+
+      <div class="input-wrap">
+        <label style="font-size: 12px; font-weight: 600; color: #94a3b8; display: block; margin-bottom: 6px;">Description (optional)</label>
+        <input type="text" id="projectDescInput" class="glass-input" style="padding-left: 14px;" placeholder="Short description of this workspace" maxlength="300">
+      </div>
+
+      <div class="input-wrap">
+        <label style="font-size: 12px; font-weight: 600; color: #94a3b8; display: block; margin-bottom: 6px;">Environment Type</label>
+        <select id="projectEnvInput" class="glass-input" style="padding-left: 14px; background: var(--input-bg); color: #fff;">
+          <option value="production">Production</option>
+          <option value="staging">Staging</option>
+          <option value="development">Development</option>
+        </select>
+      </div>
+
+      <div class="input-wrap">
+        <label style="font-size: 12px; font-weight: 600; color: #94a3b8; display: block; margin-bottom: 6px;">Default Allowed Origins (comma separated or * for all)</label>
+        <input type="text" id="projectOriginsInput" class="glass-input" style="padding-left: 14px;" placeholder="http://localhost:3000, https://myapp.com" value="*">
+      </div>
+
+      <button class="btn-submit" onclick="submitCreateProject()">Create Project &amp; Generate Key &rarr;</button>
     </div>
   </div>
 
@@ -4839,6 +4944,164 @@ export class AmygdalaClient {
       if (msg) alert(msg);
     }
 
+    // API Keys & Project Workspaces State (Issue #5 & #6)
+    let allProjects = [];
+    let selectedProjectId = localStorage.getItem('amygdala_active_project_id') || null;
+    let filterProjectKeysToSelected = true;
+
+    function getEnvBadgeClass(env) {
+      const e = String(env || 'production').toLowerCase();
+      if (e === 'staging') return 'badge-production badge-staging';
+      if (e === 'development') return 'badge-production badge-development';
+      return 'badge-production';
+    }
+
+    function formatEnvLabel(env) {
+      const e = String(env || 'production').toLowerCase();
+      return e.charAt(0).toUpperCase() + e.slice(1);
+    }
+
+    function renderProjectSwitchers(projects) {
+      const ids = ['topbarProjectSwitcher', 'projectsViewSwitcher'];
+      ids.forEach((elId) => {
+        const sel = document.getElementById(elId);
+        if (!sel) return;
+        if (!projects || projects.length === 0) {
+          sel.innerHTML = '<option value="">No projects</option>';
+          sel.disabled = true;
+          return;
+        }
+        sel.disabled = false;
+        sel.innerHTML = projects.map((p) => {
+          const envTag = formatEnvLabel(p.environment);
+          const selected = p.id === selectedProjectId ? ' selected' : '';
+          return `<option value="${escapeHtml(p.id)}"${selected}>${escapeHtml(p.name)} (${envTag})</option>`;
+        }).join('');
+      });
+    }
+
+    function renderKeyItems(kList, compact = false) {
+      if (kList.length === 0) {
+        return `
+          <div style="padding: 24px; text-align: center; color: var(--text-dim); font-size: 13px;">
+            No API keys generated yet. Click "${compact ? '+ New Key' : '+ Create API Key'}" to create your first application key.
+          </div>`;
+      }
+      return kList.map(k => {
+        const safeId = escapeHtml(k.id);
+        const prefix = safeId.substring(0, 8) + '…';
+        const isActive = k.id === selectedProjectId;
+        const envBadge = `<span class="${getEnvBadgeClass(k.environment)}" style="font-size: 10px; padding: 1px 7px;">${escapeHtml(formatEnvLabel(k.environment))}</span>`;
+        return `
+        <div class="active-key-item" style="${isActive && compact ? 'border-color: rgba(99, 102, 241, 0.55);' : ''}">
+          <div style="min-width: 0; flex: 1;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span style="font-size: 14px; font-weight: 700; color: #fff;">${escapeHtml(k.name)}</span>
+              ${envBadge}
+              ${isActive && compact ? '<span style="font-size: 10px; color: #818cf8; font-weight: 700;">ACTIVE</span>' : ''}
+            </div>
+            ${k.description ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">${escapeHtml(k.description)}</div>` : ''}
+            <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin: 3px 0; word-break: break-all;" title="${safeId}">
+              Prefix: <span style="color: #38bdf8;">${prefix}</span> <span style="opacity: 0.7;">(ID: ${safeId})</span>
+            </div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+              <span>Origins:</span>
+              ${(k.allowed_origins || []).map(o => `<span style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-family: monospace;">${escapeHtml(o)}</span>`).join(' ')}
+              <span>&bull; Created: ${new Date(k.created_at).toLocaleDateString()}</span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+            ${!isActive ? `<button class="btn-outline-project" style="padding: 6px 10px; font-size: 12px;" onclick="selectActiveProject('${safeId}')">Switch</button>` : ''}
+            <button class="btn-outline-project" style="padding: 6px 10px; font-size: 12px;" onclick="copyTextWithFeedback('${safeId}', this, 'Copy ID')">Copy ID</button>
+            <button class="btn-delete-key" onclick="deleteKey('${safeId}')">${compact ? 'Revoke' : 'Delete'}</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function updateProjectKeysView() {
+      const projKeysList = document.getElementById('projectKeysList');
+      const projKeysBadge = document.getElementById('projectKeysBadge');
+      const filterBtn = document.getElementById('btnToggleProjectKeysFilter');
+      const listToShow = (filterProjectKeysToSelected && selectedProjectId)
+        ? allProjects.filter(p => p.id === selectedProjectId)
+        : allProjects;
+      if (projKeysList) projKeysList.innerHTML = renderKeyItems(listToShow, true);
+      if (projKeysBadge) projKeysBadge.innerText = `${listToShow.length} ${listToShow.length === 1 ? 'Key' : 'Keys'}`;
+      if (filterBtn) filterBtn.innerText = filterProjectKeysToSelected ? 'Showing: Selected Project' : 'Showing: All Projects';
+    }
+
+    function toggleProjectKeysScope() {
+      filterProjectKeysToSelected = !filterProjectKeysToSelected;
+      updateProjectKeysView();
+    }
+
+    function applySelectedProjectDetails() {
+      const current = allProjects.find(p => p.id === selectedProjectId) || allProjects[0] || null;
+      if (current) {
+        selectedProjectId = current.id;
+        tenantProjectId = current.id;
+        localStorage.setItem('amygdala_active_project_id', current.id);
+
+        const envLabel = formatEnvLabel(current.environment);
+        const envClass = getEnvBadgeClass(current.environment);
+        const originsStr = (current.allowed_origins || ['*']).join(', ');
+        const createdStr = current.created_at
+          ? 'Created ' + new Date(current.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          : '—';
+
+        const nameEl = document.getElementById('projNameTitle');
+        if (nameEl) nameEl.textContent = current.name;
+        const idEl = document.getElementById('projIdDisplay');
+        if (idEl) idEl.textContent = 'ID: ' + current.id;
+        const envBadge = document.getElementById('projEnvBadge');
+        if (envBadge) { envBadge.textContent = envLabel + ' Active'; envBadge.className = envClass; }
+        const envVal = document.getElementById('projEnvValue');
+        if (envVal) envVal.textContent = envLabel;
+        const originsEl = document.getElementById('projOriginsValue');
+        if (originsEl) originsEl.textContent = originsStr;
+        const descEl = document.getElementById('projDescriptionText');
+        if (descEl) {
+          descEl.textContent = current.description ||
+            'This project acts as the multi-tenant identity pool for your application. All users authenticated through its API key belong exclusively to this workspace tenant.';
+        }
+
+        const dashIdEl = document.getElementById('dashProjId');
+        if (dashIdEl) dashIdEl.textContent = current.id;
+        const dashNameEl = document.querySelector('.project-card-box .project-name-text');
+        if (dashNameEl) dashNameEl.textContent = current.name;
+        const dashEnvBadge = document.getElementById('dashProjEnvBadge');
+        if (dashEnvBadge) { dashEnvBadge.textContent = envLabel; dashEnvBadge.className = envClass; }
+        const dashCreated = document.getElementById('dashProjCreated');
+        if (dashCreated) dashCreated.textContent = createdStr;
+        const dashOrigins = document.getElementById('dashProjOrigins');
+        if (dashOrigins) dashOrigins.textContent = 'Origins ' + originsStr;
+      } else {
+        selectedProjectId = null;
+        tenantProjectId = null;
+        localStorage.removeItem('amygdala_active_project_id');
+        const nameEl = document.getElementById('projNameTitle');
+        if (nameEl) nameEl.textContent = 'No Project Key Yet';
+        const idEl = document.getElementById('projIdDisplay');
+        if (idEl) idEl.textContent = 'Click "+ Create New Project" to get started';
+      }
+
+      renderProjectSwitchers(allProjects);
+      updateProjectKeysView();
+    }
+
+    function selectActiveProject(projectId) {
+      if (!projectId) return;
+      selectedProjectId = projectId;
+      tenantProjectId = projectId;
+      localStorage.setItem('amygdala_active_project_id', projectId);
+      applySelectedProjectDetails();
+      document.getElementById('fullKeysList').innerHTML = renderKeyItems(allProjects, false);
+      loadTenantUsers();
+      loadTenantSessions();
+      loadTenantStats();
+    }
+
     // API Keys Operations
     async function loadKeys() {
       if (!session.accessToken) return;
@@ -4846,6 +5109,7 @@ export class AmygdalaClient {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/keys');
         const data = await res.json();
         const keys = data.keys || [];
+        allProjects = keys;
         const count = keys.length;
         const isUnlimited = data.unlimited === true;
         const limit = (typeof data.limit === 'number' && data.limit > 0) ? data.limit : 3;
@@ -4855,8 +5119,14 @@ export class AmygdalaClient {
         const statKeysPercentEl = document.getElementById('statKeysPercent');
         const keysPageCountEl = document.getElementById('keysPageCount');
         const modalSubEl = document.getElementById('createKeyModalSubtitle');
+        const projModalSubEl = document.getElementById('createProjectModalSubtitle');
         const planMetricEl = document.getElementById('planMetricVal');
         const dropdownPlanEl = document.getElementById('dropdownPlanBadge');
+        const statProjectsCountEl = document.getElementById('statProjectsCount');
+        const statProjectsLabelEl = document.getElementById('statProjectsLabel');
+
+        if (statProjectsCountEl) statProjectsCountEl.innerText = String(count);
+        if (statProjectsLabelEl) statProjectsLabelEl.innerText = count === 1 ? 'Project' : 'Projects';
 
         if (isUnlimited) {
           if (statKeysTextEl) statKeysTextEl.innerText = `${count} / ∞`;
@@ -4867,6 +5137,7 @@ export class AmygdalaClient {
           if (statKeysPercentEl) statKeysPercentEl.innerText = 'Unlimited';
           if (keysPageCountEl) keysPageCountEl.innerText = `${count} ${count === 1 ? 'Key' : 'Keys'} · Unlimited`;
           if (modalSubEl) modalSubEl.innerText = 'Assign an application name and CORS origins for this key. Unlimited keys are enabled for your account.';
+          if (projModalSubEl) projModalSubEl.innerText = 'Each project gets its own isolated user directory, login sessions, and API key. Unlimited projects enabled for your account.';
           if (planMetricEl) planMetricEl.innerText = 'Owner · Unlimited';
           if (dropdownPlanEl) dropdownPlanEl.innerText = 'Owner · Unlimited Keys';
         } else {
@@ -4879,48 +5150,68 @@ export class AmygdalaClient {
           if (statKeysPercentEl) statKeysPercentEl.innerText = `${percent}%`;
           if (keysPageCountEl) keysPageCountEl.innerText = `${count} / ${limit} Free Keys Allocated`;
           if (modalSubEl) modalSubEl.innerText = `Assign an application name and CORS origins for this key. Limit: ${limit} free keys maximum.`;
+          if (projModalSubEl) projModalSubEl.innerText = `Each project gets its own isolated user directory, login sessions, and API key. Limit: ${limit} free projects maximum.`;
           if (planMetricEl) planMetricEl.innerText = `Free (${limit} Keys)`;
           if (dropdownPlanEl) dropdownPlanEl.innerText = `Free Tier (${limit} Keys)`;
         }
         document.getElementById('projKeyCount').innerText = `${count} ${count === 1 ? 'key' : 'keys'}`;
 
-        const renderItems = (kList, compact = false) => {
-          if (kList.length === 0) {
-            return `
-              <div style="padding: 24px; text-align: center; color: var(--text-dim); font-size: 13px;">
-                No API keys generated yet. Click "${compact ? '+ New Key' : '+ Create API Key'}" to create your first application key.
-              </div>`;
-          }
-          return kList.map(k => {
-            const safeId = escapeHtml(k.id);
-            const prefix = safeId.substring(0, 8) + '…';
-            return `
-            <div class="active-key-item">
-              <div style="min-width: 0; flex: 1;">
-                <div style="font-size: 14px; font-weight: 700; color: #fff;">${escapeHtml(k.name)}</div>
-                <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin: 3px 0; word-break: break-all;" title="${safeId}">
-                  Prefix: <span style="color: #38bdf8;">${prefix}</span> <span style="opacity: 0.7;">(ID: ${safeId})</span>
-                </div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
-                  <span>Origins:</span>
-                  ${(k.allowed_origins || []).map(o => `<span style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-family: monospace;">${escapeHtml(o)}</span>`).join(' ')}
-                  <span>&bull; Created: ${new Date(k.created_at).toLocaleDateString()}</span>
-                </div>
-              </div>
-              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                <button class="btn-outline-project" style="padding: 6px 10px; font-size: 12px;" onclick="copyTextWithFeedback('${safeId}', this, 'Copy ID')">Copy ID</button>
-                <button class="btn-delete-key" onclick="deleteKey('${safeId}')">${compact ? 'Revoke' : 'Delete'}</button>
-              </div>
-            </div>`;
-          }).join('');
-        };
-
-        document.getElementById('fullKeysList').innerHTML = renderItems(keys, false);
-        const projKeysList = document.getElementById('projectKeysList');
-        if (projKeysList) projKeysList.innerHTML = renderItems(keys, true);
-        const projKeysBadge = document.getElementById('projectKeysBadge');
-        if (projKeysBadge) projKeysBadge.innerText = `${count} ${count === 1 ? 'Key' : 'Keys'}`;
+        if (!selectedProjectId || !allProjects.some(p => p.id === selectedProjectId)) {
+          selectedProjectId = allProjects.length > 0 ? allProjects[0].id : null;
+        }
+        applySelectedProjectDetails();
+        document.getElementById('fullKeysList').innerHTML = renderKeyItems(keys, false);
       } catch (e) {}
+    }
+
+    function openCreateProjectModal() {
+      document.getElementById('createProjectModal').style.display = 'flex';
+    }
+    function closeCreateProjectModal() {
+      document.getElementById('createProjectModal').style.display = 'none';
+    }
+
+    async function submitCreateProject() {
+      const name = document.getElementById('projectNameInput').value.trim();
+      const description = document.getElementById('projectDescInput').value.trim();
+      const environment = document.getElementById('projectEnvInput').value || 'production';
+      const originsRaw = document.getElementById('projectOriginsInput').value.trim() || '*';
+      const allowedOrigins = originsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+      if (!name) {
+        alert('Please enter a project name.');
+        return;
+      }
+
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, description: description || undefined, environment, allowedOrigins })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to create project');
+
+        closeCreateProjectModal();
+        document.getElementById('projectNameInput').value = '';
+        document.getElementById('projectDescInput').value = '';
+        document.getElementById('projectOriginsInput').value = '*';
+
+        const created = data.project || data.key;
+        if (created && created.id) {
+          selectedProjectId = created.id;
+          localStorage.setItem('amygdala_active_project_id', created.id);
+        }
+        document.getElementById('newKeyText').innerText = data.apiKey;
+        document.getElementById('newKeyReveal').style.display = 'block';
+        openKeyRevealModal(data.apiKey, created || { name, allowed_origins: allowedOrigins });
+        await loadKeys();
+        loadTenantUsers();
+        loadTenantSessions();
+        loadTenantStats();
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
     async function submitCreateKey() {
@@ -5123,43 +5414,34 @@ export class AmygdalaClient {
 
     async function loadTenantData() {
       try {
-        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/keys');
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects');
         if (res && res.ok) {
           const data = await res.json();
-          if (data.keys && data.keys.length > 0) {
-            const currentKey = data.keys[0];
-            tenantProjectId = currentKey.id;
-
-            const nameEl = document.getElementById('projNameTitle');
-            if (nameEl) nameEl.textContent = currentKey.name;
-            const idEl = document.getElementById('projIdDisplay');
-            if (idEl) idEl.textContent = 'ID: ' + currentKey.id;
-            const dashIdEl = document.getElementById('dashProjId');
-            if (dashIdEl) dashIdEl.textContent = currentKey.id;
-            const dashNameEl = document.querySelector('.project-card-box .project-name-text');
-            if (dashNameEl) dashNameEl.textContent = currentKey.name;
+          const projects = data.projects || [];
+          allProjects = projects;
+          if (projects.length > 0) {
+            if (!selectedProjectId || !projects.some(p => p.id === selectedProjectId)) {
+              selectedProjectId = projects[0].id;
+            }
+            applySelectedProjectDetails();
 
             loadTenantUsers();
             loadTenantSessions();
             loadTenantStats();
           } else {
-            // No API keys created yet
+            // No projects created yet
             document.getElementById('tenantTotalUsers').textContent = '0';
             document.getElementById('tenantActiveSessions').textContent = '0';
             document.getElementById('tenantLoginsToday').textContent = '0';
             document.getElementById('tenantUserCount').textContent = '0';
             document.getElementById('tenantSessionCount').textContent = '0';
-
-            const nameEl = document.getElementById('projNameTitle');
-            if (nameEl) nameEl.textContent = 'No Project Key Yet';
-            const idEl = document.getElementById('projIdDisplay');
-            if (idEl) idEl.textContent = 'Create an API key in "API Keys" tab';
+            applySelectedProjectDetails();
 
             document.getElementById('tenantUsersContainer').innerHTML =
-              '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div style="font-weight:700;color:#fff;margin-bottom:6px;">No Project Key Created Yet</div><div>Create an API key in the <a href="javascript:void(0)" onclick="navigate(\'keys\')" style="color:#818cf8;font-weight:600;text-decoration:underline;">API Keys tab</a> to start managing your app users.</div></div>';
+              '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div style="font-weight:700;color:#fff;margin-bottom:6px;">No Project Created Yet</div><div>Click <a href="javascript:void(0)" onclick="openCreateProjectModal()" style="color:#818cf8;font-weight:600;text-decoration:underline;">+ Create New Project</a> to start managing your app users.</div></div>';
 
             document.getElementById('tenantSessionsContainer').innerHTML =
-              '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><div style="font-weight:700;color:#fff;margin-bottom:6px;">No Active Sessions</div><div>Login sessions will appear here once users authenticate with your API key.</div></div>';
+              '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><div style="font-weight:700;color:#fff;margin-bottom:6px;">No Active Sessions</div><div>Login sessions will appear here once users authenticate with your project API key.</div></div>';
           }
         }
       } catch (e) {

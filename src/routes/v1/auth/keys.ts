@@ -3,48 +3,20 @@ import { z } from 'zod';
 import { authMiddleware } from '../../../middleware/auth';
 import { validate } from '../../../middleware/validate';
 import { query } from '../../../db/client';
-import { env } from '../../../config/env';
 import { generateRandomToken, hashToken } from '../../../utils/crypto';
 import { logger } from '../../../utils/logger';
+import { getUserKeyQuota, UUID_REGEX, isMissingColumnError } from '../../../utils/key-quota';
 
 const router = Router();
 
-const FREE_TIER_MAX_API_KEYS = 3;
-const DEFAULT_UNLIMITED_EMAILS = ['yashwanthkumarmallela@gmail.com'];
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function isUnlimitedKeyEmail(email?: string | null): boolean {
-  if (!email) return false;
-  const normalized = email.trim().toLowerCase();
-  const configured = (env.UNLIMITED_API_KEY_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return DEFAULT_UNLIMITED_EMAILS.includes(normalized) || configured.includes(normalized);
-}
-
-async function getUserKeyQuota(userId: string): Promise<{ unlimited: boolean; limit: number | null }> {
-  const userResult = await query(
-    'SELECT email, email_verified, client_id FROM users WHERE id = $1',
-    [userId]
-  );
-  const user = userResult.rows[0];
-  const isUnlimited =
-    !!user &&
-    isUnlimitedKeyEmail(user.email) &&
-    (user.email_verified === true || user.client_id === null);
-
-  return isUnlimited
-    ? { unlimited: true, limit: null }
-    : { unlimited: false, limit: FREE_TIER_MAX_API_KEYS };
-}
-
 const createKeySchema = z.object({
-  name: z.string().min(1).max(50).default('Default App Key'),
-  allowedOrigins: z.array(z.string()).default(['*'])
+  name: z.string().trim().min(1).max(60).default('Default App Key'),
+  description: z.string().trim().max(300).optional(),
+  environment: z.enum(['production', 'staging', 'development']).default('production'),
+  allowedOrigins: z.array(z.string().trim().min(1)).default(['*'])
 });
 
-// GET /v1/auth/keys - List keys belonging to the authenticated user
+// GET /v1/auth/keys - List keys/projects belonging to the authenticated user
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const userId = req.user?.sub;
@@ -52,14 +24,25 @@ router.get('/', authMiddleware, async (req, res) => {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const [{ rows }, quota] = await Promise.all([
-      query(
+    const quotaPromise = getUserKeyQuota(userId);
+    let rows: any[];
+    try {
+      const result = await query(
+        'SELECT id, name, description, environment, allowed_origins, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
+        [userId]
+      );
+      rows = result.rows;
+    } catch (err) {
+      if (!isMissingColumnError(err)) throw err;
+      // Graceful fallback if migration 006 hasn't been executed yet
+      const result = await query(
         'SELECT id, name, allowed_origins, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
         [userId]
-      ),
-      getUserKeyQuota(userId)
-    ]);
+      );
+      rows = result.rows.map((r) => ({ ...r, description: null, environment: 'production' }));
+    }
 
+    const quota = await quotaPromise;
     res.json({ keys: rows, limit: quota.limit, unlimited: quota.unlimited });
   } catch (err) {
     logger.error({ err }, 'Error fetching API keys');
@@ -67,7 +50,7 @@ router.get('/', authMiddleware, async (req, res) => {
   }
 });
 
-// POST /v1/auth/keys - Create new API key (Free tier: 3 keys max; owner account: unlimited)
+// POST /v1/auth/keys - Create new API key / project workspace (Free tier: 3 max; owner: unlimited)
 router.post('/', authMiddleware, validate(createKeySchema), async (req, res) => {
   try {
     const userId = req.user?.sub;
@@ -91,19 +74,34 @@ router.post('/', authMiddleware, validate(createKeySchema), async (req, res) => 
       }
     }
 
-    const { name, allowedOrigins } = req.body;
+    const { name, description, environment, allowedOrigins } = req.body;
     const sanitizedOrigins = Array.isArray(allowedOrigins) && allowedOrigins.length > 0 ? allowedOrigins : ['*'];
     const rawApiKey = generateRandomToken();
     const apiKeyHash = hashToken(rawApiKey);
 
-    const insertResult = await query(
-      `INSERT INTO api_clients (name, api_key_hash, allowed_origins, user_id)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, name, allowed_origins, created_at`,
-      [name, apiKeyHash, sanitizedOrigins, userId]
-    );
-
-    const newKeyRecord = insertResult.rows[0];
+    let newKeyRecord: any;
+    try {
+      const insertResult = await query(
+        `INSERT INTO api_clients (name, description, environment, api_key_hash, allowed_origins, user_id)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id, name, description, environment, allowed_origins, created_at`,
+        [name, description || null, environment || 'production', apiKeyHash, sanitizedOrigins, userId]
+      );
+      newKeyRecord = insertResult.rows[0];
+    } catch (err) {
+      if (!isMissingColumnError(err)) throw err;
+      const insertResult = await query(
+        `INSERT INTO api_clients (name, api_key_hash, allowed_origins, user_id)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, name, allowed_origins, created_at`,
+        [name, apiKeyHash, sanitizedOrigins, userId]
+      );
+      newKeyRecord = {
+        ...insertResult.rows[0],
+        description: description || null,
+        environment: environment || 'production'
+      };
+    }
 
     logger.info({ userId, keyId: newKeyRecord.id, unlimited: quota.unlimited }, 'New user API key generated');
 
