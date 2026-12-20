@@ -2322,14 +2322,14 @@
           <div class="input-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
           </div>
-          <input type="email" id="authEmail" class="glass-input" placeholder="developer@company.com" required>
+          <input type="email" id="authEmail" class="glass-input" placeholder="developer@company.com" autocomplete="email" required>
         </div>
 
         <div class="input-wrap">
           <div class="input-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </div>
-          <input type="password" id="authPassword" class="glass-input" placeholder="••••••••••••" required>
+          <input type="password" id="authPassword" class="glass-input" placeholder="••••••••••••" autocomplete="current-password" required>
         </div>
 
         <!-- 2FA Code Input (when login triggers MFA) -->
@@ -4292,6 +4292,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       const btn = document.getElementById('btnSubmitText');
       const subrow = document.getElementById('subrow');
       const nameField = document.getElementById('nameFieldWrap');
+      const passInput = document.getElementById('authPassword');
 
       if (mode === 'signup') {
         tabUp.classList.add('active');
@@ -4299,12 +4300,14 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
         btn.innerText = 'Create Account';
         subrow.style.display = 'none';
         nameField.style.display = 'block';
+        if (passInput) passInput.setAttribute('autocomplete', 'new-password');
       } else {
         tabIn.classList.add('active');
         tabUp.classList.remove('active');
         btn.innerText = 'Sign In';
         subrow.style.display = 'flex';
         nameField.style.display = 'none';
+        if (passInput) passInput.setAttribute('autocomplete', 'current-password');
       }
     }
 
@@ -5559,6 +5562,45 @@ export class AmygdalaClient {
     function escapeHtml(s) {
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+
+    // =========================================================================
+    // AUTHENTICATION UI HARDENING (Issue #9)
+    // Note: Client-side DevTools/context-menu restrictions are a casual deterrent
+    // only and NOT a security boundary. All authentication and authorization
+    // remain strictly enforced server-side.
+    // =========================================================================
+    function isAuthViewActive() {
+      const authView = document.getElementById('authView');
+      return !!authView && authView.style.display !== 'none';
+    }
+
+    document.addEventListener('contextmenu', (e) => {
+      if (isAuthViewActive() && e.target.closest('#authView')) {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!isAuthViewActive()) return;
+
+      const key = (e.key || '').toLowerCase();
+      const ctrlOrMeta = e.ctrlKey || e.metaKey;
+
+      // Explicitly allow paste and standard editing/autofill workflows inside inputs
+      if (ctrlOrMeta && !e.shiftKey && !e.altKey && (key === 'v' || key === 'c' || key === 'x' || key === 'a' || key === 'z' || key === 'y')) {
+        return;
+      }
+
+      // Block casual DevTools & view-source shortcuts on the auth view
+      const isF12 = e.key === 'F12';
+      const isDevToolsCombo = ctrlOrMeta && (e.shiftKey || e.altKey) && (key === 'i' || key === 'j' || key === 'c');
+      const isViewSource = ctrlOrMeta && !e.shiftKey && !e.altKey && key === 'u';
+
+      if (isF12 || isDevToolsCombo || isViewSource) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
 
     // Auto-catch OAuth tokens in URL hash
     window.addEventListener('DOMContentLoaded', () => {

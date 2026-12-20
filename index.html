@@ -549,9 +549,9 @@
             <label>Full Name</label>
             <input type="text" id="su-name" placeholder="John Doe" />
             <label>Email</label>
-            <input type="email" id="su-email" required placeholder="you@example.com" />
+            <input type="email" id="su-email" required placeholder="you@example.com" autocomplete="email" />
             <label>Password</label>
-            <input type="password" id="su-pass" required placeholder="Min 8 characters" minlength="8" />
+            <input type="password" id="su-pass" required placeholder="Min 8 characters" minlength="8" autocomplete="new-password" />
             <div class="turnstile-wrap" id="su-turnstile"></div>
             <button class="btn btn-primary" type="submit" id="su-btn">Sign Up</button>
           </form>
@@ -611,9 +611,9 @@
                 <input type="text" id="mfa-code" required placeholder="123456" maxlength="6" pattern="[0-9]{6}" autofocus />
               ` : `
                 <label>Email</label>
-                <input type="email" id="li-email" required placeholder="you@example.com" />
+                <input type="email" id="li-email" required placeholder="you@example.com" autocomplete="email" />
                 <label>Password</label>
-                <input type="password" id="li-pass" required placeholder="Password" />
+                <input type="password" id="li-pass" required placeholder="Password" autocomplete="current-password" />
                 <div class="turnstile-wrap ${showTurnstile ? '' : 'hidden'}" id="li-turnstile"></div>
               `}
               <button class="btn btn-primary" type="submit" id="li-btn">${mfaPending ? 'Verify' : 'Log In'}</button>
@@ -907,6 +907,34 @@
       const returnUrl = getCleanReturnUrl();
       window.location.href = `${API}/v1/auth/oauth/github?x-api-key=${encodeURIComponent(API_KEY)}&redirect_uri=${encodeURIComponent(returnUrl)}`;
     }
+
+    // Auth page inspection deterrent (Issue #9).
+    // Note: Client-side restrictions are a casual deterrent only, NOT a security boundary.
+    function isClientAuthPage() {
+      const p = getPage();
+      return p === 'login' || p === 'signup' || p === 'forgot-password' || p === 'reset-password';
+    }
+
+    document.addEventListener('contextmenu', (e) => {
+      if (isClientAuthPage()) e.preventDefault();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!isClientAuthPage()) return;
+      const key = (e.key || '').toLowerCase();
+      const ctrlOrMeta = e.ctrlKey || e.metaKey;
+      // Preserve Ctrl+V / standard editing & password manager shortcuts
+      if (ctrlOrMeta && !e.shiftKey && !e.altKey && ['v', 'c', 'x', 'a', 'z', 'y'].includes(key)) {
+        return;
+      }
+      const isF12 = e.key === 'F12';
+      const isDevTools = ctrlOrMeta && (e.shiftKey || e.altKey) && ['i', 'j', 'c'].includes(key);
+      const isViewSource = ctrlOrMeta && !e.shiftKey && !e.altKey && key === 'u';
+      if (isF12 || isDevTools || isViewSource) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
   </script>
 </body>
 </html>

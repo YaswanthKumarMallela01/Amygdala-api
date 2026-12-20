@@ -10,6 +10,7 @@ import { logger } from '../../../utils/logger';
 import { incrementFailedLoginAttempts } from '../../../services/redis.service';
 import * as jwt from 'jsonwebtoken';
 import { env } from '../../../config/env';
+import { setRefreshCookie } from '../../../utils/cookies';
 
 const router = Router();
 const bodySchema = z.object({
@@ -65,6 +66,7 @@ router.post('/', validate(bodySchema), turnstileConditional(), async (req, res) 
       );
     }
     
+    setRefreshCookie(req, res, refreshToken);
     res.json({ accessToken, refreshToken, user: { id: user.id, email: user.email, name: user.name || null } });
   } catch (err) {
     logger.error({ err }, 'Login error');

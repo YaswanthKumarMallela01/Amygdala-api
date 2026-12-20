@@ -5,6 +5,7 @@ import { rotateRefreshToken } from '../../../services/token.service';
 import { signAccessToken } from '../../../services/jwt.service';
 import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
+import { setRefreshCookie } from '../../../utils/cookies';
 
 const router = Router();
 const bodySchema = z.object({
@@ -24,6 +25,7 @@ router.post('/', validate(bodySchema), async (req, res) => {
     
     const accessToken = signAccessToken({ sub: userId, email, name: name || undefined });
     
+    setRefreshCookie(req, res, newRawToken);
     res.json({ accessToken, refreshToken: newRawToken });
   } catch (err: any) {
     if (err.message === 'Token reuse detected') {

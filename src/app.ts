@@ -11,9 +11,39 @@ import authRouter from './routes/v1/auth';
 import { env } from './config/env';
 
 const app = express();
+app.set('trust proxy', 1);
+
+const connectOrigins = ["'self'", 'https://challenges.cloudflare.com', 'https://amygdala-api-37nt.onrender.com'];
+try {
+  const appOrigin = new URL(env.APP_BASE_URL).origin;
+  if (!connectOrigins.includes(appOrigin)) connectOrigins.push(appOrigin);
+} catch {}
 
 app.use(helmet({
-  contentSecurityPolicy: false
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", 'https://challenges.cloudflare.com'],
+      scriptSrcAttr: ["'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      connectSrc: connectOrigins,
+      frameSrc: ["'self'", 'https://challenges.cloudflare.com'],
+      frameAncestors: ["'none'"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
+    }
+  },
+  hsts: {
+    maxAge: 31536000,
+    includeSubDomains: true,
+    preload: true
+  },
+  frameguard: { action: 'deny' },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
 }));
 app.use(express.json());
 app.use(pinoHttp({ logger }));
@@ -110,7 +140,6 @@ app.get('/index.html', serveClientApp);
 
 // Auth callback landing page for OAuth redirects
 app.get('/auth/callback', (_req, res) => {
-  res.removeHeader('Content-Security-Policy');
   res.setHeader('Content-Type', 'text/html');
   res.send(`<!DOCTYPE html>
 <html lang="en">

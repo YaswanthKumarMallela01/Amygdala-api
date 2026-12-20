@@ -7,6 +7,7 @@ import { signAccessToken } from '../../../services/jwt.service';
 import { createRefreshToken } from '../../../services/token.service';
 import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
+import { setRefreshCookie } from '../../../utils/cookies';
 
 const router = Router();
 const bodySchema = z.object({
@@ -55,6 +56,7 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
     const { rawToken: refreshToken } = await createRefreshToken(user.id, deviceInfo);
     const accessToken = signAccessToken({ sub: user.id, email: user.email, name: user.name || undefined });
     
+    setRefreshCookie(req, res, refreshToken);
     res.json({ accessToken, refreshToken, user: { id: user.id, email: user.email, name: user.name || null } });
   } catch (err) {
     logger.error({ err }, 'Signup error');
