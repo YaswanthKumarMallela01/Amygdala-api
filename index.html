@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Amygdala Client Demo (v1.1.0)</title>
   <meta name="amygdala-turnstile-sitekey" content="">
-  <link rel="icon" type="image/png" href="/fevicon.png?v=3" />
-  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=3" />
-  <link rel="apple-touch-icon" href="/fevicon.png?v=3" />
+  <link rel="icon" type="image/png" href="/fevicon.png?v=4" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=4" />
+  <link rel="apple-touch-icon" href="/fevicon.png?v=4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -17,26 +17,26 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #14100d;
-      --surface: #211a15;
-      --surface2: #2c231d;
-      --border: rgba(229, 191, 137, 0.16);
-      --border-hover: rgba(229, 191, 137, 0.34);
-      --text: #f6ebce;
-      --text2: #a78b71;
-      --accent: #e5bf89;
-      --accent-hover: #f0cf9e;
-      --accent-ink: #1c1410;
-      --umber: #6f5849;
-      --green: #8ab896;
-      --red: #d97864;
-      --orange: #e5bf89;
+      --bg: #0a1a18;
+      --surface: #123b36;
+      --surface2: #194a44;
+      --border: rgba(169, 205, 184, 0.22);
+      --border-hover: rgba(169, 205, 184, 0.42);
+      --text: #e4eeea;
+      --text2: #a9cdb8;
+      --accent: #3e8e7e;
+      --accent-hover: #a9cdb8;
+      --accent-ink: #081816;
+      --umber: #123b36;
+      --green: #a9cdb8;
+      --red: #e0917e;
+      --orange: #a9cdb8;
       --radius: 14px;
     }
 
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at 20% 0%, rgba(229, 191, 137, 0.08), transparent 48%), var(--bg);
+      background: radial-gradient(circle at 20% 0%, rgba(62, 142, 126, 0.16), transparent 48%), var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
@@ -45,7 +45,7 @@
 
     /* --- TOP BANNER --- */
     .tenant-badge-bar {
-      background: rgba(111, 88, 73, 0.22);
+      background: rgba(18, 59, 54, 0.72);
       border-bottom: 1px solid var(--border);
       padding: 8px 18px;
       font-size: 12px;
@@ -57,18 +57,18 @@
       color: var(--text);
     }
     .tenant-badge-bar code {
-      background: rgba(20, 16, 13, 0.65);
+      background: rgba(10, 26, 24, 0.75);
       padding: 2px 7px;
       border-radius: 5px;
-      color: var(--accent);
+      color: var(--text2);
       border: 1px solid var(--border);
       font-family: 'JetBrains Mono', monospace;
     }
 
     /* --- FILE PROTOCOL WARNING --- */
     .file-warning {
-      background: rgba(229, 191, 137, 0.1);
-      border: 1px solid rgba(229, 191, 137, 0.3);
+      background: rgba(62, 142, 126, 0.14);
+      border: 1px solid rgba(169, 205, 184, 0.32);
       border-radius: 10px;
       padding: 12px 16px;
       margin-bottom: 20px;
@@ -139,7 +139,7 @@
       padding: 10px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600;
       display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: border-color .15s, background-color .15s; width: 100%;
     }
-    .btn-oauth:hover { border-color: var(--accent); background: rgba(229, 191, 137, 0.1); }
+    .btn-oauth:hover { border-color: var(--text2); background: rgba(62, 142, 126, 0.18); }
 
     .divider {
       display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--text2); font-size: 12.5px;
@@ -167,9 +167,9 @@
       padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; animation: slideIn .25s;
       max-width: 380px; word-break: break-word; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
     }
-    .toast.success { background: #263128; color: #b9d7c0; border: 1px solid rgba(138, 184, 150, 0.35); }
-    .toast.error { background: #3b221c; color: #f4c6bc; border: 1px solid rgba(217, 120, 100, 0.4); }
-    .toast.info { background: #2a211b; color: #f6ebce; border: 1px solid rgba(229, 191, 137, 0.3); }
+    .toast.success { background: #123b36; color: #e4eeea; border: 1px solid rgba(169, 205, 184, 0.45); }
+    .toast.error { background: #3b221c; color: #f4d0c7; border: 1px solid rgba(224, 145, 126, 0.45); }
+    .toast.info { background: #0f302c; color: #e4eeea; border: 1px solid rgba(62, 142, 126, 0.45); }
     @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } }
 
     /* --- DASHBOARD --- */
@@ -184,8 +184,8 @@
     .badge {
       display: inline-block; padding: 3px 10px; border-radius: 50px; font-size: 11.5px; font-weight: 700;
     }
-    .badge-green { background: rgba(138, 184, 150, 0.16); color: #a8cfb2; border: 1px solid rgba(138, 184, 150, 0.35); }
-    .badge-orange { background: rgba(229, 191, 137, 0.16); color: var(--accent); border: 1px solid rgba(229, 191, 137, 0.35); }
+    .badge-green { background: rgba(62, 142, 126, 0.24); color: #e4eeea; border: 1px solid rgba(169, 205, 184, 0.4); }
+    .badge-orange { background: rgba(169, 205, 184, 0.18); color: #a9cdb8; border: 1px solid rgba(169, 205, 184, 0.35); }
 
     .mfa-section {
       margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border);
@@ -261,7 +261,7 @@
   </div>
 
   <nav>
-    <span class="logo"><img src="/fevicon.png?v=3" alt="Amygdala" style="width:26px;height:26px;border-radius:7px;" /> Amygdala Client</span>
+    <span class="logo"><img src="/fevicon.png?v=4" alt="Amygdala" style="width:26px;height:26px;border-radius:7px;" /> Amygdala Client</span>
     <div class="nav-links" id="nav-links"></div>
   </nav>
 
@@ -394,8 +394,8 @@
           }
           const token = await window.AmygdalaTurnstile.verify({ apiKey: API_KEY, baseUrl: API });
           btn.textContent = 'Human Verified';
-          btn.style.borderColor = '#8ab896';
-          btn.style.color = '#a8cfb2';
+          btn.style.borderColor = '#a9cdb8';
+          btn.style.color = '#e4eeea';
           callback(token);
         } catch (err) {
           btn.disabled = false;

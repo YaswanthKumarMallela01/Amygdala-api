@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Amygdala - Auth-as-a-Service</title>
   <meta name="amygdala-turnstile-sitekey" content="">
-  <link rel="icon" type="image/png" href="/fevicon.png?v=3">
-  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=3">
-  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v=3">
-  <link rel="apple-touch-icon" href="/fevicon.png?v=3">
+  <link rel="icon" type="image/png" href="/fevicon.png?v=4">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=4">
+  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v=4">
+  <link rel="apple-touch-icon" href="/fevicon.png?v=4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,39 +16,39 @@
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=initTurnstile" async defer></script>
   <style>
     :root {
-      --bg: #14100d;
-      --bg-surface: #191410;
-      --sidebar-bg: #17120e;
-      --card-bg: #211a15;
-      --card-elevated: #2a211b;
-      --card-border: rgba(229, 191, 137, 0.14);
-      --card-border-hover: rgba(229, 191, 137, 0.34);
-      --input-bg: #18130f;
-      --input-border: rgba(167, 139, 113, 0.28);
-      --text: #f6ebce;
-      --text-muted: #a78b71;
-      --text-dim: #8b735e;
-      --accent: #e5bf89;
-      --accent-hover: #f0cf9e;
-      --accent-glow: rgba(229, 191, 137, 0.24);
-      --success: #8ab896;
-      --success-bg: rgba(138, 184, 150, 0.14);
-      --success-border: rgba(138, 184, 150, 0.34);
-      --warning: #e5bf89;
-      --warning-bg: rgba(229, 191, 137, 0.14);
-      --danger: #d97864;
-      --danger-bg: rgba(217, 120, 100, 0.14);
-      --danger-border: rgba(217, 120, 100, 0.34);
+      --bg: #0a1a18;
+      --bg-surface: #0d2824;
+      --sidebar-bg: #0c221f;
+      --card-bg: #123b36;
+      --card-elevated: #184c45;
+      --card-border: rgba(62, 142, 126, 0.14);
+      --card-border-hover: rgba(62, 142, 126, 0.34);
+      --input-bg: #0d2623;
+      --input-border: rgba(169, 205, 184, 0.28);
+      --text: #e4eeea;
+      --text-muted: #a9cdb8;
+      --text-dim: #7ea896;
+      --accent: #3e8e7e;
+      --accent-hover: #a9cdb8;
+      --accent-glow: rgba(62, 142, 126, 0.24);
+      --success: #a9cdb8;
+      --success-bg: rgba(169, 205, 184, 0.14);
+      --success-border: rgba(169, 205, 184, 0.34);
+      --warning: #3e8e7e;
+      --warning-bg: rgba(62, 142, 126, 0.14);
+      --danger: #e0917e;
+      --danger-bg: rgba(224, 145, 126, 0.14);
+      --danger-border: rgba(224, 145, 126, 0.34);
 
       /* Method Badges */
-      --method-get: #8ab896;
-      --method-get-bg: rgba(138, 184, 150, 0.14);
-      --method-post: #e5bf89;
-      --method-post-bg: rgba(229, 191, 137, 0.14);
-      --method-delete: #d97864;
-      --method-delete-bg: rgba(217, 120, 100, 0.14);
-      --method-patch: #f6ebce;
-      --method-patch-bg: rgba(246, 235, 206, 0.12);
+      --method-get: #a9cdb8;
+      --method-get-bg: rgba(169, 205, 184, 0.14);
+      --method-post: #a9cdb8;
+      --method-post-bg: rgba(62, 142, 126, 0.14);
+      --method-delete: #e0917e;
+      --method-delete-bg: rgba(224, 145, 126, 0.14);
+      --method-patch: #e4eeea;
+      --method-patch-bg: rgba(228, 238, 234, 0.12);
 
       --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
@@ -72,8 +72,8 @@
       flex-direction: column;
       position: relative;
       background-image: 
-        radial-gradient(circle at 15% 15%, rgba(229, 191, 137, 0.05) 0%, transparent 40%),
-        radial-gradient(circle at 85% 85%, rgba(138, 184, 150, 0.03) 0%, transparent 40%);
+        radial-gradient(circle at 15% 15%, rgba(62, 142, 126, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(169, 205, 184, 0.03) 0%, transparent 40%);
     }
 
     /* Ambient Subtle Glow Orbs (pure gradients, zero filter blur for smooth 60fps desktop scroll) */
@@ -96,30 +96,30 @@
       height: 780px;
       top: -240px;
       right: -240px;
-      background: radial-gradient(circle, rgba(229, 191, 137, 0.09) 0%, rgba(111, 88, 73, 0.05) 38%, transparent 70%);
+      background: radial-gradient(circle, rgba(62, 142, 126, 0.09) 0%, rgba(18, 59, 54, 0.05) 38%, transparent 70%);
     }
     .orb-2 {
       width: 680px;
       height: 680px;
       bottom: -190px;
       left: -190px;
-      background: radial-gradient(circle, rgba(167, 139, 113, 0.08) 0%, rgba(111, 88, 73, 0.04) 38%, transparent 70%);
+      background: radial-gradient(circle, rgba(169, 205, 184, 0.08) 0%, rgba(18, 59, 54, 0.04) 38%, transparent 70%);
     }
 
     /* ==========================================================================
        SYNTAX HIGHLIGHTING MULTI-COLOR TOKENS
        ========================================================================== */
-    .tok-kw { color: #f6ebce; font-weight: 600; }             /* Purple: const, let, async, return */
-    .tok-str { color: #a7c4a0; }                               /* Green: strings */
-    .tok-num { color: #e5bf89; }                               /* Orange: numbers, booleans */
-    .tok-comment { color: #8b735e; font-style: italic; }       /* Slate: comments */
-    .tok-fn { color: #e5bf89; }                                /* Blue: functions */
-    .tok-flag { color: #d98c6c; font-weight: 600; }            /* Red: curl flags -H, -X, -d */
-    .tok-prop { color: #d7be99; }                              /* Light blue: property keys */
-    .tok-url { color: #e5bf89; text-decoration: underline; text-decoration-color: rgba(229,191,137,0.35); } /* Cyan: URLs */
-    .tok-method { color: #e5bf89; font-weight: 700; }          /* Cyan: GET, POST */
-    .tok-op { color: #a78b71; }                                /* Gray: operators */
-    .tok-bracket { color: #d5c5ac; }                           /* Punctuation */
+    .tok-kw { color: #e4eeea; font-weight: 600; }             /* Purple: const, let, async, return */
+    .tok-str { color: #a9cdb8; }                               /* Green: strings */
+    .tok-num { color: #a9cdb8; }                               /* Orange: numbers, booleans */
+    .tok-comment { color: #7ea896; font-style: italic; }       /* Slate: comments */
+    .tok-fn { color: #a9cdb8; }                                /* Blue: functions */
+    .tok-flag { color: #e4a291; font-weight: 600; }            /* Red: curl flags -H, -X, -d */
+    .tok-prop { color: #a9cdb8; }                              /* Light blue: property keys */
+    .tok-url { color: #a9cdb8; text-decoration: underline; text-decoration-color: rgba(62, 142, 126, 0.35); } /* Cyan: URLs */
+    .tok-method { color: #a9cdb8; font-weight: 700; }          /* Cyan: GET, POST */
+    .tok-op { color: #a9cdb8; }                                /* Gray: operators */
+    .tok-bracket { color: #cfe5d8; }                           /* Punctuation */
 
     /* ==========================================================================
        VIEW 1: SIGN IN / SIGN UP (Unauthenticated Centerpiece)
@@ -137,12 +137,12 @@
     .login-container {
       width: 100%;
       max-width: 480px;
-      background: #211a15;
+      background: #123b36;
       border: 1px solid var(--card-border);
       border-radius: 24px;
       padding: 38px 34px;
       box-shadow: 
-        0 12px 28px -8px rgba(0, 0, 0, 0.72),
+        0 12px 28px -8px rgba(4, 14, 12, 0.72),
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
       display: flex;
       flex-direction: column;
@@ -160,7 +160,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle, rgba(229, 191, 137, 0.2) 0%, transparent 70%);
+      background: radial-gradient(circle, rgba(62, 142, 126, 0.2) 0%, transparent 70%);
       border: 1px solid rgba(255, 255, 255, 0.08);
       margin-bottom: 14px;
     }
@@ -169,7 +169,7 @@
       font-size: 26px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: #f6ebce;
+      color: #e4eeea;
       margin-bottom: 4px;
     }
 
@@ -181,7 +181,7 @@
     }
 
     .capsule-tabs {
-      background: #18130f;
+      background: #0d2623;
       border: 1px solid var(--card-border);
       border-radius: 999px;
       padding: 4px;
@@ -206,17 +206,17 @@
 
     .capsule-tab.active {
       background: rgba(255, 255, 255, 0.1);
-      color: #f6ebce;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      color: #e4eeea;
+      box-shadow: 0 2px 8px rgba(4, 14, 12, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
 
     .social-stack { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
 
     .btn-oauth {
       width: 100%;
-      background: #2a211b;
+      background: #184c45;
       border: 1px solid var(--card-border);
-      color: #f6ebce;
+      color: #e4eeea;
       padding: 12px 18px;
       border-radius: 12px;
       display: flex;
@@ -228,7 +228,7 @@
       transition: all 0.2s ease;
     }
     .btn-oauth:hover {
-      background: #342921;
+      background: #1f5e56;
       border-color: rgba(255, 255, 255, 0.2);
       transform: translateY(-1px);
     }
@@ -254,7 +254,7 @@
       width: 100%;
       background: var(--input-bg);
       border: 1px solid var(--input-border);
-      color: #f6ebce;
+      color: #e4eeea;
       font-family: inherit;
       font-size: 14px;
       padding: 13px 16px 13px 44px;
@@ -264,8 +264,8 @@
     }
     .glass-input:focus {
       border-color: rgba(255, 255, 255, 0.25);
-      background: #271f19;
-      box-shadow: 0 0 0 3px rgba(229, 191, 137, 0.15);
+      background: #15453f;
+      box-shadow: 0 0 0 3px rgba(62, 142, 126, 0.15);
     }
 
     .input-subrow {
@@ -285,9 +285,9 @@
 
     .btn-submit {
       width: 100%;
-      background: #e5bf89;
+      background: #3e8e7e;
       border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #f6ebce;
+      color: #e4eeea;
       padding: 13px 24px;
       border-radius: 999px;
       font-size: 14px;
@@ -298,11 +298,11 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 4px 14px rgba(229, 191, 137, 0.32);
+      box-shadow: 0 4px 14px rgba(62, 142, 126, 0.32);
       transition: background-color 0.2s ease, transform 0.2s ease;
     }
     .btn-submit:hover {
-      background: #f0cf9e;
+      background: #a9cdb8;
       transform: translateY(-1px);
     }
 
@@ -315,7 +315,7 @@
       width: 100%;
       max-width: 100vw;
       overflow-x: clip;
-      background: #14100d;
+      background: #0a1a18;
       position: relative;
       z-index: 1;
     }
@@ -334,7 +334,7 @@
       bottom: 0;
       left: 0;
       z-index: 50;
-      box-shadow: 4px 0 16px rgba(0, 0, 0, 0.55);
+      box-shadow: 4px 0 16px rgba(4, 14, 12, 0.55);
       contain: layout style paint;
       transform: translateZ(0);
     }
@@ -349,7 +349,7 @@
       cursor: pointer;
     }
     .brand-img { width: 34px; height: 34px; border-radius: 8px; }
-    .brand-title-wrap h2 { font-size: 17px; font-weight: 800; color: #f6ebce; letter-spacing: -0.02em; }
+    .brand-title-wrap h2 { font-size: 17px; font-weight: 800; color: #e4eeea; letter-spacing: -0.02em; }
     .brand-title-wrap p { font-size: 11px; color: var(--text-dim); }
 
     .sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
@@ -368,11 +368,11 @@
       position: relative;
     }
     .nav-item:hover {
-      color: #f6ebce;
+      color: #e4eeea;
       background: rgba(255, 255, 255, 0.05);
     }
     .nav-item.active {
-      color: #f6ebce;
+      color: #e4eeea;
       background: rgba(255, 255, 255, 0.09);
       font-weight: 600;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
@@ -396,15 +396,15 @@
     }
 
     .sidebar-card {
-      background: #211a15;
+      background: #123b36;
       border: 1px solid var(--card-border);
       border-radius: 16px;
       padding: 16px;
-      box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+      box-shadow: 0 10px 20px rgba(4, 14, 12, 0.5);
       position: relative;
       overflow: hidden;
     }
-    .sidebar-card h4 { font-size: 13px; font-weight: 700; color: #f6ebce; margin-bottom: 4px; line-height: 1.3; }
+    .sidebar-card h4 { font-size: 13px; font-weight: 700; color: #e4eeea; margin-bottom: 4px; line-height: 1.3; }
     .sidebar-card p { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
     .sidebar-wave {
       position: absolute;
@@ -427,14 +427,14 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      color: #a78b71;
+      color: #a9cdb8;
     }
     .pulse-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #8ab896;
-      box-shadow: 0 0 8px #8ab896;
+      background: #a9cdb8;
+      box-shadow: 0 0 8px #a9cdb8;
       animation: pulse 2s infinite;
       will-change: transform, opacity;
     }
@@ -451,7 +451,7 @@
       transition: color 0.2s, transform 0.2s;
     }
     .github-link-icon:hover {
-      color: #f6ebce;
+      color: #e4eeea;
       transform: scale(1.1);
     }
 
@@ -464,7 +464,7 @@
       min-height: 100vh;
       max-width: 100vw;
       overflow-x: clip;
-      background: #14100d;
+      background: #0a1a18;
     }
 
     /* Top Bar (avoid heavy sticky backdrop-filter blur to eliminate desktop scroll jank) */
@@ -475,7 +475,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 32px;
-      background: rgba(23, 18, 14, 0.96);
+      background: rgba(10, 26, 24, 0.96);
       position: sticky;
       top: 0;
       z-index: 40;
@@ -486,7 +486,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      background: #1e1713;
+      background: #10332f;
       border: 1px solid var(--card-border);
       border-radius: 10px;
       padding: 8px 14px;
@@ -496,14 +496,14 @@
     }
     .search-box:focus-within {
       border-color: rgba(255, 255, 255, 0.25);
-      background: #261e18;
-      box-shadow: 0 0 0 2px rgba(229, 191, 137, 0.15);
+      background: #15443e;
+      box-shadow: 0 0 0 2px rgba(62, 142, 126, 0.15);
     }
     .search-box input {
       background: transparent;
       border: none;
       outline: none;
-      color: #f6ebce;
+      color: #e4eeea;
       font-size: 13px;
       width: 100%;
       font-family: inherit;
@@ -524,7 +524,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #211a15;
+      background: #123b36;
       border: 1px solid var(--card-border);
       padding: 6px 14px;
       border-radius: 999px;
@@ -537,15 +537,15 @@
     }
     .cloud-badge:hover {
       border-color: rgba(255, 255, 255, 0.2);
-      color: #f6ebce;
+      color: #e4eeea;
     }
-    .cloud-dot { width: 7px; height: 7px; border-radius: 50%; background: #8ab896; box-shadow: 0 0 8px #8ab896; }
+    .cloud-dot { width: 7px; height: 7px; border-radius: 50%; background: #a9cdb8; box-shadow: 0 0 8px #a9cdb8; }
 
     .topbar-icon-btn {
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: #211a15;
+      background: #123b36;
       border: 1px solid var(--card-border);
       display: flex;
       align-items: center;
@@ -557,9 +557,9 @@
       text-decoration: none;
     }
     .topbar-icon-btn:hover {
-      color: #f6ebce;
+      color: #e4eeea;
       border-color: rgba(255, 255, 255, 0.2);
-      background: #2a211b;
+      background: #184c45;
     }
     .badge-dot {
       position: absolute;
@@ -568,38 +568,38 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #e5bf89;
+      background: #3e8e7e;
     }
 
     .user-pill {
       display: flex;
       align-items: center;
       gap: 10px;
-      background: #211a15;
+      background: #123b36;
       border: 1px solid var(--card-border);
       padding: 5px 12px 5px 5px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
-      color: #f6ebce;
+      color: #e4eeea;
       cursor: pointer;
       transition: all 0.2s;
     }
     .user-pill:hover {
       border-color: rgba(255, 255, 255, 0.2);
-      background: #2a211b;
+      background: #184c45;
     }
     .user-avatar-sm {
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      background: #e5bf89;
+      background: #3e8e7e;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 12px;
       font-weight: 700;
-      color: #f6ebce;
+      color: #e4eeea;
     }
 
     /* Content Body */
@@ -618,7 +618,7 @@
       border-radius: 20px;
       padding: 24px;
       box-shadow: 
-        0 8px 22px -6px rgba(0, 0, 0, 0.55),
+        0 8px 22px -6px rgba(4, 14, 12, 0.55),
         inset 0 1px 0 rgba(255, 255, 255, 0.08);
       position: relative;
       transition: transform 0.18s ease, border-color 0.18s ease;
@@ -627,7 +627,7 @@
     .glass-card-panel:hover {
       border-color: var(--card-border-hover);
       box-shadow: 
-        0 12px 26px -6px rgba(0, 0, 0, 0.65),
+        0 12px 26px -6px rgba(4, 14, 12, 0.65),
         inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
@@ -645,7 +645,7 @@
       font-size: 30px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: #f6ebce;
+      color: #e4eeea;
     }
     .welcome-header-card p {
       font-size: 14px;
@@ -659,7 +659,7 @@
     }
     .quote-text {
       font-size: 13px;
-      color: #d8c8ae;
+      color: #d3e7dc;
       font-style: italic;
     }
     .quote-author {
@@ -674,21 +674,21 @@
       top: -60px;
       width: 480px;
       height: 200px;
-      background: radial-gradient(ellipse at 80% 0%, rgba(229, 191, 137, 0.14) 0%, rgba(167, 139, 113, 0.05) 45%, transparent 72%);
+      background: radial-gradient(ellipse at 80% 0%, rgba(62, 142, 126, 0.14) 0%, rgba(169, 205, 184, 0.05) 45%, transparent 72%);
       pointer-events: none;
       border-radius: 50%;
     }
 
     /* Profile Banner Card - Pixel Perfect to Reference */
     .profile-banner-card {
-      background: linear-gradient(135deg, #251d17 0%, #1a1410 100%);
+      background: linear-gradient(135deg, #14423c 0%, #0f2f2b 100%);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 20px;
       padding: 24px 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 20px rgba(4, 14, 12, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       margin-bottom: 24px;
       contain: layout style;
     }
@@ -697,23 +697,23 @@
       width: 62px;
       height: 62px;
       border-radius: 50%;
-      background: #e5bf89;
+      background: #3e8e7e;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 24px;
       font-weight: 800;
-      color: #f6ebce;
-      box-shadow: 0 8px 24px rgba(229, 191, 137, 0.35);
+      color: #e4eeea;
+      box-shadow: 0 8px 24px rgba(62, 142, 126, 0.35);
       flex-shrink: 0;
     }
     .profile-info-stack { display: flex; flex-direction: column; gap: 4px; }
     .profile-name-row { display: flex; align-items: center; gap: 10px; }
-    .profile-name-text { font-size: 20px; font-weight: 800; color: #f6ebce; }
+    .profile-name-text { font-size: 20px; font-weight: 800; color: #e4eeea; }
     .verified-badge-pill {
-      background: rgba(138, 184, 150, 0.15);
-      color: #a8cfb2;
-      border: 1px solid rgba(138, 184, 150, 0.3);
+      background: rgba(169, 205, 184, 0.15);
+      color: #d0e6d9;
+      border: 1px solid rgba(169, 205, 184, 0.3);
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 11px;
@@ -744,7 +744,7 @@
       align-items: center;
       transition: color 0.15s;
     }
-    .copy-icon-btn:hover { color: #f6ebce; }
+    .copy-icon-btn:hover { color: #e4eeea; }
 
     .profile-right-metrics {
       display: flex;
@@ -762,11 +762,11 @@
       align-items: center;
     }
     .metric-sub { font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 600; }
-    .metric-val { font-size: 13.5px; font-weight: 700; color: #f6ebce; margin-top: 2px; }
+    .metric-val { font-size: 13.5px; font-weight: 700; color: #e4eeea; margin-top: 2px; }
 
     .btn-create-key-primary {
-      background: #e5bf89;
-      color: #f6ebce;
+      background: #3e8e7e;
+      color: #e4eeea;
       border: 1px solid rgba(255, 255, 255, 0.2);
       padding: 10px 20px;
       border-radius: 10px;
@@ -776,12 +776,12 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      box-shadow: 0 4px 14px rgba(229, 191, 137, 0.32);
+      box-shadow: 0 4px 14px rgba(62, 142, 126, 0.32);
       transition: background-color 0.18s ease, transform 0.18s ease;
       white-space: nowrap;
     }
     .btn-create-key-primary:hover {
-      background: #f0cf9e;
+      background: #a9cdb8;
       transform: translateY(-1px);
     }
 
@@ -803,7 +803,7 @@
       min-height: 110px;
       cursor: pointer;
       transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 6px 16px rgba(4, 14, 12, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       contain: layout style;
     }
     .stat-card-box:hover {
@@ -820,15 +820,15 @@
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: #2a211b;
+      background: #184c45;
       border: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #a78b71;
+      color: #a9cdb8;
       flex-shrink: 0;
     }
-    .stat-big-val { font-size: 20px; font-weight: 800; color: #f6ebce; }
+    .stat-big-val { font-size: 20px; font-weight: 800; color: #e4eeea; }
     .stat-sub-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
     .stat-progress-wrap {
@@ -847,7 +847,7 @@
     .stat-progress-fill {
       height: 100%;
       width: 33%;
-      background: #e5bf89;
+      background: #3e8e7e;
       border-radius: 999px;
       transition: width 0.3s;
     }
@@ -867,7 +867,7 @@
       gap: 4px;
       margin-top: 8px;
     }
-    .stat-card-box:hover .stat-card-action-row { color: #f6ebce; }
+    .stat-card-box:hover .stat-card-action-row { color: #e4eeea; }
 
     /* Middle 2-Column Row (Your Projects + Quick Authentication Code) */
     .dashboard-two-col {
@@ -891,7 +891,7 @@
     .section-title-sparkle {
       font-size: 17px;
       font-weight: 800;
-      color: #f6ebce;
+      color: #e4eeea;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -906,7 +906,7 @@
       gap: 4px;
       text-decoration: none;
     }
-    .view-all-link:hover { color: #f6ebce; }
+    .view-all-link:hover { color: #e4eeea; }
 
     /* Project Card */
     .project-card-box {
@@ -914,7 +914,7 @@
       border: 1px solid var(--card-border);
       border-radius: 16px;
       padding: 20px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 16px rgba(4, 14, 12, 0.45);
       transition: border-color 0.18s ease, background-color 0.18s ease;
       contain: layout style;
     }
@@ -937,18 +937,16 @@
       width: 38px;
       height: 38px;
       border-radius: 10px;
-      background: #2a211b;
+      background: #184c45;
       border: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #f6ebce;
+      color: #e4eeea;
     }
-    .project-name-text { font-size: 15px; font-weight: 700; color: #f6ebce; }
-    .badge-production {
-      background: rgba(138, 184, 150, 0.12);
-      color: #a8cfb2;
-      border: 1px solid rgba(138, 184, 150, 0.25);
+    .project-name-text { font-size: 15px; font-weight: 700; color: #e4eeea; }
+    .badge-production { background: rgba(62, 142, 126, 0.24); color: #e4eeea;
+      border: 1px solid rgba(169, 205, 184, 0.25);
       padding: 3px 10px;
       border-radius: 999px;
       font-size: 11px;
@@ -956,20 +954,20 @@
       text-transform: capitalize;
     }
     .badge-staging {
-      background: rgba(229, 191, 137, 0.12);
-      color: #e5bf89;
+      background: rgba(62, 142, 126, 0.12);
+      color: #3e8e7e;
       border: 1px solid rgba(251, 191, 36, 0.28);
     }
     .badge-development {
       background: rgba(56, 189, 248, 0.12);
-      color: #e5bf89;
+      color: #3e8e7e;
       border: 1px solid rgba(56, 189, 248, 0.28);
     }
     .project-switcher-wrap {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #1e1713;
+      background: #10332f;
       border: 1px solid var(--card-border);
       border-radius: 10px;
       padding: 6px 10px;
@@ -987,7 +985,7 @@
       background: transparent;
       border: none;
       outline: none;
-      color: #f6ebce;
+      color: #e4eeea;
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 600;
@@ -995,8 +993,8 @@
       max-width: 190px;
     }
     .project-switcher-select option {
-      background: #231b16;
-      color: #f6ebce;
+      background: #123b36;
+      color: #e4eeea;
     }
     @media (max-width: 1024px) {
       .project-switcher-label { display: none; }
@@ -1025,7 +1023,7 @@
       width: 32px;
       height: 32px;
       border-radius: 8px;
-      background: #2a211b;
+      background: #184c45;
       border: 1px solid var(--card-border);
       display: flex;
       align-items: center;
@@ -1035,9 +1033,9 @@
       transition: all 0.2s;
     }
     .btn-square-arrow:hover {
-      background: #e5bf89;
-      color: #f6ebce;
-      border-color: #e5bf89;
+      background: #3e8e7e;
+      color: #e4eeea;
+      border-color: #3e8e7e;
     }
 
     /* Create New Project Card */
@@ -1052,8 +1050,8 @@
       transition: all 0.2s;
     }
     .create-project-prompt-card:hover {
-      border-color: rgba(229, 191, 137, 0.5);
-      background: rgba(229, 191, 137, 0.03);
+      border-color: rgba(62, 142, 126, 0.5);
+      background: rgba(62, 142, 126, 0.03);
     }
     .create-project-left { display: flex; align-items: center; gap: 14px; }
     .btn-plus-icon-box {
@@ -1068,8 +1066,8 @@
       color: var(--text-muted);
     }
     .btn-outline-project {
-      background: #2a211b;
-      color: #f6ebce;
+      background: #184c45;
+      color: #e4eeea;
       border: 1px solid var(--card-border);
       padding: 7px 16px;
       border-radius: 8px;
@@ -1091,7 +1089,7 @@
       padding: 24px;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 8px 22px -6px rgba(4, 14, 12, 0.55);
       contain: layout style;
     }
     .quick-code-top {
@@ -1103,15 +1101,15 @@
     .quick-code-title {
       font-size: 16px;
       font-weight: 700;
-      color: #f6ebce;
+      color: #e4eeea;
       display: flex;
       align-items: center;
       gap: 8px;
     }
     .code-lang-select {
-      background: #251d17;
+      background: #14423c;
       border: 1px solid var(--card-border);
-      color: #d8c8ae;
+      color: #d3e7dc;
       padding: 4px 10px;
       border-radius: 6px;
       font-size: 12px;
@@ -1131,7 +1129,7 @@
       margin-bottom: 12px;
     }
     .code-tab-btn {
-      background: #1b1511;
+      background: #0f302c;
       border: 1px solid var(--card-border);
       color: var(--text-muted);
       padding: 6px 14px;
@@ -1143,13 +1141,13 @@
     }
     .code-tab-btn.active {
       background: rgba(255, 255, 255, 0.1);
-      color: #f6ebce;
+      color: #e4eeea;
       border-color: rgba(255, 255, 255, 0.25);
     }
 
     .code-box-container {
       position: relative;
-      background: #17120e;
+      background: #0c221f;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       padding: 16px;
@@ -1157,7 +1155,7 @@
       font-size: 12px;
       line-height: 1.65;
       overflow-x: auto;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+      box-shadow: inset 0 2px 6px rgba(4, 14, 12, 0.6);
       flex: 1;
     }
     .btn-copy-code {
@@ -1178,7 +1176,7 @@
     }
     .btn-copy-code:hover {
       background: rgba(255, 255, 255, 0.15);
-      color: #f6ebce;
+      color: #e4eeea;
     }
 
     /* Bottom 3 Action Cards - Reference Match */
@@ -1197,7 +1195,7 @@
       justify-content: space-between;
       cursor: pointer;
       transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 6px 16px rgba(4, 14, 12, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       contain: layout style;
     }
     .bottom-action-card:hover {
@@ -1214,15 +1212,15 @@
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: #2a211b;
+      background: #184c45;
       border: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #a78b71;
+      color: #a9cdb8;
       flex-shrink: 0;
     }
-    .action-title { font-size: 14.5px; font-weight: 700; color: #f6ebce; }
+    .action-title { font-size: 14.5px; font-weight: 700; color: #e4eeea; }
     .action-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
     .action-link-text {
       font-size: 12px;
@@ -1231,11 +1229,11 @@
       white-space: nowrap;
       transition: color 0.15s;
     }
-    .bottom-action-card:hover .action-link-text { color: #f6ebce; }
+    .bottom-action-card:hover .action-link-text { color: #e4eeea; }
 
     /* Universal Code Display Box */
     .code-display-box {
-      background: #17120e;
+      background: #0c221f;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       padding: 14px 16px;
@@ -1247,7 +1245,7 @@
       white-space: pre-wrap;
       word-break: break-word;
       overflow-wrap: anywhere;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+      box-shadow: inset 0 2px 6px rgba(4, 14, 12, 0.6);
       position: relative;
       max-width: 100%;
     }
@@ -1261,11 +1259,11 @@
       right: 0;
       width: 250px;
       max-width: calc(100vw - 24px);
-      background: #1e1713;
+      background: #10332f;
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 16px;
       padding: 8px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 14px 36px rgba(4, 14, 12, 0.72);
       z-index: 100;
     }
     .user-dropdown-header {
@@ -1277,7 +1275,7 @@
     .user-dropdown-name {
       font-size: 14.5px;
       font-weight: 700;
-      color: #f6ebce;
+      color: #e4eeea;
     }
     .user-dropdown-email {
       font-size: 11.5px;
@@ -1289,9 +1287,9 @@
       display: inline-block;
       font-size: 10.5px;
       font-weight: 700;
-      color: #e5bf89;
-      background: rgba(229, 191, 137, 0.15);
-      border: 1px solid rgba(229, 191, 137, 0.3);
+      color: #3e8e7e;
+      background: rgba(62, 142, 126, 0.15);
+      border: 1px solid rgba(62, 142, 126, 0.3);
       padding: 2px 8px;
       border-radius: 999px;
       margin-top: 8px;
@@ -1314,19 +1312,19 @@
     }
     .user-dropdown-item:hover {
       background: rgba(255, 255, 255, 0.07);
-      color: #f6ebce;
+      color: #e4eeea;
     }
     .user-dropdown-item.logout-item {
-      color: #e29482;
+      color: #ebb1a3;
     }
     .user-dropdown-item.logout-item:hover {
-      background: rgba(217, 120, 100, 0.15);
-      color: #f0bbae;
+      background: rgba(224, 145, 126, 0.15);
+      color: #f4d0c7;
     }
     .btn-logout-pill {
-      background: rgba(217, 120, 100, 0.12);
-      border: 1px solid rgba(217, 120, 100, 0.3);
-      color: #e29482;
+      background: rgba(224, 145, 126, 0.12);
+      border: 1px solid rgba(224, 145, 126, 0.3);
+      color: #ebb1a3;
       padding: 8px 16px;
       border-radius: 10px;
       font-size: 13px;
@@ -1338,9 +1336,9 @@
       transition: all 0.2s;
     }
     .btn-logout-pill:hover {
-      background: rgba(217, 120, 100, 0.22);
-      color: #f0bbae;
-      border-color: rgba(217, 120, 100, 0.5);
+      background: rgba(224, 145, 126, 0.22);
+      color: #f4d0c7;
+      border-color: rgba(224, 145, 126, 0.5);
       transform: translateY(-1px);
     }
 
@@ -1356,17 +1354,17 @@
       text-transform: uppercase;
       margin-right: 8px;
     }
-    .badge-get { background: var(--method-get-bg); color: var(--method-get); border: 1px solid rgba(138, 184, 150, 0.3); }
-    .badge-post { background: var(--method-post-bg); color: var(--method-post); border: 1px solid rgba(229, 191, 137, 0.3); }
-    .badge-delete { background: var(--method-delete-bg); color: var(--method-delete); border: 1px solid rgba(217, 120, 100, 0.3); }
-    .badge-patch { background: var(--method-patch-bg); color: var(--method-patch); border: 1px solid rgba(229, 191, 137, 0.3); }
+    .badge-get { background: var(--method-get-bg); color: var(--method-get); border: 1px solid rgba(169, 205, 184, 0.3); }
+    .badge-post { background: var(--method-post-bg); color: var(--method-post); border: 1px solid rgba(62, 142, 126, 0.3); }
+    .badge-delete { background: var(--method-delete-bg); color: var(--method-delete); border: 1px solid rgba(224, 145, 126, 0.3); }
+    .badge-patch { background: var(--method-patch-bg); color: var(--method-patch); border: 1px solid rgba(62, 142, 126, 0.3); }
 
     /* Modals */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.82);
+      background: rgba(4, 14, 12, 0.82);
       backdrop-filter: blur(4px);
       z-index: 100;
       align-items: center;
@@ -1374,13 +1372,13 @@
       padding: 20px;
     }
     .modal-card {
-      background: #231b16;
+      background: #123b36;
       border: 1px solid var(--card-border);
       border-radius: 20px;
       padding: 28px;
       max-width: 480px;
       width: 100%;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 16px 40px rgba(4, 14, 12, 0.72);
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -1411,17 +1409,17 @@
       transition: all 0.2s;
       white-space: nowrap;
     }
-    .docs-subtab:hover { color: #f6ebce; background: rgba(255, 255, 255, 0.05); }
+    .docs-subtab:hover { color: #e4eeea; background: rgba(255, 255, 255, 0.05); }
     .docs-subtab.active {
-      color: #f6ebce;
+      color: #e4eeea;
       background: rgba(255, 255, 255, 0.1);
       border-color: rgba(255, 255, 255, 0.18);
     }
 
     /* AI Agent Integration Prompt Callout (Issue #7) */
     .agent-prompt-callout {
-      background: linear-gradient(135deg, rgba(229, 191, 137, 0.1) 0%, rgba(138, 184, 150, 0.06) 100%);
-      border: 1px solid rgba(229, 191, 137, 0.35);
+      background: linear-gradient(135deg, rgba(62, 142, 126, 0.1) 0%, rgba(169, 205, 184, 0.06) 100%);
+      border: 1px solid rgba(62, 142, 126, 0.35);
       border-radius: 18px;
       padding: 24px;
       display: flex;
@@ -1436,8 +1434,8 @@
       flex-wrap: wrap;
     }
     .btn-copy-prompt {
-      background: #e5bf89;
-      color: #f6ebce;
+      background: #3e8e7e;
+      color: #e4eeea;
       border: 1px solid rgba(255, 255, 255, 0.2);
       padding: 10px 18px;
       border-radius: 10px;
@@ -1450,25 +1448,25 @@
       transition: transform 0.18s ease, background-color 0.18s ease;
     }
     .btn-copy-prompt:hover {
-      background: #f0cf9e;
+      background: #a9cdb8;
       transform: translateY(-1px);
     }
     .btn-copy-prompt.copied {
-      background: #6f9c7b;
+      background: #3e8e7e;
     }
     .amygdala-toast {
       position: fixed;
       bottom: 24px;
       right: 24px;
       z-index: 200;
-      background: #273429;
-      color: #e7f2e9;
-      border: 1px solid rgba(138, 184, 150, 0.45);
+      background: #123b36;
+      color: #e4eeea;
+      border: 1px solid rgba(169, 205, 184, 0.45);
       border-radius: 10px;
       padding: 12px 18px;
       font-size: 13px;
       font-weight: 600;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 10px 24px rgba(4, 14, 12, 0.55);
       opacity: 0;
       transform: translateY(10px);
       pointer-events: none;
@@ -1480,17 +1478,17 @@
     }
 
     .docs-hero-card {
-      background: linear-gradient(135deg, #251d17 0%, #18130f 100%);
-      border: 1px solid rgba(229, 191, 137, 0.2);
+      background: linear-gradient(135deg, #14423c 0%, #0d2623 100%);
+      border: 1px solid rgba(62, 142, 126, 0.2);
       border-radius: 20px;
       padding: 32px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 10px 26px rgba(4, 14, 12, 0.55);
       gap: 24px;
     }
-    .docs-hero-h2 { font-size: 26px; font-weight: 800; color: #f6ebce; margin: 10px 0; }
+    .docs-hero-h2 { font-size: 26px; font-weight: 800; color: #e4eeea; margin: 10px 0; }
     .docs-hero-desc { font-size: 14px; color: var(--text-muted); max-width: 720px; line-height: 1.6; margin-bottom: 20px; }
 
     .quickstart-steps-grid {
@@ -1500,7 +1498,7 @@
       margin-top: 16px;
     }
     .step-card {
-      background: #1b1511;
+      background: #0f302c;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 16px;
@@ -1509,8 +1507,8 @@
       width: 26px;
       height: 26px;
       border-radius: 50%;
-      background: #e5bf89;
-      color: #f6ebce;
+      background: #3e8e7e;
+      color: #e4eeea;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1518,12 +1516,12 @@
       font-weight: 700;
       margin-bottom: 10px;
     }
-    .step-title { font-size: 13.5px; font-weight: 700; color: #f6ebce; margin-bottom: 4px; }
+    .step-title { font-size: 13.5px; font-weight: 700; color: #e4eeea; margin-bottom: 4px; }
     .step-desc { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
 
     /* Danger Card */
     .danger-card {
-      background: rgba(217, 120, 100, 0.05);
+      background: rgba(224, 145, 126, 0.05);
       border: 1px solid var(--danger-border);
       border-radius: 16px;
       padding: 24px;
@@ -1539,8 +1537,8 @@
       width: 100%;
     }
     .banner.show { display: block; }
-    .banner-success { background: var(--success-bg); border: 1px solid var(--success-border); color: #a8cfb2; }
-    .banner-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: #e29482; }
+    .banner-success { background: var(--success-bg); border: 1px solid var(--success-border); color: #d0e6d9; }
+    .banner-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: #ebb1a3; }
 
     /* Footer */
     .app-footer {
@@ -1551,11 +1549,11 @@
       justify-content: space-between;
       font-size: 12px;
       color: var(--text-dim);
-      background: #14100d;
+      background: #0a1a18;
       margin-top: auto;
     }
     .app-footer a { color: var(--text-dim); text-decoration: none; margin-left: 16px; }
-    .app-footer a:hover { color: #f6ebce; }
+    .app-footer a:hover { color: #e4eeea; }
 
     /* Search Results Modal / Palette */
     .search-palette {
@@ -1566,10 +1564,10 @@
       transform: translateX(-50%);
       width: 90%;
       max-width: 600px;
-      background: #211a15;
+      background: #123b36;
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 16px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+      box-shadow: 0 16px 40px rgba(4, 14, 12, 0.78);
       z-index: 100;
       padding: 12px;
       max-height: 400px;
@@ -1634,7 +1632,7 @@
     }
 
     .active-key-item {
-      background: #1b1511;
+      background: #0f302c;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 14px 16px;
@@ -1646,9 +1644,9 @@
       gap: 12px;
     }
     .btn-delete-key {
-      background: rgba(217, 120, 100, 0.1);
-      border: 1px solid rgba(217, 120, 100, 0.25);
-      color: #e29482;
+      background: rgba(224, 145, 126, 0.1);
+      border: 1px solid rgba(224, 145, 126, 0.25);
+      color: #ebb1a3;
       padding: 6px 12px;
       border-radius: 8px;
       font-size: 12px;
@@ -1656,7 +1654,7 @@
       cursor: pointer;
       transition: all 0.2s;
     }
-    .btn-delete-key:hover { background: rgba(217, 120, 100, 0.2); }
+    .btn-delete-key:hover { background: rgba(224, 145, 126, 0.2); }
 
 
     /* ==========================================================================
@@ -1664,9 +1662,9 @@
        ========================================================================== */
     .mobile-menu-toggle {
       display: none;
-      background: #211a15;
+      background: #123b36;
       border: 1px solid var(--card-border);
-      color: #f6ebce;
+      color: #e4eeea;
       width: 38px;
       height: 38px;
       border-radius: 10px;
@@ -1677,7 +1675,7 @@
       transition: all 0.2s;
     }
     .mobile-menu-toggle:hover {
-      background: #2a211b;
+      background: #184c45;
       border-color: rgba(255, 255, 255, 0.2);
     }
 
@@ -1686,7 +1684,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.82);
+      background: rgba(4, 14, 12, 0.82);
       backdrop-filter: blur(4px);
       z-index: 120;
       opacity: 0;
@@ -1704,7 +1702,7 @@
       left: 0;
       width: 290px;
       max-width: 85vw;
-      background: #18130f;
+      background: #0d2623;
       border-right: 1px solid var(--card-border);
       z-index: 130;
       padding: 20px 16px;
@@ -1713,7 +1711,7 @@
       justify-content: space-between;
       transform: translateX(-100%);
       transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 6px 0 24px rgba(0, 0, 0, 0.72);
+      box-shadow: 6px 0 24px rgba(4, 14, 12, 0.72);
       overflow-y: auto;
     }
     .mobile-drawer.active {
@@ -1731,7 +1729,7 @@
     .btn-drawer-close {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--card-border);
-      color: #a78b71;
+      color: #a9cdb8;
       width: 32px;
       height: 32px;
       border-radius: 8px;
@@ -1742,7 +1740,7 @@
       cursor: pointer;
     }
     .btn-drawer-close:hover {
-      color: #f6ebce;
+      color: #e4eeea;
       background: rgba(255, 255, 255, 0.12);
     }
 
@@ -1750,7 +1748,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      background: #211a15;
+      background: #123b36;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 10px 12px;
@@ -1782,7 +1780,7 @@
       left: 0;
       right: 0;
       height: 64px;
-      background: rgba(23, 18, 14, 0.96);
+      background: rgba(10, 26, 24, 0.96);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -1790,7 +1788,7 @@
       padding: 0 8px;
       align-items: center;
       justify-content: space-around;
-      box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 -6px 18px rgba(4, 14, 12, 0.65);
     }
     .mobile-bottom-item {
       flex: 1;
@@ -1817,11 +1815,11 @@
       transition: transform 0.15s ease;
     }
     .mobile-bottom-item.active {
-      color: #e5bf89;
+      color: #3e8e7e;
     }
     .mobile-bottom-item.active svg {
       transform: translateY(-1px);
-      stroke: #e5bf89;
+      stroke: #3e8e7e;
     }
 
     /* Comprehensive Mobile Media Queries */
@@ -1920,7 +1918,7 @@
       }
       .welcome-quote-wrap {
         text-align: left !important;
-        border-left: 2px solid rgba(229, 191, 137, 0.5);
+        border-left: 2px solid rgba(62, 142, 126, 0.5);
         padding-left: 10px;
       }
 
@@ -2107,7 +2105,7 @@
       border: 1px solid var(--card-border);
       border-radius: 16px;
       padding: 24px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 8px 24px rgba(4, 14, 12, 0.5);
     }
     .tenant-panel-header {
       display: flex;
@@ -2118,7 +2116,7 @@
     .tenant-panel-title {
       font-size: 17px;
       font-weight: 800;
-      color: #f6ebce;
+      color: #e4eeea;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -2128,9 +2126,9 @@
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 999px;
-      background: rgba(229, 191, 137, 0.15);
-      color: #e5bf89;
-      border: 1px solid rgba(229, 191, 137, 0.3);
+      background: rgba(62, 142, 126, 0.15);
+      color: #3e8e7e;
+      border: 1px solid rgba(62, 142, 126, 0.3);
     }
     .tenant-table {
       width: 100%;
@@ -2180,7 +2178,7 @@
     .session-status.expired {
       background: var(--warning-bg);
       color: var(--warning);
-      border: 1px solid rgba(229, 191, 137, 0.3);
+      border: 1px solid rgba(62, 142, 126, 0.3);
     }
     .tenant-empty-state {
       text-align: center;
@@ -2195,9 +2193,9 @@
       opacity: 0.3;
     }
     .btn-revoke-session {
-      background: rgba(217, 120, 100, 0.1);
-      border: 1px solid rgba(217, 120, 100, 0.25);
-      color: #e29482;
+      background: rgba(224, 145, 126, 0.1);
+      border: 1px solid rgba(224, 145, 126, 0.25);
+      color: #ebb1a3;
       font-size: 11px;
       font-weight: 700;
       padding: 4px 12px;
@@ -2206,13 +2204,13 @@
       transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
     .btn-revoke-session:hover {
-      background: rgba(217, 120, 100, 0.2);
-      border-color: rgba(217, 120, 100, 0.4);
+      background: rgba(224, 145, 126, 0.2);
+      border-color: rgba(224, 145, 126, 0.4);
     }
     .btn-refresh-tenant {
-      background: rgba(229, 191, 137, 0.12);
-      border: 1px solid rgba(229, 191, 137, 0.3);
-      color: #e5bf89;
+      background: rgba(62, 142, 126, 0.12);
+      border: 1px solid rgba(62, 142, 126, 0.3);
+      color: #3e8e7e;
       font-size: 12px;
       font-weight: 700;
       padding: 6px 14px;
@@ -2224,7 +2222,7 @@
       gap: 6px;
     }
     .btn-refresh-tenant:hover {
-      background: rgba(229, 191, 137, 0.2);
+      background: rgba(62, 142, 126, 0.2);
     }
     .tenant-stats-row {
       display: grid;
@@ -2233,7 +2231,7 @@
       margin-bottom: 20px;
     }
     .tenant-stat-card {
-      background: #1b1511;
+      background: #0f302c;
       padding: 16px;
       border-radius: 12px;
       border: 1px solid var(--card-border);
@@ -2242,7 +2240,7 @@
     .tenant-stat-val {
       font-size: 24px;
       font-weight: 800;
-      color: #f6ebce;
+      color: #e4eeea;
     }
     .tenant-stat-label {
       font-size: 11px;
@@ -2260,21 +2258,21 @@
     }
 
     /* ==========================================================================
-       WARM ESPRESSO STUDIO — EDITORIAL POLISH (#6F5849 #A78B71 #E5BF89 #F6EBCE)
+       BOTANICAL FOREST STUDIO (#E4EEEA #A9CDB8 #3E8E7E #123B36)
        ========================================================================== */
     :root {
-      --espresso-umber: #6f5849;
-      --warm-taupe: #a78b71;
-      --champagne-gold: #e5bf89;
-      --parchment-cream: #f6ebce;
-      --gold-ink: #1c1410;
+      --pine-deep: #123b36;
+      --sage-soft: #a9cdb8;
+      --botanical-teal: #3e8e7e;
+      --mint-mist: #e4eeea;
+      --teal-ink: #081816;
     }
 
     body {
-      background-color: #14100d;
+      background-color: #0a1a18;
       background-image:
-        radial-gradient(ellipse at 12% 0%, rgba(229, 191, 137, 0.07) 0%, transparent 45%),
-        radial-gradient(ellipse at 88% 100%, rgba(111, 88, 73, 0.14) 0%, transparent 48%);
+        radial-gradient(ellipse at 12% 0%, rgba(62, 142, 126, 0.07) 0%, transparent 45%),
+        radial-gradient(ellipse at 88% 100%, rgba(18, 59, 54, 0.14) 0%, transparent 48%);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
@@ -2284,56 +2282,56 @@
     .btn-create-key-primary,
     .btn-copy-prompt,
     .step-num-badge {
-      color: #1c1410 !important;
-      background: #e5bf89;
-      border: 1px solid rgba(246, 235, 206, 0.35);
-      box-shadow: 0 4px 14px rgba(14, 10, 7, 0.45);
+      color: #081816 !important;
+      background: #3e8e7e;
+      border: 1px solid rgba(228, 238, 234, 0.35);
+      box-shadow: 0 4px 14px rgba(4, 14, 12, 0.45);
       font-weight: 700;
     }
     .btn-submit:hover,
     .btn-create-key-primary:hover,
     .btn-copy-prompt:hover {
-      background: #f0cf9e;
-      color: #1c1410 !important;
+      background: #a9cdb8;
+      color: #081816 !important;
     }
     .btn-copy-prompt.copied {
-      background: #8ab896 !important;
-      color: #152118 !important;
+      background: #a9cdb8 !important;
+      color: #081816 !important;
       border-color: rgba(168, 207, 178, 0.45) !important;
     }
 
     /* Dark ink inside gold avatars */
     .user-avatar-sm,
     .profile-avatar-round {
-      background: linear-gradient(135deg, #e5bf89 0%, #a78b71 100%) !important;
-      color: #1c1410 !important;
-      box-shadow: 0 6px 16px rgba(14, 10, 7, 0.45) !important;
+      background: linear-gradient(135deg, #3e8e7e 0%, #a9cdb8 100%) !important;
+      color: #081816 !important;
+      box-shadow: 0 6px 16px rgba(4, 14, 12, 0.45) !important;
     }
 
     /* Consistent refined radii and hairline borders */
     .login-container {
-      background: #211a15;
-      border: 1px solid rgba(229, 191, 137, 0.18);
+      background: #123b36;
+      border: 1px solid rgba(62, 142, 126, 0.18);
       border-radius: 18px;
       padding: 36px 32px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(246, 235, 206, 0.08);
+      box-shadow: 0 18px 42px rgba(4, 14, 12, 0.55), inset 0 1px 0 rgba(228, 238, 234, 0.08);
     }
     .brain-glow-wrap {
       width: 60px;
       height: 60px;
       border-radius: 16px;
-      background: #18130f;
-      border: 1px solid rgba(229, 191, 137, 0.25);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      background: #0d2623;
+      border: 1px solid rgba(62, 142, 126, 0.25);
+      box-shadow: 0 6px 18px rgba(4, 14, 12, 0.4);
     }
     .brand-img {
       border-radius: 9px;
-      border: 1px solid rgba(229, 191, 137, 0.2);
+      border: 1px solid rgba(62, 142, 126, 0.2);
     }
     .sidebar {
       width: 248px;
-      background: #18130f;
-      border-right: 1px solid rgba(167, 139, 113, 0.18);
+      background: #0d2623;
+      border-right: 1px solid rgba(169, 205, 184, 0.18);
       padding: 22px 14px;
     }
     .main-wrapper {
@@ -2344,60 +2342,60 @@
       border-radius: 9px;
       padding: 9px 12px;
       font-size: 13.5px;
-      color: #a78b71;
+      color: #a9cdb8;
     }
     .nav-item:hover {
-      background: rgba(111, 88, 73, 0.24);
-      color: #f6ebce;
+      background: rgba(18, 59, 54, 0.24);
+      color: #e4eeea;
     }
     .nav-item.active {
-      background: rgba(229, 191, 137, 0.12);
-      color: #f6ebce;
-      box-shadow: inset 0 0 0 1px rgba(229, 191, 137, 0.2);
+      background: rgba(62, 142, 126, 0.12);
+      color: #e4eeea;
+      box-shadow: inset 0 0 0 1px rgba(62, 142, 126, 0.2);
     }
     .nav-item.active::before {
-      background: #e5bf89;
+      background: #3e8e7e;
       width: 3px;
     }
     .sidebar-card {
-      background: linear-gradient(155deg, rgba(111, 88, 73, 0.25) 0%, #211a15 100%);
-      border: 1px solid rgba(229, 191, 137, 0.16);
+      background: linear-gradient(155deg, rgba(18, 59, 54, 0.25) 0%, #123b36 100%);
+      border: 1px solid rgba(62, 142, 126, 0.16);
       border-radius: 14px;
     }
 
     /* Clean, uncluttered topbar */
     .topbar {
       height: 64px;
-      background: rgba(24, 19, 15, 0.96);
-      border-bottom: 1px solid rgba(167, 139, 113, 0.16);
+      background: rgba(11, 30, 27, 0.96);
+      border-bottom: 1px solid rgba(169, 205, 184, 0.16);
       padding: 0 28px;
       gap: 14px;
     }
     .search-box {
       width: 280px;
-      background: #211a15;
-      border: 1px solid rgba(167, 139, 113, 0.22);
+      background: #123b36;
+      border: 1px solid rgba(169, 205, 184, 0.22);
       border-radius: 9px;
       padding: 7px 12px;
     }
-    .search-box input { color: #f6ebce; }
-    .search-box input::placeholder { color: #8b735e; }
+    .search-box input { color: #e4eeea; }
+    .search-box input::placeholder { color: #7ea896; }
     .project-switcher-wrap {
-      background: #211a15;
-      border: 1px solid rgba(167, 139, 113, 0.24);
+      background: #123b36;
+      border: 1px solid rgba(169, 205, 184, 0.24);
       border-radius: 9px;
       padding: 6px 10px;
     }
     .cloud-badge {
-      background: #211a15;
-      border: 1px solid rgba(167, 139, 113, 0.2);
-      color: #c8b59b;
+      background: #123b36;
+      border: 1px solid rgba(169, 205, 184, 0.2);
+      color: #c4decf;
       padding: 6px 12px;
     }
     .topbar-icon-btn,
     .user-pill {
-      background: #211a15;
-      border-color: rgba(167, 139, 113, 0.22);
+      background: #123b36;
+      border-color: rgba(169, 205, 184, 0.22);
     }
 
     /* Calm, spacious content layout */
@@ -2408,11 +2406,11 @@
     .welcome-header-card h1 {
       font-size: 26px;
       font-weight: 800;
-      color: #f6ebce;
+      color: #e4eeea;
       letter-spacing: -0.025em;
     }
     .welcome-header-card p {
-      color: #a78b71;
+      color: #a9cdb8;
       font-size: 13.5px;
     }
     .glass-card-panel,
@@ -2424,165 +2422,165 @@
     .tenant-panel,
     .tenant-stat-card,
     .modal-card {
-      background: #211a15;
-      border: 1px solid rgba(229, 191, 137, 0.14);
+      background: #123b36;
+      border: 1px solid rgba(62, 142, 126, 0.14);
       border-radius: 14px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(246, 235, 206, 0.05);
+      box-shadow: 0 8px 20px rgba(4, 14, 12, 0.36), inset 0 1px 0 rgba(228, 238, 234, 0.05);
     }
     .profile-banner-card {
-      background: linear-gradient(135deg, #271e18 0%, #1e1713 100%);
+      background: linear-gradient(135deg, #15453f 0%, #10332f 100%);
       padding: 22px 26px;
     }
     .stat-card-box:hover,
     .bottom-action-card:hover,
     .project-card-box:hover {
-      background: #2a211b;
-      border-color: rgba(229, 191, 137, 0.32);
+      background: #184c45;
+      border-color: rgba(62, 142, 126, 0.32);
     }
     .stat-circle-icon,
     .action-circle-icon,
     .project-icon-box {
-      background: #2b221c;
-      border: 1px solid rgba(167, 139, 113, 0.24);
-      color: #e5bf89;
+      background: #184e47;
+      border: 1px solid rgba(169, 205, 184, 0.24);
+      color: #a9cdb8;
     }
     .btn-outline-project {
-      background: #2a211b;
-      color: #f6ebce;
-      border: 1px solid rgba(167, 139, 113, 0.3);
+      background: #184c45;
+      color: #e4eeea;
+      border: 1px solid rgba(169, 205, 184, 0.3);
       border-radius: 9px;
     }
     .btn-outline-project:hover {
-      background: #362a22;
-      border-color: #e5bf89;
+      background: #1f5f57;
+      border-color: #3e8e7e;
     }
     .btn-refresh-tenant {
-      background: rgba(111, 88, 73, 0.26);
-      border: 1px solid rgba(229, 191, 137, 0.26);
-      color: #f6ebce;
+      background: rgba(18, 59, 54, 0.26);
+      border: 1px solid rgba(62, 142, 126, 0.26);
+      color: #e4eeea;
       border-radius: 8px;
     }
     .btn-refresh-tenant:hover {
-      background: rgba(229, 191, 137, 0.16);
-      border-color: #e5bf89;
+      background: rgba(62, 142, 126, 0.16);
+      border-color: #3e8e7e;
     }
     .btn-square-arrow:hover {
-      background: #e5bf89;
-      color: #1c1410;
-      border-color: #e5bf89;
+      background: #3e8e7e;
+      color: #081816;
+      border-color: #3e8e7e;
     }
     .code-box-container,
     .code-display-box {
-      background: #14100d;
-      border: 1px solid rgba(167, 139, 113, 0.2);
+      background: #0a1a18;
+      border: 1px solid rgba(169, 205, 184, 0.2);
       border-radius: 10px;
-      color: #efe3c6;
+      color: #e4eeea;
     }
     .code-tab-btn {
-      background: #18130f;
-      border-color: rgba(167, 139, 113, 0.2);
-      color: #a78b71;
+      background: #0d2623;
+      border-color: rgba(169, 205, 184, 0.2);
+      color: #a9cdb8;
     }
     .code-tab-btn.active {
-      background: rgba(229, 191, 137, 0.14);
-      color: #f6ebce;
-      border-color: rgba(229, 191, 137, 0.4);
+      background: rgba(62, 142, 126, 0.14);
+      color: #e4eeea;
+      border-color: rgba(62, 142, 126, 0.4);
     }
     .capsule-tabs {
-      background: #18130f;
-      border: 1px solid rgba(167, 139, 113, 0.22);
+      background: #0d2623;
+      border: 1px solid rgba(169, 205, 184, 0.22);
     }
     .capsule-tab.active {
-      background: #6f5849;
-      color: #f6ebce;
-      box-shadow: inset 0 1px 0 rgba(246, 235, 206, 0.18);
+      background: #1a514a;
+      color: #e4eeea;
+      box-shadow: inset 0 1px 0 rgba(228, 238, 234, 0.18);
     }
     .btn-oauth {
-      background: #18130f;
-      border: 1px solid rgba(167, 139, 113, 0.26);
-      color: #f6ebce;
+      background: #0d2623;
+      border: 1px solid rgba(169, 205, 184, 0.26);
+      color: #e4eeea;
       border-radius: 10px;
     }
     .btn-oauth:hover {
-      background: #2a211b;
-      border-color: #e5bf89;
+      background: #184c45;
+      border-color: #3e8e7e;
     }
     .glass-input {
-      background: #18130f;
-      border: 1px solid rgba(167, 139, 113, 0.28);
-      color: #f6ebce;
+      background: #0d2623;
+      border: 1px solid rgba(169, 205, 184, 0.28);
+      color: #e4eeea;
       border-radius: 10px;
     }
-    .glass-input::placeholder { color: #8b735e; }
+    .glass-input::placeholder { color: #7ea896; }
     .glass-input:focus {
-      border-color: #e5bf89;
-      background: #1d1612;
-      box-shadow: 0 0 0 3px rgba(229, 191, 137, 0.16);
+      border-color: #3e8e7e;
+      background: #103430;
+      box-shadow: 0 0 0 3px rgba(62, 142, 126, 0.16);
     }
     .docs-hero-card {
-      background: linear-gradient(135deg, rgba(111, 88, 73, 0.26) 0%, #211a15 100%);
-      border: 1px solid rgba(229, 191, 137, 0.22);
+      background: linear-gradient(135deg, rgba(18, 59, 54, 0.26) 0%, #123b36 100%);
+      border: 1px solid rgba(62, 142, 126, 0.22);
       border-radius: 16px;
     }
     .docs-subtab.active {
-      background: rgba(229, 191, 137, 0.14);
-      border-color: rgba(229, 191, 137, 0.35);
-      color: #f6ebce;
+      background: rgba(62, 142, 126, 0.14);
+      border-color: rgba(62, 142, 126, 0.35);
+      color: #e4eeea;
     }
     .agent-prompt-callout {
-      background: linear-gradient(135deg, rgba(111, 88, 73, 0.28) 0%, #211a15 100%);
-      border: 1px solid rgba(229, 191, 137, 0.3);
+      background: linear-gradient(135deg, rgba(18, 59, 54, 0.28) 0%, #123b36 100%);
+      border: 1px solid rgba(62, 142, 126, 0.3);
       border-radius: 16px;
     }
     .tenant-table th {
-      color: #a78b71;
-      border-bottom: 1px solid rgba(167, 139, 113, 0.2);
+      color: #a9cdb8;
+      border-bottom: 1px solid rgba(169, 205, 184, 0.2);
       font-size: 11px;
       letter-spacing: 0.05em;
     }
     .tenant-table td {
-      border-bottom: 1px solid rgba(167, 139, 113, 0.1);
-      color: #d8c8ae;
+      border-bottom: 1px solid rgba(169, 205, 184, 0.1);
+      color: #d3e7dc;
     }
     .session-status.active {
-      background: rgba(138, 184, 150, 0.16);
-      color: #a8cfb2;
-      border: 1px solid rgba(138, 184, 150, 0.32);
+      background: rgba(169, 205, 184, 0.16);
+      color: #d0e6d9;
+      border: 1px solid rgba(169, 205, 184, 0.32);
     }
     .session-status.revoked {
-      background: rgba(111, 88, 73, 0.28);
-      color: #e5bf89;
-      border: 1px solid rgba(229, 191, 137, 0.28);
+      background: rgba(18, 59, 54, 0.28);
+      color: #3e8e7e;
+      border: 1px solid rgba(62, 142, 126, 0.28);
     }
     .active-key-item {
-      background: #1a1410;
-      border: 1px solid rgba(167, 139, 113, 0.2);
+      background: #0f2f2b;
+      border: 1px solid rgba(169, 205, 184, 0.2);
       border-radius: 12px;
     }
     .app-footer {
-      background: #16110e;
-      border-top: 1px solid rgba(167, 139, 113, 0.14);
-      color: #8b735e;
+      background: #0b1e1b;
+      border-top: 1px solid rgba(169, 205, 184, 0.14);
+      color: #7ea896;
     }
-    .app-footer a { color: #a78b71; }
-    .app-footer a:hover { color: #e5bf89; }
+    .app-footer a { color: #a9cdb8; }
+    .app-footer a:hover { color: #3e8e7e; }
     .amygdala-toast {
-      background: #2b221c;
-      color: #f6ebce;
-      border: 1px solid rgba(229, 191, 137, 0.45);
+      background: #184e47;
+      color: #e4eeea;
+      border: 1px solid rgba(62, 142, 126, 0.45);
     }
     .mobile-drawer {
-      background: #18130f;
-      border-right-color: rgba(167, 139, 113, 0.2);
+      background: #0d2623;
+      border-right-color: rgba(169, 205, 184, 0.2);
     }
     .mobile-bottom-nav {
-      background: rgba(24, 19, 15, 0.96);
-      border-top-color: rgba(167, 139, 113, 0.2);
+      background: rgba(11, 30, 27, 0.96);
+      border-top-color: rgba(169, 205, 184, 0.2);
     }
     .mobile-bottom-item.active,
     .mobile-bottom-item.active svg {
-      color: #e5bf89;
-      stroke: #e5bf89;
+      color: #a9cdb8;
+      stroke: #a9cdb8;
     }
     @media (max-width: 1100px) {
       .tenant-stats-row { grid-template-columns: repeat(2, 1fr); }
@@ -2607,7 +2605,7 @@
   <div class="auth-view-wrapper" id="authView">
     <div class="login-container">
       <div class="brain-glow-wrap">
-        <img src="/fevicon.png?v=3" alt="Amygdala" style="width: 38px; height: 38px; object-fit: contain; border-radius: 10px;">
+        <img src="/fevicon.png?v=4" alt="Amygdala" style="width: 38px; height: 38px; object-fit: contain; border-radius: 10px;">
       </div>
 
       <div class="brand-title">Amygdala</div>
@@ -2706,7 +2704,7 @@
     <div>
       <div class="mobile-drawer-top">
         <div class="sidebar-brand" onclick="navigate('dash'); closeMobileDrawer();">
-          <img src="/fevicon.png?v=3" alt="Amygdala" class="brand-img">
+          <img src="/fevicon.png?v=4" alt="Amygdala" class="brand-img">
           <div class="brand-title-wrap">
             <h2>Amygdala</h2>
             <p>Auth for a better internet.</p>
@@ -2718,7 +2716,7 @@
       <div class="mobile-drawer-user" onclick="navigate('profile'); closeMobileDrawer();">
         <div class="user-avatar-sm" id="drawerUserInitial">Y</div>
         <div style="overflow: hidden;">
-          <div style="font-weight: 700; color: #f6ebce; font-size: 14px;" id="drawerUserName">YASH</div>
+          <div style="font-weight: 700; color: #e4eeea; font-size: 14px;" id="drawerUserName">YASH</div>
           <div style="font-size: 11px; color: var(--text-muted); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;" id="drawerUserEmail">user@example.com</div>
         </div>
       </div>
@@ -2805,7 +2803,7 @@
     <aside class="sidebar">
       <div class="sidebar-top">
         <div class="sidebar-brand" onclick="navigate('dash')">
-          <img src="/fevicon.png?v=3" alt="Amygdala" class="brand-img">
+          <img src="/fevicon.png?v=4" alt="Amygdala" class="brand-img">
           <div class="brand-title-wrap">
             <h2>Amygdala</h2>
             <p>Auth for a better internet.</p>
@@ -2852,7 +2850,7 @@
         <div class="sidebar-card">
           <h4>Build securely<br>Scale fearlessly</h4>
           <p>Production-grade authentication for modern builders.</p>
-          <svg class="sidebar-wave" viewBox="0 0 100 100" fill="none"><path d="M0 80 Q 25 40 50 60 T 100 30" stroke="#e5bf89" stroke-width="4" fill="none"/></svg>
+          <svg class="sidebar-wave" viewBox="0 0 100 100" fill="none"><path d="M0 80 Q 25 40 50 60 T 100 30" stroke="#3e8e7e" stroke-width="4" fill="none"/></svg>
         </div>
 
         <div class="sidebar-footer-row">
@@ -3082,7 +3080,7 @@
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
                 <div>
-                  <div class="stat-big-val" id="statMfaText" style="color: #f6ebce;">Enabled</div>
+                  <div class="stat-big-val" id="statMfaText" style="color: #e4eeea;">Enabled</div>
                   <div class="stat-sub-label">MFA Security</div>
                 </div>
               </div>
@@ -3100,7 +3098,7 @@
                 </div>
                 <div>
                   <div class="stat-big-val" style="display: flex; align-items: center; gap: 8px;">
-                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #8ab896; box-shadow: 0 0 8px #8ab896;"></span>
+                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #a9cdb8; box-shadow: 0 0 8px #a9cdb8;"></span>
                     <span>Cloud Active</span>
                   </div>
                   <div class="stat-sub-label">API Environment</div>
@@ -3120,7 +3118,7 @@
             <div class="projects-column-panel">
               <div class="projects-header-row">
                 <div class="section-title-sparkle">
-                  <span style="color: #e5bf89;">✦</span>
+                  <span style="color: #3e8e7e;">✦</span>
                   <span>Your Projects</span>
                 </div>
                 <div class="view-all-link" onclick="navigate('projects')">
@@ -3159,7 +3157,7 @@
                   </div>
                   <div class="project-meta-item">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/></svg>
-                    <span>API Keys <strong style="color: #f6ebce;" id="projKeyCount">0 keys</strong></span>
+                    <span>API Keys <strong style="color: #e4eeea;" id="projKeyCount">0 keys</strong></span>
                   </div>
                   <div class="project-meta-item">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
@@ -3176,7 +3174,7 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   </div>
                   <div>
-                    <div style="font-size: 13.5px; font-weight: 700; color: #f6ebce;">Create a new project</div>
+                    <div style="font-size: 13.5px; font-weight: 700; color: #e4eeea;">Create a new project</div>
                     <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 2px;">Organize your keys, settings and integrations.</div>
                   </div>
                 </div>
@@ -3184,10 +3182,10 @@
               </div>
 
               <!-- Reveal Box if key generated -->
-              <div id="newKeyReveal" style="display: none; background: rgba(138, 184, 150, 0.12); border: 1px solid rgba(138, 184, 150, 0.3); border-radius: 12px; padding: 14px;">
-                <div style="font-size: 13px; font-weight: 700; color: #a8cfb2;">🔑 Copy Your New API Key</div>
+              <div id="newKeyReveal" style="display: none; background: rgba(169, 205, 184, 0.12); border: 1px solid rgba(169, 205, 184, 0.3); border-radius: 12px; padding: 14px;">
+                <div style="font-size: 13px; font-weight: 700; color: #d0e6d9;">🔑 Copy Your New API Key</div>
                 <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">It will not be displayed again.</div>
-                <div id="newKeyText" style="background: #14100d; padding: 10px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; color: #a8cfb2; word-break: break-all;"></div>
+                <div id="newKeyText" style="background: #0a1a18; padding: 10px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; color: #d0e6d9; word-break: break-all;"></div>
                 <button class="btn-outline-project" style="margin-top: 8px; width: 100%;" onclick="copyNewKey()">Copy Key to Clipboard</button>
               </div>
             </div>
@@ -3196,7 +3194,7 @@
             <div class="quick-code-panel">
               <div class="quick-code-top">
                 <div class="quick-code-title">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e5bf89" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3e8e7e" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
                   <span>Quick Authentication Code</span>
                 </div>
                 <select class="code-lang-select" id="langDropdown" onchange="switchSnippet(this.value)">
@@ -3209,7 +3207,7 @@
               </div>
 
               <div class="quick-code-sub">
-                Use your API key in the <code style="color: #e5bf89; background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">x-api-key</code> header with every request.
+                Use your API key in the <code style="color: #3e8e7e; background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">x-api-key</code> header with every request.
               </div>
 
               <div class="code-tabs-bar">
@@ -3300,7 +3298,7 @@
               <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
                 <div class="project-icon-box" style="width: 48px; height: 48px; font-size: 22px;">🚀</div>
                 <div>
-                  <div style="font-size: 18px; font-weight: 800; color: #f6ebce;" id="projNameTitle">No Project Yet</div>
+                  <div style="font-size: 18px; font-weight: 800; color: #e4eeea;" id="projNameTitle">No Project Yet</div>
                   <div style="font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); word-break: break-all;" id="projIdDisplay">ID: —</div>
                 </div>
               </div>
@@ -3308,17 +3306,17 @@
             </div>
 
             <div class="project-details-grid">
-              <div style="background: #1b1511; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
+              <div style="background: #0f302c; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
                 <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Environment</div>
-                <div style="font-size: 14px; font-weight: 600; color: #f6ebce; margin-top: 4px; text-transform: capitalize;" id="projEnvValue">Production</div>
+                <div style="font-size: 14px; font-weight: 600; color: #e4eeea; margin-top: 4px; text-transform: capitalize;" id="projEnvValue">Production</div>
               </div>
-              <div style="background: #1b1511; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
+              <div style="background: #0f302c; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
                 <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Base Service URL</div>
-                <div style="font-size: 13px; font-family: var(--font-mono); color: #e5bf89; margin-top: 4px; word-break: break-word; overflow-wrap: anywhere;">https://amygdala-api-37nt.onrender.com</div>
+                <div style="font-size: 13px; font-family: var(--font-mono); color: #3e8e7e; margin-top: 4px; word-break: break-word; overflow-wrap: anywhere;">https://amygdala-api-37nt.onrender.com</div>
               </div>
-              <div style="background: #1b1511; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
+              <div style="background: #0f302c; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border);">
                 <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Allowed Origins</div>
-                <div style="font-size: 13px; font-family: var(--font-mono); color: #f6ebce; margin-top: 4px; word-break: break-word;" id="projOriginsValue">*</div>
+                <div style="font-size: 13px; font-family: var(--font-mono); color: #e4eeea; margin-top: 4px; word-break: break-word;" id="projOriginsValue">*</div>
               </div>
             </div>
 
@@ -3331,7 +3329,7 @@
           <div class="tenant-panel" id="projectKeysPanel">
             <div class="tenant-panel-header" style="flex-wrap: wrap; gap: 10px;">
               <div class="tenant-panel-title">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e5bf89" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3e8e7e" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
                 Project API Keys
                 <span class="tenant-panel-badge" id="projectKeysBadge">0</span>
               </div>
@@ -3369,7 +3367,7 @@
           <div class="tenant-panel">
             <div class="tenant-panel-header">
               <div class="tenant-panel-title">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e5bf89" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3e8e7e" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 Live App Users
                 <span class="tenant-panel-badge" id="tenantUserCount">0</span>
               </div>
@@ -3390,9 +3388,9 @@
           <div class="tenant-panel">
             <div class="tenant-panel-header">
               <div class="tenant-panel-title">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8ab896" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9cdb8" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                 Active Login Sessions
-                <span class="tenant-panel-badge" id="tenantSessionCount" style="background: rgba(138, 184, 150, 0.15); color: #8ab896; border-color: rgba(138, 184, 150, 0.3);">0</span>
+                <span class="tenant-panel-badge" id="tenantSessionCount" style="background: rgba(169, 205, 184, 0.15); color: #a9cdb8; border-color: rgba(169, 205, 184, 0.3);">0</span>
               </div>
               <button class="btn-refresh-tenant" onclick="loadTenantSessions()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -3472,22 +3470,22 @@
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
                 <div>
-                  <div style="font-size: 16px; font-weight: 700; color: #f6ebce;">TOTP Authenticator (Google / Microsoft / 1Password)</div>
+                  <div style="font-size: 16px; font-weight: 700; color: #e4eeea;">TOTP Authenticator (Google / Microsoft / 1Password)</div>
                   <div id="mfaStatusTitle" style="font-size: 13px; margin-top: 2px;">
-                    <span style="color: #a8cfb2;">Active &amp; Protected</span>
+                    <span style="color: #d0e6d9;">Active &amp; Protected</span>
                   </div>
                 </div>
               </div>
 
               <div style="display: flex; align-items: center; gap: 12px;">
-                <div id="mfaStatusDot" style="width: 10px; height: 10px; border-radius: 50%; background: #8ab896; box-shadow: 0 0 10px #8ab896;"></div>
-                <button class="btn-create-key-primary" id="btnMfaAction" onclick="handleMfaActionBtn()" style="background: rgba(217, 120, 100, 0.15); border-color: rgba(217, 120, 100, 0.3); color: #e29482;">Disable MFA</button>
+                <div id="mfaStatusDot" style="width: 10px; height: 10px; border-radius: 50%; background: #a9cdb8; box-shadow: 0 0 10px #a9cdb8;"></div>
+                <button class="btn-create-key-primary" id="btnMfaAction" onclick="handleMfaActionBtn()" style="background: rgba(224, 145, 126, 0.15); border-color: rgba(224, 145, 126, 0.3); color: #ebb1a3;">Disable MFA</button>
               </div>
             </div>
 
             <!-- Enrollment Panel (When clicking Enable) -->
             <div id="mfaEnrollmentPanel" style="display: none; border-top: 1px solid var(--card-border); padding-top: 20px; margin-top: 20px;">
-              <h4 style="font-size: 15px; font-weight: 700; color: #f6ebce; margin-bottom: 8px;">Scan QR Code in Authenticator App</h4>
+              <h4 style="font-size: 15px; font-weight: 700; color: #e4eeea; margin-bottom: 8px;">Scan QR Code in Authenticator App</h4>
               <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
                 Open Google Authenticator, Authy, or 1Password and scan this QR code or manually paste the secret key.
               </p>
@@ -3499,7 +3497,7 @@
 
                 <div style="flex: 1; min-width: 260px;">
                   <div style="font-size: 12px; color: var(--text-dim); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Manual Secret Key</div>
-                  <div id="mfaSecretVal" style="font-family: var(--font-mono); font-size: 13px; color: #e5bf89; background: #1b1511; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--card-border); margin-bottom: 16px; word-break: break-all;"></div>
+                  <div id="mfaSecretVal" style="font-family: var(--font-mono); font-size: 13px; color: #3e8e7e; background: #0f302c; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--card-border); margin-bottom: 16px; word-break: break-all;"></div>
 
                   <div style="font-size: 12px; color: var(--text-dim); margin-bottom: 6px;">Enter 6-Digit Verification Code:</div>
                   <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -3531,7 +3529,7 @@
           <div class="profile-grid-two-col">
             <!-- Profile Identity Card -->
             <div class="glass-card-panel">
-              <h3 style="font-size: 16px; font-weight: 700; color: #f6ebce; margin-bottom: 16px;">Identity &amp; Profile</h3>
+              <h3 style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 16px;">Identity &amp; Profile</h3>
               
               <div style="display: flex; flex-direction: column; gap: 16px;">
                 <div>
@@ -3555,16 +3553,16 @@
 
             <!-- Active Session & Security Controls Card -->
             <div class="glass-card-panel">
-              <h3 style="font-size: 16px; font-weight: 700; color: #f6ebce; margin-bottom: 16px;">Active Session &amp; Controls</h3>
+              <h3 style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 16px;">Active Session &amp; Controls</h3>
               <div style="display: flex; flex-direction: column; gap: 12px;">
-                <div style="background: #1b1511; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--card-border);">
                   <div style="color: var(--text-dim); text-transform: uppercase; font-size: 11px; font-weight: 700; margin-bottom: 3px;">Cryptography Algorithm</div>
-                  <div style="color: #e5bf89; font-family: var(--font-mono); font-size: 13px; font-weight: 600; word-break: break-word;">RS256 (2048-bit RSA Asymmetric)</div>
+                  <div style="color: #3e8e7e; font-family: var(--font-mono); font-size: 13px; font-weight: 600; word-break: break-word;">RS256 (2048-bit RSA Asymmetric)</div>
                 </div>
 
-                <div style="background: #1b1511; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--card-border);">
                   <div style="color: var(--text-dim); text-transform: uppercase; font-size: 11px; font-weight: 700; margin-bottom: 3px;">Token Lifespan</div>
-                  <div style="color: #a8cfb2; font-size: 13px; font-weight: 600; word-break: break-word;">15-min Access / 48h Rotating Refresh</div>
+                  <div style="color: #d0e6d9; font-size: 13px; font-weight: 600; word-break: break-word;">15-min Access / 48h Rotating Refresh</div>
                 </div>
 
                 <div class="session-btn-row">
@@ -3582,7 +3580,7 @@
           <div class="glass-card-panel">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
               <div>
-                <h3 style="font-size: 16px; font-weight: 700; color: #f6ebce;">Password &amp; Credentials</h3>
+                <h3 style="font-size: 16px; font-weight: 700; color: #e4eeea;">Password &amp; Credentials</h3>
                 <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
                   Send a cryptographically signed 1-hour password reset link to your registered email.
                 </p>
@@ -3595,7 +3593,7 @@
           <div class="glass-card-panel">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
               <div>
-                <h3 style="font-size: 16px; font-weight: 700; color: #f6ebce;">Export Security Audit</h3>
+                <h3 style="font-size: 16px; font-weight: 700; color: #e4eeea;">Export Security Audit</h3>
                 <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
                   Download your active cryptographic claims, session metadata, and tenant credentials as JSON.
                 </p>
@@ -3606,11 +3604,11 @@
 
           <!-- Danger Zone: Delete Account -->
           <div class="danger-card">
-            <h3 style="font-size: 16px; font-weight: 700; color: #e29482; margin-bottom: 6px;">Permanent Account Deletion</h3>
+            <h3 style="font-size: 16px; font-weight: 700; color: #ebb1a3; margin-bottom: 6px;">Permanent Account Deletion</h3>
             <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
               Permanently remove your account, revoke all API keys, delete TOTP credentials, and invalidate active sessions. This action cannot be undone.
             </p>
-            <button class="btn-delete-key" style="background: rgba(217, 120, 100, 0.2); padding: 10px 18px; font-size: 13px;" onclick="confirmDeleteAccount()">Delete My Account Permanently</button>
+            <button class="btn-delete-key" style="background: rgba(224, 145, 126, 0.2); padding: 10px 18px; font-size: 13px;" onclick="confirmDeleteAccount()">Delete My Account Permanently</button>
           </div>
         </div>
 
@@ -3626,12 +3624,12 @@
           </div>
 
           <div class="glass-card-panel">
-            <h3 style="font-size: 16px; font-weight: 700; color: #f6ebce; margin-bottom: 16px;">General Preferences</h3>
+            <h3 style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 16px;">General Preferences</h3>
             
             <div style="display: flex; flex-direction: column; gap: 16px;">
               <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
                 <div>
-                  <div style="font-size: 14px; font-weight: 600; color: #f6ebce;">Dark Mode Architecture</div>
+                  <div style="font-size: 14px; font-weight: 600; color: #e4eeea;">Dark Mode Architecture</div>
                   <div style="font-size: 12px; color: var(--text-dim);">Pure black pitch theme with glass card elevations</div>
                 </div>
                 <span class="badge-production">Active (Default)</span>
@@ -3639,7 +3637,7 @@
 
               <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
                 <div>
-                  <div style="font-size: 14px; font-weight: 600; color: #f6ebce;">Bot Detection (Cloudflare Turnstile)</div>
+                  <div style="font-size: 14px; font-weight: 600; color: #e4eeea;">Bot Detection (Cloudflare Turnstile)</div>
                   <div style="font-size: 12px; color: var(--text-dim);">Enforced on public credential signup/login endpoints</div>
                 </div>
                 <span class="badge-production">Protected</span>
@@ -3647,7 +3645,7 @@
 
               <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0;">
                 <div>
-                  <div style="font-size: 14px; font-weight: 600; color: #f6ebce;">Active Sessions</div>
+                  <div style="font-size: 14px; font-weight: 600; color: #e4eeea;">Active Sessions</div>
                   <div style="font-size: 12px; color: var(--text-dim);">Revoke access tokens and refresh tokens on all devices</div>
                 </div>
                 <button class="btn-delete-key" onclick="signOut('Signed out from all sessions.')">Revoke All Sessions</button>
@@ -3668,18 +3666,18 @@
           </div>
 
           <div class="glass-card-panel">
-            <div style="font-size: 15px; font-weight: 700; color: #f6ebce; margin-bottom: 12px;">Decoded RS256 JWT Claims</div>
+            <div style="font-size: 15px; font-weight: 700; color: #e4eeea; margin-bottom: 12px;">Decoded RS256 JWT Claims</div>
             <div class="code-display-box" id="jwtClaimsBox" style="max-height: 240px;">No active token</div>
           </div>
 
           <div class="glass-card-panel">
-            <div style="font-size: 15px; font-weight: 700; color: #f6ebce; margin-bottom: 12px;">Raw Access Token (15-min RS256)</div>
+            <div style="font-size: 15px; font-weight: 700; color: #e4eeea; margin-bottom: 12px;">Raw Access Token (15-min RS256)</div>
             <div class="code-display-box" id="rawAtBox" style="max-height: 90px; margin-bottom: 12px;">—</div>
             <button class="btn-outline-project" onclick="copyRawAt()">Copy Access Token</button>
           </div>
 
           <div class="glass-card-panel">
-            <div style="font-size: 15px; font-weight: 700; color: #f6ebce; margin-bottom: 12px;">Raw Refresh Token (Rotating Opaque Token)</div>
+            <div style="font-size: 15px; font-weight: 700; color: #e4eeea; margin-bottom: 12px;">Raw Refresh Token (Rotating Opaque Token)</div>
             <div class="code-display-box" id="rawRtBox" style="max-height: 90px; margin-bottom: 12px;">—</div>
             <button class="btn-outline-project" onclick="copyRawRt()">Copy Refresh Token</button>
           </div>
@@ -3691,7 +3689,7 @@
         <div id="section-docs" class="docs-view-container">
           <div class="welcome-header-card">
             <div>
-              <h1 style="font-size: 28px; font-weight: 800; color: #f6ebce; letter-spacing: -0.02em;">Amygdala Documentation</h1>
+              <h1 style="font-size: 28px; font-weight: 800; color: #e4eeea; letter-spacing: -0.02em;">Amygdala Documentation</h1>
               <p style="font-size: 14px; color: var(--text-muted); margin-top: 4px;">Comprehensive API reference, quick starts, and client integration guide.</p>
             </div>
             <a href="https://github.com/YaswanthKumarMallela01/Amygdala-api" target="_blank" class="btn-create-key-primary" style="text-decoration: none; display: flex; align-items: center; gap: 8px;">
@@ -3717,11 +3715,11 @@
             <div class="docs-hero-card">
               <div class="docs-hero-content">
                 <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
-                  <span style="background: rgba(229, 191, 137, 0.15); color: #e5bf89; border: 1px solid rgba(229, 191, 137, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">RS256 JWT</span>
-                  <span style="background: rgba(138, 184, 150, 0.15); color: #a8cfb2; border: 1px solid rgba(138, 184, 150, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">OAuth 2.1 PKCE</span>
-                  <span style="background: rgba(229, 191, 137, 0.15); color: #e5bf89; border: 1px solid rgba(229, 191, 137, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">Argon2id</span>
-                  <span style="background: rgba(56, 189, 248, 0.15); color: #e5bf89; border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">Cloudflare Turnstile</span>
-                  <span style="background: rgba(217, 120, 100, 0.15); color: #d97864; border: 1px solid rgba(217, 120, 100, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">Redis Rate Limiting</span>
+                  <span style="background: rgba(62, 142, 126, 0.15); color: #3e8e7e; border: 1px solid rgba(62, 142, 126, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">RS256 JWT</span>
+                  <span style="background: rgba(169, 205, 184, 0.15); color: #d0e6d9; border: 1px solid rgba(169, 205, 184, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">OAuth 2.1 PKCE</span>
+                  <span style="background: rgba(62, 142, 126, 0.15); color: #3e8e7e; border: 1px solid rgba(62, 142, 126, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">Argon2id</span>
+                  <span style="background: rgba(56, 189, 248, 0.15); color: #3e8e7e; border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">Cloudflare Turnstile</span>
+                  <span style="background: rgba(224, 145, 126, 0.15); color: #e0917e; border: 1px solid rgba(224, 145, 126, 0.3); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">Redis Rate Limiting</span>
                 </div>
                 <div class="docs-hero-h2">Production Auth-as-a-Service Engine</div>
                 <p class="docs-hero-desc">
@@ -3738,13 +3736,13 @@
 
             <div class="docs-grid-two-col">
               <div class="glass-card-panel">
-                <div style="font-size: 14.5px; font-weight: 700; color: #f6ebce; margin-bottom: 8px;">🔗 Base URL &amp; Gateway</div>
+                <div style="font-size: 14.5px; font-weight: 700; color: #e4eeea; margin-bottom: 8px;">🔗 Base URL &amp; Gateway</div>
                 <div class="code-display-box" style="margin-bottom: 8px;">https://amygdala-api-37nt.onrender.com</div>
                 <div style="font-size: 12px; color: var(--text-muted);">All client requests must be HTTPS and target this cloud root.</div>
               </div>
 
               <div class="glass-card-panel">
-                <div style="font-size: 14.5px; font-weight: 700; color: #f6ebce; margin-bottom: 8px;">🔒 Mandatory Headers</div>
+                <div style="font-size: 14.5px; font-weight: 700; color: #e4eeea; margin-bottom: 8px;">🔒 Mandatory Headers</div>
                 <div class="code-display-box" style="margin-bottom: 8px;">x-api-key: YOUR_API_KEY_HERE
 Content-Type: application/json</div>
                 <div style="font-size: 12px; color: var(--text-muted);">The API key validates your tenant project and CORS rules.</div>
@@ -3757,9 +3755,9 @@ Content-Type: application/json</div>
             <div class="agent-prompt-callout">
               <div class="agent-prompt-header">
                 <div>
-                  <div style="font-size: 18px; font-weight: 800; color: #f6ebce;">🤖 AI Agent Integration Prompt</div>
+                  <div style="font-size: 18px; font-weight: 800; color: #e4eeea;">🤖 AI Agent Integration Prompt</div>
                   <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; max-width: 680px; line-height: 1.5;">
-                    Add <code style="color: #e5bf89;">AMYGDALA_API_KEY</code> to your other project's <code>.env</code> file, copy this single prompt, and paste it into Cursor, Claude Code, GitHub Copilot, ChatGPT, or Antigravity to scaffold a complete Amygdala auth integration in one shot.
+                    Add <code style="color: #3e8e7e;">AMYGDALA_API_KEY</code> to your other project's <code>.env</code> file, copy this single prompt, and paste it into Cursor, Claude Code, GitHub Copilot, ChatGPT, or Antigravity to scaffold a complete Amygdala auth integration in one shot.
                   </p>
                 </div>
                 <button class="btn-copy-prompt" id="btnCopyAgentPrompt" onclick="copyAgentPrompt()">
@@ -3767,7 +3765,7 @@ Content-Type: application/json</div>
                   <span id="btnCopyAgentPromptText">Copy Prompt to Clipboard</span>
                 </button>
               </div>
-              <pre id="agentPromptBox" class="code-display-box" style="max-height: 460px; overflow-y: auto; color: #efe3c6; margin: 0; white-space: pre-wrap; word-break: break-word;">Loading integration prompt...</pre>
+              <pre id="agentPromptBox" class="code-display-box" style="max-height: 460px; overflow-y: auto; color: #e4eeea; margin: 0; white-space: pre-wrap; word-break: break-word;">Loading integration prompt...</pre>
               <div style="font-size: 12px; color: var(--text-dim);">
                 Tip: Never paste your real API key into the prompt itself — keep it strictly inside <code>.env</code> as <code>AMYGDALA_API_KEY</code>.
               </div>
@@ -3777,7 +3775,7 @@ Content-Type: application/json</div>
           <!-- TAB 2: QUICK START -->
           <div id="docTab-quickstart" class="doc-tab-content" style="display: none;">
             <div class="glass-card-panel">
-              <div style="font-size: 16px; font-weight: 700; color: #f6ebce;">🚀 4-Step Quick Start Guide</div>
+              <div style="font-size: 16px; font-weight: 700; color: #e4eeea;">🚀 4-Step Quick Start Guide</div>
               <div class="quickstart-steps-grid">
                 <div class="step-card">
                   <div class="step-num-badge">1</div>
@@ -3807,14 +3805,14 @@ Content-Type: application/json</div>
           <div id="docTab-integration" class="doc-tab-content" style="display: none;">
             <div class="glass-card-panel" style="display: flex; flex-direction: column; gap: 20px;">
               <div>
-                <div style="font-size: 17px; font-weight: 700; color: #f6ebce; margin-bottom: 6px;">💡 Complete Integration Guide (Silent Refresh Pattern)</div>
+                <div style="font-size: 17px; font-weight: 700; color: #e4eeea; margin-bottom: 6px;">💡 Complete Integration Guide (Silent Refresh Pattern)</div>
                 <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.6;">
                   To integrate Amygdala securely into single-page applications (React, Vue, Next.js, Vanilla JS), use an HTTP interceptor that automatically refreshes expired access tokens without logging the user out.
                 </p>
               </div>
 
               <div>
-                <div style="font-size: 14px; font-weight: 700; color: #f6ebce; margin-bottom: 8px;">1. Axios Interceptor Pattern with Refresh Queue</div>
+                <div style="font-size: 14px; font-weight: 700; color: #e4eeea; margin-bottom: 8px;">1. Axios Interceptor Pattern with Refresh Queue</div>
                 <div class="code-display-box" style="max-height: 400px;"><span class="tok-comment">// axiosClient.js - Production Silent Refresh Interceptor</span>
 <span class="tok-kw">import</span> axios <span class="tok-kw">from</span> <span class="tok-str">'axios'</span>;
 
@@ -3872,7 +3870,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
               </div>
 
               <div>
-                <div style="font-size: 14px; font-weight: 700; color: #f6ebce; margin-bottom: 8px;">2. React / Next.js Auth Hook Pattern (`useAmygdalaAuth`)</div>
+                <div style="font-size: 14px; font-weight: 700; color: #e4eeea; margin-bottom: 8px;">2. React / Next.js Auth Hook Pattern (`useAmygdalaAuth`)</div>
                 <div class="code-display-box" style="max-height: 380px;"><span class="tok-comment">// hooks/useAmygdalaAuth.js</span>
 <span class="tok-kw">import</span> { useState, useEffect, createContext, useContext } <span class="tok-kw">from</span> <span class="tok-str">'react'</span>;
 <span class="tok-kw">import</span> { api } <span class="tok-kw">from</span> <span class="tok-str">'./axiosClient'</span>;
@@ -3927,15 +3925,15 @@ api.interceptors.response.<span class="tok-fn">use</span>(
           <!-- TAB 4: API ENDPOINTS (FULL 15 ENDPOINTS) -->
           <div id="docTab-endpoints" class="doc-tab-content" style="display: none;">
             <div class="glass-card-panel">
-              <div style="font-size: 16px; font-weight: 700; color: #f6ebce; margin-bottom: 16px;">⚡ All 15 API Endpoints (Comprehensive Reference)</div>
+              <div style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 16px;">⚡ All 15 API Endpoints (Comprehensive Reference)</div>
               
               <div style="display: flex; flex-direction: column; gap: 14px;">
                 <!-- 1. POST /v1/auth/signup -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/signup</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/signup</strong>
                     </div>
                     <span style="font-size: 11px; color: var(--text-dim);">Auth: x-api-key</span>
                   </div>
@@ -3963,11 +3961,11 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 2. POST /v1/auth/login -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/login</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/login</strong>
                     </div>
                     <span style="font-size: 11px; color: var(--text-dim);">Auth: x-api-key</span>
                   </div>
@@ -3989,11 +3987,11 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 3. POST /v1/auth/refresh -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/refresh</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/refresh</strong>
                     </div>
                     <span style="font-size: 11px; color: var(--text-dim);">Auth: x-api-key</span>
                   </div>
@@ -4011,13 +4009,13 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 4. GET /v1/auth/me -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/me</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/me</strong>
                     </div>
-                    <span style="font-size: 11px; color: #8ab896;">Bearer Auth</span>
+                    <span style="font-size: 11px; color: #a9cdb8;">Bearer Auth</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
                     Returns authenticated user profile, email verification status, and live MFA activation flag.
@@ -4033,13 +4031,13 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 5. PATCH /v1/auth/me -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-patch">PATCH</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/me</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/me</strong>
                     </div>
-                    <span style="font-size: 11px; color: #e5bf89;">Bearer Auth</span>
+                    <span style="font-size: 11px; color: #3e8e7e;">Bearer Auth</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
                     Updates user display name. Request: <code>{ "name": "New Name" }</code>.
@@ -4047,13 +4045,13 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 6. DELETE /v1/auth/me -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-delete">DELETE</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/me</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/me</strong>
                     </div>
-                    <span style="font-size: 11px; color: #d97864;">Bearer Auth</span>
+                    <span style="font-size: 11px; color: #e0917e;">Bearer Auth</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
                     Revokes active sessions and credentials while archiving the user's email and audit history into Amygdala's Past Users archive.
@@ -4061,13 +4059,13 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 7. POST /v1/auth/mfa/enroll -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/mfa/enroll</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/mfa/enroll</strong>
                     </div>
-                    <span style="font-size: 11px; color: #8ab896;">Bearer Auth</span>
+                    <span style="font-size: 11px; color: #a9cdb8;">Bearer Auth</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
                     Generates TOTP base32 secret and data URI QR code for authenticator enrollment.
@@ -4075,13 +4073,13 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 8. POST /v1/auth/mfa/verify -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/mfa/verify</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/mfa/verify</strong>
                     </div>
-                    <span style="font-size: 11px; color: #8ab896;">Bearer Auth</span>
+                    <span style="font-size: 11px; color: #a9cdb8;">Bearer Auth</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
                     Validates 6-digit TOTP code. Body: <code>{ "code": "123456" }</code>. Activates MFA for user.
@@ -4089,13 +4087,13 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 9. DELETE /v1/auth/mfa/enroll -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-delete">DELETE</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/mfa/enroll</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/mfa/enroll</strong>
                     </div>
-                    <span style="font-size: 11px; color: #d97864;">Bearer Auth</span>
+                    <span style="font-size: 11px; color: #e0917e;">Bearer Auth</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
                     Disables Two-Factor Authentication for the account by resetting mfa_secret to null.
@@ -4103,11 +4101,11 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 10. GET /v1/auth/oauth/google -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/oauth/google</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/oauth/google</strong>
                     </div>
                     <span style="font-size: 11px; color: var(--text-dim);">PKCE OAuth</span>
                   </div>
@@ -4117,11 +4115,11 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 11. GET /v1/auth/oauth/github -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/oauth/github</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/oauth/github</strong>
                     </div>
                     <span style="font-size: 11px; color: var(--text-dim);">OAuth 2.0</span>
                   </div>
@@ -4131,11 +4129,11 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 12. POST /v1/auth/forgot-password -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/forgot-password</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/forgot-password</strong>
                     </div>
                     <span style="font-size: 11px; color: var(--text-dim);">Auth: x-api-key</span>
                   </div>
@@ -4145,11 +4143,11 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 13. POST /v1/auth/reset-password -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-post">POST</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/reset-password</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/reset-password</strong>
                     </div>
                     <span style="font-size: 11px; color: var(--text-dim);">Auth: x-api-key</span>
                   </div>
@@ -4159,13 +4157,13 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 14. GET /v1/auth/.well-known/jwks.json -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/.well-known/jwks.json</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/.well-known/jwks.json</strong>
                     </div>
-                    <span style="font-size: 11px; color: #8ab896;">Public Endpoint</span>
+                    <span style="font-size: 11px; color: #a9cdb8;">Public Endpoint</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted);">
                     Public JSON Web Key Set containing RSA public modulus (<code>n</code>) and exponent (<code>e</code>) for zero-database token verification.
@@ -4173,15 +4171,15 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                 </div>
 
                 <!-- 15. Key Management Endpoints -->
-                <div style="background: #1b1511; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                <div style="background: #0f302c; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <div>
                       <span class="method-badge badge-get">GET</span>
                       <span class="method-badge badge-post">POST</span>
                       <span class="method-badge badge-delete">DEL</span>
-                      <strong style="color: #f6ebce; font-family: var(--font-mono); font-size: 14px;">/v1/auth/keys</strong>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/keys</strong>
                     </div>
-                    <span style="font-size: 11px; color: #8ab896;">Bearer Auth</span>
+                    <span style="font-size: 11px; color: #a9cdb8;">Bearer Auth</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted);">
                     List all project API keys, create a new key with name &amp; CORS origins, or delete an existing key.
@@ -4194,7 +4192,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
           <!-- TAB 5: CODE SWITCHER (SDKS) -->
           <div id="docTab-sdks" class="doc-tab-content" style="display: none;">
             <div class="glass-card-panel">
-              <div style="font-size: 16px; font-weight: 700; color: #f6ebce; margin-bottom: 4px;">💻 Multi-Language Code Switcher</div>
+              <div style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 4px;">💻 Multi-Language Code Switcher</div>
               <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
                 Copy production authentication implementations for your preferred language and framework:
               </p>
@@ -4220,12 +4218,12 @@ api.interceptors.response.<span class="tok-fn">use</span>(
           <!-- TAB 6: JWT VERIFICATION -->
           <div id="docTab-jwks" class="doc-tab-content" style="display: none;">
             <div class="glass-card-panel">
-              <div style="font-size: 16px; font-weight: 700; color: #f6ebce; margin-bottom: 6px;">🔐 Cryptographic RS256 Verification with JWKS</div>
+              <div style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 6px;">🔐 Cryptographic RS256 Verification with JWKS</div>
               <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px;">
                 Amygdala signs access tokens with an asymmetric RSA private key (2048-bit). Your backend services can verify every token in microseconds using the public JWKS without making a database query.
               </p>
 
-              <div style="font-size: 14px; font-weight: 700; color: #f6ebce; margin-bottom: 8px;">Node.js (jose library) Local Verification</div>
+              <div style="font-size: 14px; font-weight: 700; color: #e4eeea; margin-bottom: 8px;">Node.js (jose library) Local Verification</div>
               <div class="code-display-box" style="margin-bottom: 16px;"><span class="tok-kw">import</span> { createRemoteJWKSet, jwtVerify } <span class="tok-kw">from</span> <span class="tok-str">'jose'</span>;
 
 <span class="tok-kw">const</span> JWKS_URL = <span class="tok-kw">new</span> <span class="tok-fn">URL</span>(<span class="tok-str">'https://amygdala-api-37nt.onrender.com/v1/auth/.well-known/jwks.json'</span>);
@@ -4238,7 +4236,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
   <span class="tok-kw">return</span> payload; <span class="tok-comment">// { sub, email, name, exp, iat }</span>
 }</div>
 
-              <div style="font-size: 14px; font-weight: 700; color: #f6ebce; margin-bottom: 8px;">Python (PyJWT) Local Verification</div>
+              <div style="font-size: 14px; font-weight: 700; color: #e4eeea; margin-bottom: 8px;">Python (PyJWT) Local Verification</div>
               <div class="code-display-box"><span class="tok-kw">import</span> jwt
 <span class="tok-kw">from</span> jwt <span class="tok-kw">import</span> PyJWKClient
 
@@ -4260,31 +4258,31 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
           <!-- TAB 7: ERROR REFERENCE -->
           <div id="docTab-errors" class="doc-tab-content" style="display: none;">
             <div class="glass-card-panel">
-              <div style="font-size: 16px; font-weight: 700; color: #f6ebce; margin-bottom: 6px;">⚠️ Standard Error Reference</div>
+              <div style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 6px;">⚠️ Standard Error Reference</div>
               <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px;">
                 All error responses return a standardized JSON envelope: <code>{ "error": "Descriptive message" }</code>.
               </p>
 
               <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div style="display: flex; gap: 14px; padding: 14px; background: #1b1511; border-radius: 8px; border: 1px solid var(--card-border);">
-                  <span style="font-weight: 800; color: #e29482; font-family: var(--font-mono); width: 60px;">400</span>
-                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #f6ebce;">Bad Request</strong> — Zod schema validation failed (missing password, malformed email, or invalid payload).</div>
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                  <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">400</span>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Bad Request</strong> — Zod schema validation failed (missing password, malformed email, or invalid payload).</div>
                 </div>
-                <div style="display: flex; gap: 14px; padding: 14px; background: #1b1511; border-radius: 8px; border: 1px solid var(--card-border);">
-                  <span style="font-weight: 800; color: #e29482; font-family: var(--font-mono); width: 60px;">401</span>
-                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #f6ebce;">Unauthorized</strong> — Invalid password, expired RS256 token, revoked refresh token, or invalid <code>x-api-key</code>.</div>
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                  <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">401</span>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Unauthorized</strong> — Invalid password, expired RS256 token, revoked refresh token, or invalid <code>x-api-key</code>.</div>
                 </div>
-                <div style="display: flex; gap: 14px; padding: 14px; background: #1b1511; border-radius: 8px; border: 1px solid var(--card-border);">
-                  <span style="font-weight: 800; color: #e29482; font-family: var(--font-mono); width: 60px;">403</span>
-                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #f6ebce;">Forbidden</strong> — Cloudflare Turnstile bot verification failed or CORS origin mismatch for this API key.</div>
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                  <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">403</span>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Forbidden</strong> — Cloudflare Turnstile bot verification failed or CORS origin mismatch for this API key.</div>
                 </div>
-                <div style="display: flex; gap: 14px; padding: 14px; background: #1b1511; border-radius: 8px; border: 1px solid var(--card-border);">
-                  <span style="font-weight: 800; color: #e29482; font-family: var(--font-mono); width: 60px;">409</span>
-                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #f6ebce;">Conflict</strong> — Email already registered under this tenant pool.</div>
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                  <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">409</span>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Conflict</strong> — Email already registered under this tenant pool.</div>
                 </div>
-                <div style="display: flex; gap: 14px; padding: 14px; background: #1b1511; border-radius: 8px; border: 1px solid var(--card-border);">
-                  <span style="font-weight: 800; color: #e29482; font-family: var(--font-mono); width: 60px;">429</span>
-                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #f6ebce;">Too Many Requests</strong> — Redis sliding window rate limit exceeded (e.g. max 5 login attempts / 15 mins).</div>
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0f302c; border-radius: 8px; border: 1px solid var(--card-border);">
+                  <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">429</span>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Too Many Requests</strong> — Redis sliding window rate limit exceeded (e.g. max 5 login attempts / 15 mins).</div>
                 </div>
               </div>
             </div>
@@ -4311,20 +4309,20 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
   <div class="modal-backdrop" id="createKeyModal">
     <div class="modal-card">
       <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="font-size: 18px; font-weight: 700; color: #f6ebce;">Generate New API Key</h3>
-        <button onclick="closeCreateKeyModal()" style="background: none; border: none; color: #a78b71; font-size: 20px; cursor: pointer;">&times;</button>
+        <h3 style="font-size: 18px; font-weight: 700; color: #e4eeea;">Generate New API Key</h3>
+        <button onclick="closeCreateKeyModal()" style="background: none; border: none; color: #a9cdb8; font-size: 20px; cursor: pointer;">&times;</button>
       </div>
       <p id="createKeyModalSubtitle" style="font-size: 13px; color: var(--text-muted);">
         Assign an application name and CORS origins for this key. Limit: 3 free keys maximum.
       </p>
 
       <div class="input-wrap">
-        <label style="font-size: 12px; font-weight: 600; color: #a78b71; display: block; margin-bottom: 6px;">Application Name</label>
+        <label style="font-size: 12px; font-weight: 600; color: #a9cdb8; display: block; margin-bottom: 6px;">Application Name</label>
         <input type="text" id="keyNameInput" class="glass-input" style="padding-left: 14px;" placeholder="e.g. My Web App" value="Production Web App">
       </div>
 
       <div class="input-wrap">
-        <label style="font-size: 12px; font-weight: 600; color: #a78b71; display: block; margin-bottom: 6px;">Allowed Origins (comma separated or * for all)</label>
+        <label style="font-size: 12px; font-weight: 600; color: #a9cdb8; display: block; margin-bottom: 6px;">Allowed Origins (comma separated or * for all)</label>
         <input type="text" id="keyOriginsInput" class="glass-input" style="padding-left: 14px;" placeholder="*" value="*">
       </div>
 
@@ -4336,26 +4334,26 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
   <div class="modal-backdrop" id="createProjectModal">
     <div class="modal-card" style="max-width: 520px;">
       <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="font-size: 18px; font-weight: 700; color: #f6ebce;">Create New Project</h3>
-        <button onclick="closeCreateProjectModal()" style="background: none; border: none; color: #a78b71; font-size: 20px; cursor: pointer;" aria-label="Close">&times;</button>
+        <h3 style="font-size: 18px; font-weight: 700; color: #e4eeea;">Create New Project</h3>
+        <button onclick="closeCreateProjectModal()" style="background: none; border: none; color: #a9cdb8; font-size: 20px; cursor: pointer;" aria-label="Close">&times;</button>
       </div>
       <p id="createProjectModalSubtitle" style="font-size: 13px; color: var(--text-muted);">
         Each project gets its own isolated user directory, login sessions, and API key.
       </p>
 
       <div class="input-wrap">
-        <label style="font-size: 12px; font-weight: 600; color: #a78b71; display: block; margin-bottom: 6px;">Project Name</label>
+        <label style="font-size: 12px; font-weight: 600; color: #a9cdb8; display: block; margin-bottom: 6px;">Project Name</label>
         <input type="text" id="projectNameInput" class="glass-input" style="padding-left: 14px;" placeholder="e.g. Staging Environment, Mobile App" maxlength="60">
       </div>
 
       <div class="input-wrap">
-        <label style="font-size: 12px; font-weight: 600; color: #a78b71; display: block; margin-bottom: 6px;">Description (optional)</label>
+        <label style="font-size: 12px; font-weight: 600; color: #a9cdb8; display: block; margin-bottom: 6px;">Description (optional)</label>
         <input type="text" id="projectDescInput" class="glass-input" style="padding-left: 14px;" placeholder="Short description of this workspace" maxlength="300">
       </div>
 
       <div class="input-wrap">
-        <label style="font-size: 12px; font-weight: 600; color: #a78b71; display: block; margin-bottom: 6px;">Environment Type</label>
-        <select id="projectEnvInput" class="glass-input" style="padding-left: 14px; background: var(--input-bg); color: #f6ebce;">
+        <label style="font-size: 12px; font-weight: 600; color: #a9cdb8; display: block; margin-bottom: 6px;">Environment Type</label>
+        <select id="projectEnvInput" class="glass-input" style="padding-left: 14px; background: var(--input-bg); color: #e4eeea;">
           <option value="production">Production</option>
           <option value="staging">Staging</option>
           <option value="development">Development</option>
@@ -4363,7 +4361,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       </div>
 
       <div class="input-wrap">
-        <label style="font-size: 12px; font-weight: 600; color: #a78b71; display: block; margin-bottom: 6px;">Default Allowed Origins (comma separated or * for all)</label>
+        <label style="font-size: 12px; font-weight: 600; color: #a9cdb8; display: block; margin-bottom: 6px;">Default Allowed Origins (comma separated or * for all)</label>
         <input type="text" id="projectOriginsInput" class="glass-input" style="padding-left: 14px;" placeholder="http://localhost:3000, https://myapp.com" value="*">
       </div>
 
@@ -4376,36 +4374,36 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
     <div class="modal-card" style="max-width: 540px;">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 34px; height: 34px; border-radius: 10px; background: rgba(138, 184, 150, 0.14); border: 1px solid rgba(138, 184, 150, 0.35); color: #a8cfb2; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <div style="width: 34px; height: 34px; border-radius: 10px; background: rgba(169, 205, 184, 0.14); border: 1px solid rgba(169, 205, 184, 0.35); color: #d0e6d9; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
-          <h3 style="font-size: 18px; font-weight: 700; color: #f6ebce;">API Key Created</h3>
+          <h3 style="font-size: 18px; font-weight: 700; color: #e4eeea;">API Key Created</h3>
         </div>
-        <button onclick="closeKeyRevealModal()" style="background: none; border: none; color: #a78b71; font-size: 22px; cursor: pointer;" aria-label="Close">&times;</button>
+        <button onclick="closeKeyRevealModal()" style="background: none; border: none; color: #a9cdb8; font-size: 22px; cursor: pointer;" aria-label="Close">&times;</button>
       </div>
 
-      <div style="background: rgba(229, 191, 137, 0.1); border: 1px solid rgba(229, 191, 137, 0.3); border-radius: 10px; padding: 11px 14px; font-size: 12.5px; color: #f6ebce; line-height: 1.5;">
+      <div style="background: rgba(62, 142, 126, 0.1); border: 1px solid rgba(62, 142, 126, 0.3); border-radius: 10px; padding: 11px 14px; font-size: 12.5px; color: #e4eeea; line-height: 1.5;">
         Make sure to copy your API key now. For your security, you will not be able to see it again.
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-        <div style="background: #1b1511; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
+        <div style="background: #0f302c; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
           <div style="font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Application</div>
-          <div id="revealKeyName" style="font-size: 13px; color: #f6ebce; font-weight: 600; margin-top: 3px; word-break: break-word;">—</div>
+          <div id="revealKeyName" style="font-size: 13px; color: #e4eeea; font-weight: 600; margin-top: 3px; word-break: break-word;">—</div>
         </div>
-        <div style="background: #1b1511; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
+        <div style="background: #0f302c; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
           <div style="font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Key ID Prefix</div>
-          <div id="revealKeyPrefix" style="font-size: 12.5px; color: #e5bf89; font-family: var(--font-mono); margin-top: 3px;">—</div>
+          <div id="revealKeyPrefix" style="font-size: 12.5px; color: #3e8e7e; font-family: var(--font-mono); margin-top: 3px;">—</div>
         </div>
       </div>
 
       <div>
         <label style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); display: block; margin-bottom: 6px;">Full API Key (Secret)</label>
-        <div id="revealKeyRaw" style="background: #17120e; border: 1px solid rgba(138, 184, 150, 0.35); border-radius: 10px; padding: 12px 14px; font-family: var(--font-mono); font-size: 12.5px; color: #a8cfb2; word-break: break-all; user-select: all;"></div>
+        <div id="revealKeyRaw" style="background: #0c221f; border: 1px solid rgba(169, 205, 184, 0.35); border-radius: 10px; padding: 12px 14px; font-family: var(--font-mono); font-size: 12.5px; color: #d0e6d9; word-break: break-all; user-select: all;"></div>
       </div>
 
       <div style="font-size: 12px; color: var(--text-muted);" id="revealKeyOriginsWrap">
-        Allowed Origins: <span id="revealKeyOrigins" style="font-family: var(--font-mono); color: #d8c8ae;">*</span>
+        Allowed Origins: <span id="revealKeyOrigins" style="font-family: var(--font-mono); color: #d3e7dc;">*</span>
       </div>
 
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -4419,8 +4417,8 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
   <div class="modal-backdrop" id="forgotModal">
     <div class="modal-card">
       <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="font-size: 18px; font-weight: 700; color: #f6ebce;">Reset Password</h3>
-        <button onclick="closeForgotModal()" style="background: none; border: none; color: #a78b71; font-size: 20px; cursor: pointer;">&times;</button>
+        <h3 style="font-size: 18px; font-weight: 700; color: #e4eeea;">Reset Password</h3>
+        <button onclick="closeForgotModal()" style="background: none; border: none; color: #a9cdb8; font-size: 20px; cursor: pointer;">&times;</button>
       </div>
       <p style="font-size: 13px; color: var(--text-muted);">
         Enter your email address to receive a secure password reset link.
@@ -4726,7 +4724,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       const isVerified = u.email_verified !== false;
       document.getElementById('badgeEmailVerified').innerHTML = isVerified 
         ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>Verified</span>' 
-        : '<span style="color: #e5bf89;">Unverified</span>';
+        : '<span style="color: #3e8e7e;">Unverified</span>';
 
       updateMfaUI(u.mfa_enabled);
     }
@@ -4738,23 +4736,23 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       const btn = document.getElementById('btnMfaAction');
 
       if (isEnabled) {
-        dot.style.background = '#8ab896';
-        dot.style.boxShadow = '0 0 10px #8ab896';
-        title.innerHTML = '<span style="color: #a8cfb2;">Active &amp; Protected</span>';
+        dot.style.background = '#a9cdb8';
+        dot.style.boxShadow = '0 0 10px #a9cdb8';
+        title.innerHTML = '<span style="color: #d0e6d9;">Active &amp; Protected</span>';
         statMfa.innerText = 'Enabled';
-        statMfa.style.color = '#a8cfb2';
+        statMfa.style.color = '#d0e6d9';
         btn.innerText = 'Disable MFA';
-        btn.style.background = 'rgba(217, 120, 100, 0.15)';
-        btn.style.borderColor = 'rgba(217, 120, 100, 0.3)';
-        btn.style.color = '#e29482';
+        btn.style.background = 'rgba(224, 145, 126, 0.15)';
+        btn.style.borderColor = 'rgba(224, 145, 126, 0.3)';
+        btn.style.color = '#ebb1a3';
       } else {
-        dot.style.background = '#e5bf89';
+        dot.style.background = '#3e8e7e';
         dot.style.boxShadow = 'none';
-        title.innerHTML = '<span style="color: #e5bf89;">Not Enabled</span>';
+        title.innerHTML = '<span style="color: #3e8e7e;">Not Enabled</span>';
         statMfa.innerText = 'Not Enabled';
-        statMfa.style.color = '#e5bf89';
+        statMfa.style.color = '#3e8e7e';
         btn.innerText = 'Enable MFA Now';
-        btn.style.background = '#e5bf89';
+        btn.style.background = '#3e8e7e';
         btn.style.borderColor = 'rgba(255, 255, 255, 0.2)';
         btn.style.color = '#fff';
       }
@@ -5166,7 +5164,7 @@ export class AmygdalaClient {
         list.innerHTML = searchableItems.slice(0, 6).map(item => `
           <div class="search-result-item" onclick="selectSearchResult('${item.section}', '${item.subtab}')">
             <div>
-              <div style="font-size: 13px; font-weight: 700; color: #f6ebce;">${item.title}</div>
+              <div style="font-size: 13px; font-weight: 700; color: #e4eeea;">${item.title}</div>
               <div style="font-size: 11px; color: var(--text-muted);">${item.desc}</div>
             </div>
             <span style="font-size: 11px; color: var(--text-dim);">&rarr;</span>
@@ -5183,7 +5181,7 @@ export class AmygdalaClient {
         list.innerHTML = matches.map(item => `
           <div class="search-result-item" onclick="selectSearchResult('${item.section}', '${item.subtab}')">
             <div>
-              <div style="font-size: 13px; font-weight: 700; color: #f6ebce;">${item.title}</div>
+              <div style="font-size: 13px; font-weight: 700; color: #e4eeea;">${item.title}</div>
               <div style="font-size: 11px; color: var(--text-muted);">${item.desc}</div>
             </div>
             <span style="font-size: 11px; color: var(--text-dim);">&rarr;</span>
@@ -5551,16 +5549,16 @@ export class AmygdalaClient {
         const isActive = k.id === selectedProjectId;
         const envBadge = `<span class="${getEnvBadgeClass(k.environment)}" style="font-size: 10px; padding: 1px 7px;">${escapeHtml(formatEnvLabel(k.environment))}</span>`;
         return `
-        <div class="active-key-item" style="${isActive && compact ? 'border-color: rgba(229, 191, 137, 0.55);' : ''}">
+        <div class="active-key-item" style="${isActive && compact ? 'border-color: rgba(62, 142, 126, 0.55);' : ''}">
           <div style="min-width: 0; flex: 1;">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <span style="font-size: 14px; font-weight: 700; color: #f6ebce;">${escapeHtml(k.name)}</span>
+              <span style="font-size: 14px; font-weight: 700; color: #e4eeea;">${escapeHtml(k.name)}</span>
               ${envBadge}
-              ${isActive && compact ? '<span style="font-size: 10px; color: #e5bf89; font-weight: 700;">ACTIVE</span>' : ''}
+              ${isActive && compact ? '<span style="font-size: 10px; color: #3e8e7e; font-weight: 700;">ACTIVE</span>' : ''}
             </div>
             ${k.description ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">${escapeHtml(k.description)}</div>` : ''}
             <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin: 3px 0; word-break: break-all;" title="${safeId}">
-              Prefix: <span style="color: #e5bf89;">${prefix}</span> <span style="opacity: 0.7;">(ID: ${safeId})</span>
+              Prefix: <span style="color: #3e8e7e;">${prefix}</span> <span style="opacity: 0.7;">(ID: ${safeId})</span>
             </div>
             <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
               <span>Origins:</span>
@@ -5691,7 +5689,7 @@ export class AmygdalaClient {
           if (statKeysTextEl) statKeysTextEl.innerText = `${count} / ∞`;
           if (statKeysProgressEl) {
             statKeysProgressEl.style.width = '100%';
-            statKeysProgressEl.style.background = 'linear-gradient(90deg, #a78b71, #e5bf89, #f6ebce)';
+            statKeysProgressEl.style.background = 'linear-gradient(90deg, #a9cdb8, #3e8e7e, #e4eeea)';
           }
           if (statKeysPercentEl) statKeysPercentEl.innerText = 'Unlimited';
           if (keysPageCountEl) keysPageCountEl.innerText = `${count} ${count === 1 ? 'Key' : 'Keys'} · Unlimited`;
@@ -5704,7 +5702,7 @@ export class AmygdalaClient {
           if (statKeysTextEl) statKeysTextEl.innerText = `${count} / ${limit}`;
           if (statKeysProgressEl) {
             statKeysProgressEl.style.width = `${percent}%`;
-            statKeysProgressEl.style.background = '#e5bf89';
+            statKeysProgressEl.style.background = '#3e8e7e';
           }
           if (statKeysPercentEl) statKeysPercentEl.innerText = `${percent}%`;
           if (keysPageCountEl) keysPageCountEl.innerText = `${count} / ${limit} Free Keys Allocated`;
@@ -5820,9 +5818,9 @@ export class AmygdalaClient {
         const prevColor = btn.style.color;
         const prevBorder = btn.style.borderColor;
         btn.innerText = 'Copied!';
-        btn.style.background = 'rgba(138, 184, 150, 0.2)';
-        btn.style.color = '#a8cfb2';
-        btn.style.borderColor = 'rgba(138, 184, 150, 0.45)';
+        btn.style.background = 'rgba(169, 205, 184, 0.2)';
+        btn.style.color = '#d0e6d9';
+        btn.style.borderColor = 'rgba(169, 205, 184, 0.45)';
         setTimeout(() => {
           btn.innerText = original;
           btn.style.background = prevBg;
@@ -6042,10 +6040,10 @@ export class AmygdalaClient {
             applySelectedProjectDetails();
 
             document.getElementById('tenantUsersContainer').innerHTML =
-              '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div style="font-weight:700;color: #f6ebce;margin-bottom:6px;">No Project Created Yet</div><div>Click <a href="javascript:void(0)" onclick="openCreateProjectModal()" style="color:#e5bf89;font-weight:600;text-decoration:underline;">+ Create New Project</a> to start managing your app users.</div></div>';
+              '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div style="font-weight:700;color: #e4eeea;margin-bottom:6px;">No Project Created Yet</div><div>Click <a href="javascript:void(0)" onclick="openCreateProjectModal()" style="color:#3e8e7e;font-weight:600;text-decoration:underline;">+ Create New Project</a> to start managing your app users.</div></div>';
 
             document.getElementById('tenantSessionsContainer').innerHTML =
-              '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><div style="font-weight:700;color: #f6ebce;margin-bottom:6px;">No Active Sessions</div><div>Login sessions will appear here once users authenticate with your project API key.</div></div>';
+              '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><div style="font-weight:700;color: #e4eeea;margin-bottom:6px;">No Active Sessions</div><div>Login sessions will appear here once users authenticate with your project API key.</div></div>';
           }
         }
       } catch (e) {
@@ -6082,14 +6080,14 @@ export class AmygdalaClient {
         document.getElementById('tenantUserCount').textContent = users.length;
 
         if (users.length === 0) {
-          container.innerHTML = '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div style="color: #f6ebce;font-weight:600;margin-bottom:4px;">No App Users Registered Yet</div><div>When users sign up through your app using this API key, their records will appear here.</div></div>';
+          container.innerHTML = '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div style="color: #e4eeea;font-weight:600;margin-bottom:4px;">No App Users Registered Yet</div><div>When users sign up through your app using this API key, their records will appear here.</div></div>';
           return;
         }
 
         let html = '<div style="overflow-x: auto;"><table class="tenant-table"><thead><tr><th>Email</th><th>Name</th><th class="hide-mobile">User ID</th><th>Joined</th></tr></thead><tbody>';
         users.forEach(u => {
           const joined = new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-          html += '<tr><td style="color: #f6ebce; font-weight: 600;">' + escapeHtml(u.email) + '</td>';
+          html += '<tr><td style="color: #e4eeea; font-weight: 600;">' + escapeHtml(u.email) + '</td>';
           html += '<td>' + (u.name ? escapeHtml(u.name) : '<span style="color: var(--text-dim);">—</span>') + '</td>';
           html += '<td class="mono hide-mobile" style="font-size: 11px;">' + escapeHtml(u.id).substring(0, 8) + '…</td>';
           html += '<td>' + joined + '</td></tr>';
@@ -6113,7 +6111,7 @@ export class AmygdalaClient {
         document.getElementById('tenantSessionCount').textContent = sessions.filter(s => s.status === 'active').length;
 
         if (sessions.length === 0) {
-          container.innerHTML = '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><div style="color: #f6ebce;font-weight:600;margin-bottom:4px;">No Login Sessions Recorded Yet</div><div>Session records will be captured automatically whenever an app user logs in.</div></div>';
+          container.innerHTML = '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><div style="color: #e4eeea;font-weight:600;margin-bottom:4px;">No Login Sessions Recorded Yet</div><div>Session records will be captured automatically whenever an app user logs in.</div></div>';
           return;
         }
 
@@ -6122,7 +6120,7 @@ export class AmygdalaClient {
           const loggedIn = new Date(s.logged_in_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
           const deviceShort = s.device_info ? escapeHtml(s.device_info).substring(0, 40) + (s.device_info.length > 40 ? '…' : '') : '—';
           html += '<tr>';
-          html += '<td style="color: #f6ebce; font-weight: 600;">' + escapeHtml(s.user_email) + (s.user_name ? '<br><span style="font-size:11px;color:var(--text-dim);">' + escapeHtml(s.user_name) + '</span>' : '') + '</td>';
+          html += '<td style="color: #e4eeea; font-weight: 600;">' + escapeHtml(s.user_email) + (s.user_name ? '<br><span style="font-size:11px;color:var(--text-dim);">' + escapeHtml(s.user_name) + '</span>' : '') + '</td>';
           html += '<td class="mono">' + (s.ip_address || '—') + '</td>';
           html += '<td class="hide-mobile" style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + deviceShort + '</td>';
           html += '<td>' + loggedIn + '</td>';

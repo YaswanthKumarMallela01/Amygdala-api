@@ -270,12 +270,12 @@ app.get('/verify-bot', async (req, res) => {
     return res.status(statusCode).send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Amygdala Verification</title>
-<link rel="icon" type="image/png" href="/fevicon.png?v=3">
+<link rel="icon" type="image/png" href="/fevicon.png?v=4">
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#14100d;color:#f6ebce;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;}
-  .card{max-width:390px;width:100%;background:#211a15;border:1px solid rgba(229,191,137,.22);border-radius:16px;padding:28px;text-align:center;}
-  h1{font-size:19px;margin:0 0 8px;color:#f6ebce;}
-  p{font-size:13.5px;color:#a78b71;line-height:1.5;margin:0;}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a1a18;color:#e4eeea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;}
+  .card{max-width:390px;width:100%;background:#123b36;border:1px solid rgba(169,205,184,.28);border-radius:16px;padding:28px;text-align:center;}
+  h1{font-size:19px;margin:0 0 8px;color:#e4eeea;}
+  p{font-size:13.5px;color:#a9cdb8;line-height:1.5;margin:0;}
 </style></head>
 <body><div class="card"><h1>Verification Unavailable</h1><p>${safeMsg}</p></div></body></html>`);
   };
@@ -330,7 +330,7 @@ app.get('/verify-bot', async (req, res) => {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Verify Human — Amygdala</title>
-  <link rel="icon" type="image/png" href="/fevicon.png?v=3">
+  <link rel="icon" type="image/png" href="/fevicon.png?v=4">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=renderHostedTurnstile" async defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -340,19 +340,19 @@ app.get('/verify-bot', async (req, res) => {
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: radial-gradient(circle at 50% 0%, rgba(229, 191, 137, 0.12), transparent 60%), #14100d;
-      color: #f6ebce;
+      background: radial-gradient(circle at 50% 0%, rgba(62, 142, 126, 0.22), transparent 62%), #0a1a18;
+      color: #e4eeea;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     .card {
       width: 100%;
       max-width: 380px;
-      background: #211a15;
-      border: 1px solid rgba(229, 191, 137, 0.22);
+      background: #123b36;
+      border: 1px solid rgba(169, 205, 184, 0.28);
       border-radius: 18px;
       padding: 30px 24px;
       text-align: center;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 18px 40px rgba(4, 14, 12, 0.55);
     }
     .logo {
       width: 48px;
@@ -361,13 +361,13 @@ app.get('/verify-bot', async (req, res) => {
       margin: 0 auto 14px;
       display: block;
     }
-    h1 { font-size: 19px; font-weight: 700; color: #f6ebce; margin-bottom: 6px; letter-spacing: -0.01em; }
-    p { font-size: 13px; color: #a78b71; line-height: 1.5; margin-bottom: 20px; }
+    h1 { font-size: 19px; font-weight: 700; color: #e4eeea; margin-bottom: 6px; letter-spacing: -0.01em; }
+    p { font-size: 13px; color: #a9cdb8; line-height: 1.5; margin-bottom: 20px; }
     .app-pill {
       display: inline-block;
-      background: rgba(229, 191, 137, 0.12);
-      border: 1px solid rgba(229, 191, 137, 0.28);
-      color: #e5bf89;
+      background: rgba(62, 142, 126, 0.24);
+      border: 1px solid rgba(169, 205, 184, 0.35);
+      color: #e4eeea;
       padding: 2px 10px;
       border-radius: 999px;
       font-size: 12px;
@@ -383,16 +383,16 @@ app.get('/verify-bot', async (req, res) => {
     .status {
       margin-top: 14px;
       font-size: 12.5px;
-      color: #a78b71;
+      color: #a9cdb8;
       min-height: 18px;
     }
-    .status.ok { color: #8ab896; }
-    .status.err { color: #d98c6c; }
+    .status.ok { color: #e4eeea; }
+    .status.err { color: #f0b8a8; }
   </style>
 </head>
 <body>
   <div class="card">
-    <img src="/fevicon.png?v=3" alt="Amygdala" class="logo">
+    <img src="/fevicon.png?v=4" alt="Amygdala" class="logo">
     <h1>Security Check</h1>
     <div class="app-pill">${safeAppName}</div>
     <p>Complete this quick human verification to continue securely. No domain setup required.</p>
@@ -462,22 +462,22 @@ app.get('/auth/callback', (_req, res) => {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Amygdala - Authenticating...</title>
-  <link rel="icon" type="image/png" href="/fevicon.png?v=3">
-  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=3">
-  <link rel="apple-touch-icon" href="/fevicon.png?v=3">
+  <link rel="icon" type="image/png" href="/fevicon.png?v=4">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=4">
+  <link rel="apple-touch-icon" href="/fevicon.png?v=4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #14100d;
-      --card-bg: #211a15;
-      --card-border: rgba(229, 191, 137, 0.2);
-      --text: #f6ebce;
-      --text-muted: #a78b71;
-      --accent: #e5bf89;
-      --accent-dark: #1c1410;
-      --success: #8ab896;
+      --bg: #0a1a18;
+      --card-bg: #123b36;
+      --card-border: rgba(169, 205, 184, 0.28);
+      --text: #e4eeea;
+      --text-muted: #a9cdb8;
+      --accent: #3e8e7e;
+      --accent-dark: #081816;
+      --success: #a9cdb8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -496,7 +496,7 @@ app.get('/auth/callback', (_req, res) => {
       position: absolute;
       width: 600px;
       height: 600px;
-      background: radial-gradient(circle, rgba(229, 191, 137, 0.14) 0%, rgba(111, 88, 73, 0.08) 45%, transparent 72%);
+      background: radial-gradient(circle, rgba(62, 142, 126, 0.24) 0%, rgba(18, 59, 54, 0.14) 45%, transparent 72%);
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
@@ -512,7 +512,7 @@ app.get('/auth/callback', (_req, res) => {
       padding: 40px;
       max-width: 480px;
       width: 100%;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(246, 235, 206, 0.08);
+      box-shadow: 0 18px 40px rgba(4, 14, 12, 0.55), inset 0 1px 0 rgba(228, 238, 234, 0.08);
       text-align: center;
       display: flex;
       flex-direction: column;
@@ -522,8 +522,8 @@ app.get('/auth/callback', (_req, res) => {
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      background: rgba(138, 184, 150, 0.14);
-      border: 1px solid rgba(138, 184, 150, 0.35);
+      background: rgba(62, 142, 126, 0.24);
+      border: 1px solid rgba(169, 205, 184, 0.4);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -544,7 +544,7 @@ app.get('/auth/callback', (_req, res) => {
       font-size: 24px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: #f6ebce;
+      color: #e4eeea;
       margin-bottom: 8px;
     }
     p {
@@ -556,7 +556,7 @@ app.get('/auth/callback', (_req, res) => {
     .progress-bar-wrap {
       width: 100%;
       height: 4px;
-      background: rgba(246, 235, 206, 0.1);
+      background: rgba(228, 238, 234, 0.12);
       border-radius: 99px;
       overflow: hidden;
       margin-bottom: 24px;
@@ -564,7 +564,7 @@ app.get('/auth/callback', (_req, res) => {
     .progress-bar-fill {
       width: 0%;
       height: 100%;
-      background: linear-gradient(90deg, #a78b71, #e5bf89, #f6ebce);
+      background: linear-gradient(90deg, #3e8e7e, #a9cdb8, #e4eeea);
       border-radius: 99px;
       animation: fillBar 1.6s ease forwards;
     }
@@ -576,7 +576,7 @@ app.get('/auth/callback', (_req, res) => {
       width: 100%;
       background: var(--accent);
       color: var(--accent-dark);
-      border: 1px solid rgba(246, 235, 206, 0.35);
+      border: 1px solid rgba(228, 238, 234, 0.3);
       padding: 12px 20px;
       border-radius: 10px;
       font-weight: 700;
@@ -590,7 +590,7 @@ app.get('/auth/callback', (_req, res) => {
       transition: background-color 0.2s ease, transform 0.2s ease;
     }
     .btn-primary:hover {
-      background: #f0cf9e;
+      background: #a9cdb8;
       transform: translateY(-1px);
     }
     .token-details-toggle {
@@ -605,14 +605,14 @@ app.get('/auth/callback', (_req, res) => {
       gap: 6px;
       transition: color 0.2s;
     }
-    .token-details-toggle:hover { color: #f6ebce; }
+    .token-details-toggle:hover { color: #e4eeea; }
     .token-details-card {
       display: none;
       width: 100%;
       text-align: left;
       margin-top: 16px;
-      background: #14100d;
-      border: 1px solid rgba(167, 139, 113, 0.22);
+      background: #0a1a18;
+      border: 1px solid rgba(169, 205, 184, 0.22);
       border-radius: 12px;
       padding: 14px;
     }
@@ -620,15 +620,15 @@ app.get('/auth/callback', (_req, res) => {
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      color: #a78b71;
+      color: #a9cdb8;
       margin-bottom: 6px;
     }
     .token-box {
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
-      color: #e5bf89;
+      color: #e4eeea;
       word-break: break-all;
-      background: rgba(0, 0, 0, 0.28);
+      background: rgba(8, 24, 22, 0.6);
       padding: 8px 10px;
       border-radius: 6px;
       max-height: 80px;
