@@ -1418,6 +1418,67 @@
       border-color: rgba(255, 255, 255, 0.18);
     }
 
+    /* AI Agent Integration Prompt Callout (Issue #7) */
+    .agent-prompt-callout {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(16, 185, 129, 0.06) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .agent-prompt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .btn-copy-prompt {
+      background: #6366f1;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.18s ease, background-color 0.18s ease;
+    }
+    .btn-copy-prompt:hover {
+      background: #4f46e5;
+      transform: translateY(-1px);
+    }
+    .btn-copy-prompt.copied {
+      background: #059669;
+    }
+    .amygdala-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 200;
+      background: #065f46;
+      color: #ecfdf5;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .amygdala-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     .docs-hero-card {
       background: linear-gradient(135deg, #090e1c 0%, #04060c 100%);
       border: 1px solid rgba(99, 102, 241, 0.2);
@@ -3282,6 +3343,7 @@
           <!-- Documentation Subtabs -->
           <div class="docs-subnav">
             <button class="docs-subtab active" onclick="switchDocTab('overview')">Overview</button>
+            <button class="docs-subtab" onclick="switchDocTab('agent-prompt')">🤖 AI Agent Prompt</button>
             <button class="docs-subtab" onclick="switchDocTab('quickstart')">Quick Start</button>
             <button class="docs-subtab" onclick="switchDocTab('integration')">Integration Guide</button>
             <button class="docs-subtab" onclick="switchDocTab('endpoints')">API Endpoints</button>
@@ -3306,7 +3368,8 @@
                   Amygdala is a high-performance, developer-first authentication infrastructure engine. It exposes standardized REST APIs for user signups, credentials login, PKCE OAuth flows, TOTP MFA, automatic refresh token rotation with reuse detection, and cryptographic JWKS verification.
                 </p>
                 <div class="docs-hero-btns">
-                  <button class="btn-create-key-primary" onclick="switchDocTab('quickstart')">Get Started in 5 Minutes &rarr;</button>
+                  <button class="btn-create-key-primary" onclick="switchDocTab('agent-prompt')">🤖 Copy AI Agent Prompt</button>
+                  <button class="btn-outline-project" onclick="switchDocTab('quickstart')">Get Started in 5 Minutes &rarr;</button>
                   <button class="btn-outline-project" onclick="switchDocTab('endpoints')">Explore 15 Endpoints</button>
                   <a href="https://github.com/YaswanthKumarMallela01/Amygdala-api" target="_blank" class="btn-outline-project" style="text-decoration: none;">GitHub Source</a>
                 </div>
@@ -3325,6 +3388,28 @@
                 <div class="code-display-box" style="margin-bottom: 8px;">x-api-key: YOUR_API_KEY_HERE
 Content-Type: application/json</div>
                 <div style="font-size: 12px; color: var(--text-muted);">The API key validates your tenant project and CORS rules.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: AI AGENT INTEGRATION PROMPT (Issue #7) -->
+          <div id="docTab-agent-prompt" class="doc-tab-content" style="display: none;">
+            <div class="agent-prompt-callout">
+              <div class="agent-prompt-header">
+                <div>
+                  <div style="font-size: 18px; font-weight: 800; color: #fff;">🤖 AI Agent Integration Prompt</div>
+                  <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; max-width: 680px; line-height: 1.5;">
+                    Add <code style="color: #38bdf8;">AMYGDALA_API_KEY</code> to your other project's <code>.env</code> file, copy this single prompt, and paste it into Cursor, Claude Code, GitHub Copilot, ChatGPT, or Antigravity to scaffold a complete Amygdala auth integration in one shot.
+                  </p>
+                </div>
+                <button class="btn-copy-prompt" id="btnCopyAgentPrompt" onclick="copyAgentPrompt()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span id="btnCopyAgentPromptText">Copy Prompt to Clipboard</span>
+                </button>
+              </div>
+              <pre id="agentPromptBox" class="code-display-box" style="max-height: 460px; overflow-y: auto; color: #e2e8f0; margin: 0; white-space: pre-wrap; word-break: break-word;">Loading integration prompt...</pre>
+              <div style="font-size: 12px; color: var(--text-dim);">
+                Tip: Never paste your real API key into the prompt itself — keep it strictly inside <code>.env</code> as <code>AMYGDALA_API_KEY</code>.
               </div>
             </div>
           </div>
@@ -3788,7 +3873,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
 
 <span class="tok-kw">export</span> <span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-fn">verifyToken</span>(jwt) {
   <span class="tok-kw">const</span> { payload } = <span class="tok-kw">await</span> <span class="tok-fn">jwtVerify</span>(jwt, JWKS, {
-    issuer: <span class="tok-str">'amygdala-auth'</span>
+    issuer: <span class="tok-str">'amygdala'</span>
   });
   <span class="tok-kw">return</span> payload; <span class="tok-comment">// { sub, email, name, exp, iat }</span>
 }</div>
@@ -3806,7 +3891,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
         token,
         signing_key.key,
         algorithms=[<span class="tok-str">"RS256"</span>],
-        issuer=<span class="tok-str">"amygdala-auth"</span>
+        issuer=<span class="tok-str">"amygdala"</span>
     )
     <span class="tok-kw">return</span> data</div>
             </div>
@@ -4364,18 +4449,19 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
 
     // Docs Subtab Navigation
     function switchDocTab(tabName) {
-      document.querySelectorAll('.docs-subtab').forEach(b => b.classList.remove('active'));
-      if (event && event.target && event.target.classList.contains('docs-subtab')) {
-        event.target.classList.add('active');
-      }
+      document.querySelectorAll('.docs-subtab').forEach(b => {
+        const oc = b.getAttribute('onclick') || '';
+        b.classList.toggle('active', oc.includes(`'${tabName}'`));
+      });
 
-      const tabs = ['overview', 'quickstart', 'integration', 'endpoints', 'sdks', 'jwks', 'errors'];
+      const tabs = ['overview', 'agent-prompt', 'quickstart', 'integration', 'endpoints', 'sdks', 'jwks', 'errors'];
       tabs.forEach(t => {
         const el = document.getElementById('docTab-' + t);
         if (el) el.style.display = (t === tabName) ? 'block' : 'none';
       });
 
       if (tabName === 'sdks') switchSdkLang('curl');
+      if (tabName === 'agent-prompt') ensureAgentPromptLoaded();
     }
 
     // Snippet Switcher on Dashboard (MULTI-COLOR HIGHLIGHTED)
@@ -4579,8 +4665,109 @@ export class AmygdalaClient {
       alert('SDK Code copied to clipboard!');
     }
 
+    // AI Agent Integration Prompt (Issue #7)
+    const AGENT_INTEGRATION_PROMPT = `You are integrating Amygdala Auth-as-a-Service into this project.
+
+## 1. Environment & Base Configuration
+- Base URL: https://amygdala-api-37nt.onrender.com
+- Read the API key from .env as AMYGDALA_API_KEY (NEVER hardcode a real key in source code, docs, or git commits).
+- Add safe placeholders to .env.example:
+  AMYGDALA_BASE_URL=https://amygdala-api-37nt.onrender.com
+  AMYGDALA_API_KEY=YOUR_API_KEY_HERE
+- Mandatory header on every /v1/auth/* call (except public JWKS and OAuth callbacks):
+  x-api-key: <process.env.AMYGDALA_API_KEY>
+- If this project has a backend, proxy /v1/auth/* calls server-side so AMYGDALA_API_KEY never ships in browser bundles.
+
+## 2. Endpoints (JSON, errors return { "error": "..." })
+- POST /v1/auth/signup — { email, password (min 8), name?, turnstileToken } -> { accessToken, refreshToken, user }
+- POST /v1/auth/login — { email, password, turnstileToken? } -> { accessToken, refreshToken, user } OR { mfaRequired: true, mfaToken }
+- POST /v1/auth/refresh — { refreshToken } -> rotates and returns { accessToken, refreshToken } (reuse revokes the token family)
+- POST /v1/auth/logout — { refreshToken }
+- POST /v1/auth/forgot-password — { email }
+- POST /v1/auth/reset-password — { token, newPassword }
+- GET /v1/auth/me (Bearer + x-api-key) -> { id, email, name, email_verified, mfa_enabled, created_at }
+- PATCH /v1/auth/me (Bearer + x-api-key) — { name }
+- DELETE /v1/auth/me (Bearer + x-api-key)
+- POST /v1/auth/mfa/enroll (Bearer + x-api-key) -> { qrCode, secret }
+- POST /v1/auth/mfa/verify (Bearer + x-api-key) — { code } (6 digits; use mfaToken during login challenge)
+- DELETE /v1/auth/mfa/enroll (Bearer + x-api-key)
+- GET /v1/auth/oauth/google?api_key=<KEY>&redirect_uri=<URL_ENCODED_CALLBACK> (PKCE S256)
+- GET /v1/auth/oauth/github?api_key=<KEY>&redirect_uri=<URL_ENCODED_CALLBACK>
+- GET /v1/auth/.well-known/jwks.json (public, RS256 JWKS)
+- GET /v1/auth/projects/:id/users | /sessions | /stats and DELETE /v1/auth/projects/:id/sessions/:sessionId
+
+## 3. Dynamic OAuth Redirect Flow
+- Ensure your callback origin is in the API key's Allowed Origins list (or *).
+- Amygdala redirects back to <redirect_uri>#access_token=<JWT>&refresh_token=<TOKEN>.
+- Extract both tokens from window.location.hash, store them safely, and clear window.location.hash immediately.
+- Handle #auth_error=<message> by showing a clear error banner.
+
+## 4. Local RS256 JWT Verification
+- JWKS URL: https://amygdala-api-37nt.onrender.com/v1/auth/.well-known/jwks.json
+- Algorithm: RS256 | Issuer: "amygdala" | Access token TTL: 15m
+- Claims: { sub, email, name?, mfa_verified?, iat, exp, iss }
+- Verify locally using jose (Node.js/TS) or PyJWT / amygdala-auth (Python) with JWKS caching.
+
+## 5. Cloudflare Turnstile Bot Protection
+- Fetch public site key from GET https://amygdala-api-37nt.onrender.com/config -> { turnstileSiteKey, appName }.
+- Turnstile is required on /signup and conditional after 3 failures on /login. Pass as turnstileToken and reset on failure/expiry.
+
+## 6. Token Storage & Silent Refresh
+- Keep accessToken in memory whenever possible; for server-backed web apps store refreshToken in an HttpOnly; Secure; SameSite=Lax cookie.
+- Build a single request wrapper that attaches Authorization: Bearer <accessToken> + x-api-key, refreshes once on 401 (queueing concurrent requests so rotating refresh tokens aren't reused), retries the request, or logs out on refresh failure.
+
+## 7. Tasks
+1. Inspect this project's framework, language, package manager, and existing env/auth setup.
+2. Add placeholders to .env.example (never print real secrets from .env).
+3. Implement the typed Amygdala auth client and backend JWT verification middleware (if applicable).
+4. Wire Signup, Login (with MFA), Google/GitHub OAuth + callback handling, Logout, Password Reset, and protected route guards.
+5. Handle 400, 401, 403, 409, 429, and 503 responses gracefully.
+6. Run build/type-check/tests to verify everything works cleanly.`;
+
+    function ensureAgentPromptLoaded() {
+      const box = document.getElementById('agentPromptBox');
+      if (box && box.textContent !== AGENT_INTEGRATION_PROMPT) {
+        box.textContent = AGENT_INTEGRATION_PROMPT;
+      }
+    }
+
+    function showToast(msg) {
+      let el = document.getElementById('amygdalaToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'amygdalaToast';
+        el.className = 'amygdala-toast';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function copyAgentPrompt() {
+      ensureAgentPromptLoaded();
+      const btn = document.getElementById('btnCopyAgentPrompt');
+      const label = document.getElementById('btnCopyAgentPromptText');
+      const markCopied = () => {
+        if (btn) btn.classList.add('copied');
+        if (label) label.textContent = 'Copied to Clipboard!';
+        showToast('AI Agent Integration Prompt copied! Paste it into your AI coding assistant.');
+        setTimeout(() => {
+          if (btn) btn.classList.remove('copied');
+          if (label) label.textContent = 'Copy Prompt to Clipboard';
+        }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(AGENT_INTEGRATION_PROMPT).then(markCopied).catch(() => fallbackCopy(AGENT_INTEGRATION_PROMPT, markCopied));
+      } else {
+        fallbackCopy(AGENT_INTEGRATION_PROMPT, markCopied);
+      }
+    }
+
     // Search Palette
     const searchableItems = [
+      { title: 'AI Agent Integration Prompt', section: 'docs', subtab: 'agent-prompt', desc: '1-click copy prompt for Cursor, Claude, Copilot & Antigravity' },
       { title: 'POST /v1/auth/signup', section: 'docs', subtab: 'endpoints', desc: 'Register a new user' },
       { title: 'POST /v1/auth/login', section: 'docs', subtab: 'endpoints', desc: 'Authenticate with password' },
       { title: 'POST /v1/auth/refresh', section: 'docs', subtab: 'endpoints', desc: 'Rotate access & refresh tokens' },
@@ -4918,7 +5105,7 @@ export class AmygdalaClient {
         jwt_claims: decoded,
         session: {
           algorithm: "RS256 (2048-bit RSA)",
-          issuer: "amygdala-auth",
+          issuer: "amygdala",
           loginTimestamp: new Date(session.loginTimestamp).toISOString(),
           apiUrl: API_URL
         },
