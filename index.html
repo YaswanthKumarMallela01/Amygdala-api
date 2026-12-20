@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Amygdala Client Demo (v1.1.0)</title>
-  <link rel="icon" type="image/png" href="/fevicon.png" />
+  <meta name="amygdala-turnstile-sitekey" content="">
+  <link rel="icon" type="image/png" href="/fevicon.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" href="/fevicon.png?v=2" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -84,7 +87,7 @@
     nav button {
       background: transparent; border: 1px solid var(--border); color: var(--text2);
       padding: 7px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
-      transition: all .15s;
+      transition: border-color .15s, color .15s, background-color .15s;
     }
     nav button:hover { border-color: var(--accent); color: var(--text); }
     nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -102,7 +105,7 @@
       padding: 32px;
       width: 100%;
       max-width: 460px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
     }
     .card h2 { margin-bottom: 6px; font-size: 22px; font-weight: 700; color: #fff; }
     .card .subtitle { color: var(--text2); font-size: 13.5px; margin-bottom: 24px; line-height: 1.5; }
@@ -202,7 +205,7 @@
       html, body {
         width: 100%;
         max-width: 100%;
-        overflow-x: hidden;
+        overflow-x: clip;
       }
       nav {
         padding: 10px 14px;
@@ -264,12 +267,37 @@
     const isHostedOnServer = window.location.hostname.includes('onrender.com');
 
     let API = localStorage.getItem('amygdala_test_api') || (isHostedOnServer ? window.location.origin : 'https://amygdala-api-37nt.onrender.com');
-    let API_KEY = localStorage.getItem('amygdala_test_key') || 'f99299f4c9aaee70b59be78fcdab9cd1f1a3ae173a325bd9ae1a6529293586ff';
-    let TURNSTILE_SITE_KEY = '0x4AAAAAAE6ZTecpZXCv94hL';
+    let API_KEY = localStorage.getItem('amygdala_test_key') || '';
+    const metaTurnstile = document.querySelector('meta[name="amygdala-turnstile-sitekey"]');
+    let TURNSTILE_SITE_KEY = (metaTurnstile && metaTurnstile.content) ? metaTurnstile.content : '';
+
+    async function ensureTurnstileSiteKey() {
+      if (TURNSTILE_SITE_KEY) return TURNSTILE_SITE_KEY;
+      try {
+        const res = await fetch(API + '/config');
+        if (res.ok) {
+          const cfg = await res.json();
+          if (cfg && cfg.turnstileSiteKey) {
+            TURNSTILE_SITE_KEY = cfg.turnstileSiteKey;
+          }
+        }
+      } catch {}
+      return TURNSTILE_SITE_KEY;
+    }
+
+    function requireApiKey() {
+      if (API_KEY && API_KEY.trim()) return true;
+      toast('Please enter your Project API Key in "API & Tenant Key Settings" first.', 'error');
+      const details = document.querySelector('.config-accordion');
+      if (details) details.open = true;
+      const input = document.getElementById('cfgKey');
+      if (input) input.focus();
+      return false;
+    }
 
     function updateKeySnippet() {
       const el = document.getElementById('activeKeySnippet');
-      if (el) el.textContent = API_KEY ? (API_KEY.substring(0, 10) + '…' + API_KEY.substring(API_KEY.length - 6)) : 'None';
+      if (el) el.textContent = API_KEY ? (API_KEY.substring(0, 10) + '…' + API_KEY.substring(API_KEY.length - 6)) : 'Not set (configure below)';
     }
 
     // ==================== AUTH STATE ====================
@@ -342,7 +370,11 @@
     // ==================== TURNSTILE HELPER ====================
     let turnstileWidgetIds = {};
 
-    function renderTurnstile(containerId, callback) {
+    async function renderTurnstile(containerId, callback) {
+      if (!TURNSTILE_SITE_KEY) {
+        await ensureTurnstileSiteKey();
+      }
+      if (!TURNSTILE_SITE_KEY) return;
       if (typeof turnstile === 'undefined') {
         setTimeout(() => renderTurnstile(containerId, callback), 300);
         return;
@@ -482,7 +514,7 @@
             </div>
             <div>
               <label style="margin-top:0;">Project API Key (x-api-key):</label>
-              <input type="text" id="cfgKey" value="${API_KEY}" />
+              <input type="text" id="cfgKey" placeholder="YOUR_API_KEY_HERE" value="${API_KEY}" />
             </div>
             <button class="btn btn-primary" style="padding: 6px; font-size: 12px; margin-top: 6px;" onclick="saveConfig()">Save &amp; Reload</button>
           </div>
@@ -494,7 +526,10 @@
       const u = document.getElementById('cfgApi').value.trim();
       const k = document.getElementById('cfgKey').value.trim();
       if (u) { API = u; localStorage.setItem('amygdala_test_api', u); }
-      if (k) { API_KEY = k; localStorage.setItem('amygdala_test_key', k); }
+      API_KEY = k;
+      if (k) localStorage.setItem('amygdala_test_key', k);
+      else localStorage.removeItem('amygdala_test_key');
+      updateKeySnippet();
       toast('Settings updated!', 'success');
       router();
     }
@@ -536,6 +571,7 @@
 
       document.getElementById('signup-form').onsubmit = async (e) => {
         e.preventDefault();
+        if (!requireApiKey()) return;
         const btn = document.getElementById('su-btn');
         const name = document.getElementById('su-name').value.trim();
         const email = document.getElementById('su-email').value.trim();
@@ -605,6 +641,7 @@
 
         document.getElementById('login-form').onsubmit = async (e) => {
           e.preventDefault();
+          if (!requireApiKey()) return;
           const btn = document.getElementById('li-btn');
           btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
 
@@ -856,6 +893,7 @@
         toast('OAuth redirects require an HTTP server. Run via Live Server (http://localhost:5500) or open https://amygdala-api-37nt.onrender.com/client', 'error');
         return;
       }
+      if (!requireApiKey()) return;
       const returnUrl = getCleanReturnUrl();
       window.location.href = `${API}/v1/auth/oauth/google?x-api-key=${encodeURIComponent(API_KEY)}&redirect_uri=${encodeURIComponent(returnUrl)}`;
     }
@@ -865,6 +903,7 @@
         toast('OAuth redirects require an HTTP server. Run via Live Server (http://localhost:5500) or open https://amygdala-api-37nt.onrender.com/client', 'error');
         return;
       }
+      if (!requireApiKey()) return;
       const returnUrl = getCleanReturnUrl();
       window.location.href = `${API}/v1/auth/oauth/github?x-api-key=${encodeURIComponent(API_KEY)}&redirect_uri=${encodeURIComponent(returnUrl)}`;
     }

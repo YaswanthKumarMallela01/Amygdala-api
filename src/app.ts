@@ -4,7 +4,7 @@ import pinoHttp from 'pino-http';
 import path from 'path';
 import fs from 'fs';
 import { logger } from './utils/logger';
-import { apiKeyMiddleware } from './middleware/api-key';
+import { apiKeyMiddleware, consoleAuthMiddleware } from './middleware/api-key';
 import { createRateLimiter } from './middleware/rate-limit';
 import authRouter from './routes/v1/auth';
 
@@ -19,8 +19,11 @@ app.use(express.json());
 app.use(pinoHttp({ logger }));
 app.use(createRateLimiter());
 
-// API key middleware for all /v1/auth routes
+// API key middleware for all external /v1/auth routes
 app.use('/v1/auth', apiKeyMiddleware, authRouter);
+
+// Keyless same-origin middleware for the built-in developer console (resolves MASTER_API_KEY server-side if configured)
+app.use('/console/auth', consoleAuthMiddleware, authRouter);
 
 // Health check (no API key required)
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
@@ -33,14 +36,37 @@ app.get('/config', (_req, res) => {
   });
 });
 
-// Favicon handler
-app.get(['/favicon.ico', '/fevicon.png'], (_req, res) => {
+// Favicon handler (supports PNG and multi-size ICO with caching)
+app.get('/favicon.ico', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  const ico = path.join(process.cwd(), 'favicon.ico');
+  if (fs.existsSync(ico)) return res.type('image/x-icon').sendFile(ico);
+  const altIco = path.join(__dirname, '../favicon.ico');
+  if (fs.existsSync(altIco)) return res.type('image/x-icon').sendFile(altIco);
   const p = path.join(process.cwd(), 'fevicon.png');
-  if (fs.existsSync(p)) return res.sendFile(p);
-  const alt = path.join(__dirname, '../fevicon.png');
-  if (fs.existsSync(alt)) return res.sendFile(alt);
+  if (fs.existsSync(p)) return res.type('image/png').sendFile(p);
   res.status(204).end();
 });
+
+app.get(['/fevicon.png', '/favicon.png'], (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  const p = path.join(process.cwd(), 'fevicon.png');
+  if (fs.existsSync(p)) return res.type('image/png').sendFile(p);
+  const alt = path.join(__dirname, '../fevicon.png');
+  if (fs.existsSync(alt)) return res.type('image/png').sendFile(alt);
+  res.status(204).end();
+});
+
+function injectTurnstileSiteKey(html: string): string {
+  if (!env.TURNSTILE_SITE_KEY) return html;
+  const safeKey = env.TURNSTILE_SITE_KEY.replace(/"/g, '&quot;');
+  return html
+    .replace(/data-sitekey="[^"]*"/g, `data-sitekey="${safeKey}"`)
+    .replace(
+      /<meta name="amygdala-turnstile-sitekey" content="[^"]*">/,
+      `<meta name="amygdala-turnstile-sitekey" content="${safeKey}">`
+    );
+}
 
 // Helper to serve test dashboard with dynamic config injection
 function serveTestDashboard(_req: express.Request, res: express.Response) {
@@ -52,10 +78,7 @@ function serveTestDashboard(_req: express.Request, res: express.Response) {
     return res.status(404).send('test-client.html not found');
   }
 
-  let html = fs.readFileSync(filePath, 'utf8');
-  if (env.TURNSTILE_SITE_KEY) {
-    html = html.replace(/data-sitekey="[^"]*"/g, `data-sitekey="${env.TURNSTILE_SITE_KEY}"`);
-  }
+  const html = injectTurnstileSiteKey(fs.readFileSync(filePath, 'utf8'));
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.send(html);
 }
@@ -69,7 +92,7 @@ function serveClientApp(_req: express.Request, res: express.Response) {
   if (!fs.existsSync(filePath)) {
     return res.status(404).send('index.html not found');
   }
-  let html = fs.readFileSync(filePath, 'utf8');
+  const html = injectTurnstileSiteKey(fs.readFileSync(filePath, 'utf8'));
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.send(html);
 }
@@ -95,7 +118,9 @@ app.get('/auth/callback', (_req, res) => {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Amygdala - Authenticating...</title>
-  <link rel="icon" type="image/png" href="/fevicon.png">
+  <link rel="icon" type="image/png" href="/fevicon.png?v=2">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <link rel="apple-touch-icon" href="/fevicon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -138,15 +163,13 @@ app.get('/auth/callback', (_req, res) => {
     .card {
       position: relative;
       z-index: 10;
-      background: var(--card-bg);
-      backdrop-filter: blur(28px);
-      -webkit-backdrop-filter: blur(28px);
+      background: rgba(12, 16, 26, 0.96);
       border: 1px solid var(--card-border);
       border-radius: 24px;
       padding: 40px;
       max-width: 520px;
       width: 100%;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       text-align: center;
       display: flex;
       flex-direction: column;
@@ -158,16 +181,17 @@ app.get('/auth/callback', (_req, res) => {
       border-radius: 50%;
       background: rgba(16, 185, 129, 0.12);
       border: 1px solid rgba(16, 185, 129, 0.3);
-      box-shadow: 0 0 30px rgba(16, 185, 129, 0.25);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 20px;
       animation: pulseGlow 2s infinite ease-in-out;
+      will-change: transform, opacity;
     }
     @keyframes pulseGlow {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(16, 185, 129, 0.25); }
-      50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(16, 185, 129, 0.45); }
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.85; }
     }
     .check-icon-wrap svg {
       width: 32px;

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Amygdala - Auth-as-a-Service</title>
+  <meta name="amygdala-turnstile-sitekey" content="">
   <link rel="icon" type="image/png" href="/fevicon.png">
   <link rel="shortcut icon" type="image/png" href="/fevicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2471,7 +2472,7 @@
             <div id="userDropdownMenu" class="user-dropdown-menu">
               <div class="user-dropdown-header">
                 <div class="user-dropdown-name" id="dropdownUserName">YASH</div>
-                <div class="user-dropdown-email" id="dropdownUserEmail">yourhandsomeyash@gmail.com</div>
+                <div class="user-dropdown-email" id="dropdownUserEmail">user@example.com</div>
                 <div class="user-dropdown-plan">Developer Tier</div>
               </div>
               <div class="dropdown-divider"></div>
@@ -2541,14 +2542,14 @@
                   </span>
                 </div>
                 <div class="profile-email-row">
-                  <span id="profileDisplayEmail">yourhandsomeyash@gmail.com</span>
+                  <span id="profileDisplayEmail">user@example.com</span>
                   <span class="copy-icon-btn" onclick="copyEmail()" title="Copy Email">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   </span>
                 </div>
                 <div class="profile-uid-row">
                   <span>User ID:</span>
-                  <span id="profileUserIdText">d325d2c8-f294-4dba-96a7-00c986a5aecf</span>
+                  <span id="profileUserIdText">—</span>
                   <span class="copy-icon-btn" onclick="copyUserId()" title="Copy User ID">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   </span>
@@ -2692,8 +2693,8 @@
 
                 <div class="project-id-row">
                   <span>ID</span>
-                  <span>4cdb6164-27d5-4591-9b56-7572b5d3066f</span>
-                  <span class="copy-icon-btn" onclick="navigator.clipboard.writeText('4cdb6164-27d5-4591-9b56-7572b5d3066f'); alert('Project ID copied!');" title="Copy ID">
+                  <span id="dashProjId">—</span>
+                  <span class="copy-icon-btn" onclick="copyDashProjectId()" title="Copy ID">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   </span>
                 </div>
@@ -2839,7 +2840,7 @@
                 <div class="project-icon-box" style="width: 48px; height: 48px; font-size: 22px;">🚀</div>
                 <div>
                   <div style="font-size: 18px; font-weight: 800; color: #fff;" id="projNameTitle">API Test Web App</div>
-                  <div style="font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); word-break: break-all;" id="projIdDisplay">ID: 4cbd6164-27d5-4591-9b56-7572b5d3066f</div>
+                  <div style="font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); word-break: break-all;" id="projIdDisplay">ID: —</div>
                 </div>
               </div>
               <span class="badge-production">Production Active</span>
@@ -3426,7 +3427,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
   <span class="tok-prop">"accessToken"</span>: <span class="tok-str">"eyJhbGciOiJSUzI1Ni..."</span>,
   <span class="tok-prop">"refreshToken"</span>: <span class="tok-str">"b4f9d2a0..."</span>,
   <span class="tok-prop">"user"</span>: {
-    <span class="tok-prop">"id"</span>: <span class="tok-str">"d325d2c8-f294-4dba-96a7-00c986a5aecf"</span>,
+    <span class="tok-prop">"id"</span>: <span class="tok-str">"00000000-0000-0000-0000-000000000000"</span>,
     <span class="tok-prop">"email"</span>: <span class="tok-str">"developer@company.com"</span>,
     <span class="tok-prop">"name"</span>: <span class="tok-str">"Yaswanth Kumar"</span>
   }
@@ -3494,8 +3495,8 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                     Returns authenticated user profile, email verification status, and live MFA activation flag.
                   </div>
                   <div class="code-display-box" style="margin: 0;">{
-  <span class="tok-prop">"id"</span>: <span class="tok-str">"d325d2c8-f294-4dba-96a7-00c986a5aecf"</span>,
-  <span class="tok-prop">"email"</span>: <span class="tok-str">"yourhandsomeyash@gmail.com"</span>,
+  <span class="tok-prop">"id"</span>: <span class="tok-str">"00000000-0000-0000-0000-000000000000"</span>,
+  <span class="tok-prop">"email"</span>: <span class="tok-str">"user@example.com"</span>,
   <span class="tok-prop">"name"</span>: <span class="tok-str">"YASH"</span>,
   <span class="tok-prop">"email_verified"</span>: <span class="tok-kw">true</span>,
   <span class="tok-prop">"mfa_enabled"</span>: <span class="tok-kw">true</span>,
@@ -3826,16 +3827,30 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
     let turnstileToken = '';
     let turnstileWidgetId = null;
     const CLOUDFLARE_TEST_SITEKEY = '1x00000000000000000000AA'; // Always passes on localhost/any domain
-    let activeTurnstileSiteKey = '0x4AAAAAAE6ZTecpZXCv94hL';
+    let activeTurnstileSiteKey = (document.querySelector('meta[name="amygdala-turnstile-sitekey"]')?.content || '').trim();
 
     function isLocalEnvironment() {
       const h = window.location.hostname;
       return !h || h === 'localhost' || h === '127.0.0.1' || window.location.protocol === 'file:';
     }
 
-    function initTurnstile() {
+    async function initTurnstile() {
       const container = document.getElementById('turnstileWidget');
       if (!container) return;
+
+      if (!activeTurnstileSiteKey) {
+        try {
+          const r = await fetch(API_URL + '/config');
+          if (r.ok) {
+            const cfg = await r.json();
+            if (cfg && cfg.turnstileSiteKey) activeTurnstileSiteKey = cfg.turnstileSiteKey;
+          }
+        } catch (e) {}
+      }
+      if (!activeTurnstileSiteKey) {
+        if (isLocalEnvironment()) activeTurnstileSiteKey = CLOUDFLARE_TEST_SITEKEY;
+        else return;
+      }
 
       if (window.turnstile && typeof window.turnstile.render === 'function') {
         try {
@@ -3887,9 +3902,10 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       } catch(e) {}
     }
 
-    // Configuration
+    // Configuration (no API keys or secrets are embedded in frontend code)
     const API_URL = window.location.origin;
-    const MASTER_API_KEY = 'c3db9f34bb9ff096f3bd4b9aebeb880431ded272c8232875191e2cb98d410a3f';
+    const CONSOLE_AUTH_PREFIX = '/console/auth';
+    const DOCS_API_KEY_PLACEHOLDER = 'YOUR_API_KEY_HERE';
 
     // State
     let currentAuthMode = 'login';
@@ -3971,10 +3987,9 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       return text;
     }
 
-    // Authenticated API Fetch wrapper
+    // Authenticated API Fetch wrapper (uses same-origin /console/auth — no exposed client API key)
     async function fetchWithAuth(url, options = {}) {
       if (!options.headers) options.headers = {};
-      options.headers['x-api-key'] = MASTER_API_KEY;
       if (session.accessToken) {
         options.headers['Authorization'] = 'Bearer ' + session.accessToken;
       }
@@ -3983,9 +3998,9 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
 
       if (res.status === 401 && session.refreshToken) {
         try {
-          const refreshRes = await fetch(API_URL + '/v1/auth/refresh', {
+          const refreshRes = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/refresh', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-api-key': MASTER_API_KEY },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ refreshToken: session.refreshToken })
           });
           const refreshData = await refreshRes.json();
@@ -4056,7 +4071,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
     async function loadUserProfile() {
       if (!session.accessToken) return;
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/me');
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/me');
         if (res.ok) {
           currentUserProfile = await res.json();
           renderUserUI(currentUserProfile);
@@ -4066,15 +4081,15 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
 
     function renderUserUI(u) {
       if (!u) return;
-      const displayName = u.name || (u.email ? u.email.split('@')[0] : 'YASH');
-      const email = u.email || 'yourhandsomeyash@gmail.com';
+      const displayName = u.name || (u.email ? u.email.split('@')[0] : 'Developer');
+      const email = u.email || 'user@example.com';
       const initial = (displayName || email)[0].toUpperCase();
 
       document.getElementById('userNameTop').innerText = displayName;
       document.getElementById('dashGreeting').innerText = `Welcome back, ${displayName} 👋`;
       document.getElementById('profileDisplayName').innerText = displayName;
       document.getElementById('profileDisplayEmail').innerText = email;
-      document.getElementById('profileUserIdText').innerText = u.id || 'd325d2c8-f294-4dba-96a7-00c986a5aecf';
+      document.getElementById('profileUserIdText').innerText = u.id || '—';
       document.getElementById('userInitialSm').innerText = initial;
       document.getElementById('profileAvatarLg').innerText = initial;
 
@@ -4210,7 +4225,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       let rawCode = '';
       if (lang === 'curl') {
         rawCode = `curl -X POST https://amygdala-api-37nt.onrender.com/v1/auth/signup \\
-  -H "x-api-key: ${MASTER_API_KEY}" \\
+  -H "x-api-key: ${DOCS_API_KEY_PLACEHOLDER}" \\
   -H "Content-Type: application/json" \\
   -d '{
     "email": "user@example.com",
@@ -4221,7 +4236,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
         rawCode = `const res = await fetch('https://amygdala-api-37nt.onrender.com/v1/auth/signup', {
   method: 'POST',
   headers: {
-    'x-api-key': '${MASTER_API_KEY}',
+    'x-api-key': '${DOCS_API_KEY_PLACEHOLDER}',
     'Content-Type': 'application/json'
   },
   body: JSON.stringify({
@@ -4236,7 +4251,7 @@ const data = await res.json();`;
 
 res = requests.post(
   "https://amygdala-api-37nt.onrender.com/v1/auth/signup",
-  headers={"x-api-key": "${MASTER_API_KEY}"},
+  headers={"x-api-key": "${DOCS_API_KEY_PLACEHOLDER}"},
   json={
     "email": "user@example.com",
     "password": "securePassword123",
@@ -4247,13 +4262,13 @@ tokens = res.json()`;
       } else if (lang === 'go') {
         rawCode = `// Go net/http
 req, _ := http.NewRequest("POST", "https://amygdala-api-37nt.onrender.com/v1/auth/signup", body)
-req.Header.Set("x-api-key", "${MASTER_API_KEY}")
+req.Header.Set("x-api-key", "${DOCS_API_KEY_PLACEHOLDER}")
 req.Header.Set("Content-Type", "application/json")
 res, _ := http.DefaultClient.Do(req)`;
       } else {
         rawCode = `POST /v1/auth/signup HTTP/1.1
 Host: amygdala-api-37nt.onrender.com
-x-api-key: ${MASTER_API_KEY}
+x-api-key: ${DOCS_API_KEY_PLACEHOLDER}
 Content-Type: application/json
 
 {
@@ -4288,18 +4303,18 @@ Content-Type: application/json
       if (lang === 'curl') {
         raw = `# 1. Sign in with cURL
 curl -X POST https://amygdala-api-37nt.onrender.com/v1/auth/login \\
-  -H "x-api-key: ${MASTER_API_KEY}" \\
+  -H "x-api-key: ${DOCS_API_KEY_PLACEHOLDER}" \\
   -H "Content-Type: application/json" \\
   -d '{"email":"developer@company.com","password":"securePassword123"}'
 
 # 2. Get User Info
 curl -X GET https://amygdala-api-37nt.onrender.com/v1/auth/me \\
-  -H "x-api-key: ${MASTER_API_KEY}" \\
+  -H "x-api-key: ${DOCS_API_KEY_PLACEHOLDER}" \\
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"`;
       } else if (lang === 'js') {
         raw = `// Modern JavaScript (ES Modules / Fetch)
 const API_URL = 'https://amygdala-api-37nt.onrender.com';
-const API_KEY = '${MASTER_API_KEY}';
+const API_KEY = '${DOCS_API_KEY_PLACEHOLDER}';
 
 export async function login(email, password) {
   const res = await fetch(\`\${API_URL}/v1/auth/login\`, {
@@ -4316,7 +4331,7 @@ const axios = require('axios');
 const amygdala = axios.create({
   baseURL: 'https://amygdala-api-37nt.onrender.com',
   headers: {
-    'x-api-key': '${MASTER_API_KEY}',
+    'x-api-key': '${DOCS_API_KEY_PLACEHOLDER}',
     'Content-Type': 'application/json'
   }
 });
@@ -4332,7 +4347,7 @@ async function getUserProfile(accessToken) {
 import requests
 
 API_URL = "https://amygdala-api-37nt.onrender.com"
-API_KEY = "${MASTER_API_KEY}"
+API_KEY = "${DOCS_API_KEY_PLACEHOLDER}"
 
 def login(email, password):
     res = requests.post(
@@ -4359,7 +4374,7 @@ func login(email, password string) (*http.Response, error) {
     })
 
     req, _ := http.NewRequest("POST", url, bytes.NewBuffer(payload))
-    req.Header.Set("x-api-key", "${MASTER_API_KEY}")
+    req.Header.Set("x-api-key", "${DOCS_API_KEY_PLACEHOLDER}")
     req.Header.Set("Content-Type", "application/json")
 
     client := &http.Client{}
@@ -4486,7 +4501,7 @@ export class AmygdalaClient {
     async function saveProfileName() {
       const name = document.getElementById('profileNameInput').value.trim();
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/me', {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/me', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name })
@@ -4509,7 +4524,7 @@ export class AmygdalaClient {
       }
 
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/me', { method: 'DELETE' });
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/me', { method: 'DELETE' });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to delete account');
         alert('Your account has been permanently removed.');
@@ -4524,7 +4539,7 @@ export class AmygdalaClient {
       if (currentUserProfile && currentUserProfile.mfa_enabled) {
         if (!confirm('Disable Two-Factor Authentication for your account?')) return;
         try {
-          const res = await fetchWithAuth(API_URL + '/v1/auth/mfa/enroll', { method: 'DELETE' });
+          const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/mfa/enroll', { method: 'DELETE' });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Failed to disable MFA');
           alert('MFA has been disabled.');
@@ -4534,7 +4549,7 @@ export class AmygdalaClient {
         }
       } else {
         try {
-          const res = await fetchWithAuth(API_URL + '/v1/auth/mfa/enroll', { method: 'POST' });
+          const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/mfa/enroll', { method: 'POST' });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Failed to generate QR code');
           document.getElementById('mfaQrImg').src = data.qrCode;
@@ -4557,7 +4572,7 @@ export class AmygdalaClient {
         return;
       }
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/mfa/verify', {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/mfa/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code })
@@ -4594,11 +4609,10 @@ export class AmygdalaClient {
       if (session.mfaToken) {
         const code = document.getElementById('loginMfaCode').value.trim();
         try {
-          const res = await fetch(API_URL + '/v1/auth/mfa/verify', {
+          const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/mfa/verify', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'x-api-key': MASTER_API_KEY,
               'Authorization': 'Bearer ' + session.mfaToken
             },
             body: JSON.stringify({ code })
@@ -4618,9 +4632,9 @@ export class AmygdalaClient {
         try {
           const loginPayload = { email, password };
           if (cfToken) loginPayload.turnstileToken = cfToken;
-          const res = await fetch(API_URL + '/v1/auth/login', {
+          const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/login', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-api-key': MASTER_API_KEY },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(loginPayload)
           });
           const data = await res.json();
@@ -4644,9 +4658,9 @@ export class AmygdalaClient {
         }
       } else {
         try {
-          const res = await fetch(API_URL + '/v1/auth/signup', {
+          const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/signup', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-api-key': MASTER_API_KEY },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password, name, turnstileToken: cfToken || 'test' })
           });
           const data = await res.json();
@@ -4672,7 +4686,7 @@ export class AmygdalaClient {
     }
 
     function loginOAuth(provider) {
-      window.location.href = API_URL + `/v1/auth/oauth/${provider}?api_key=` + encodeURIComponent(MASTER_API_KEY);
+      window.location.href = API_URL + CONSOLE_AUTH_PREFIX + `/oauth/${provider}`;
     }
 
     
@@ -4719,9 +4733,9 @@ export class AmygdalaClient {
       const email = document.getElementById('profileEmailInput').value;
       if (!email) { alert('No email registered.'); return; }
       try {
-        const res = await fetch(API_URL + '/v1/auth/forgot-password', {
+        const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/forgot-password', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-api-key': MASTER_API_KEY },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email })
         });
         const data = await res.json();
@@ -4768,7 +4782,7 @@ export class AmygdalaClient {
     async function loadKeys() {
       if (!session.accessToken) return;
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/keys');
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/keys');
         const data = await res.json();
         const keys = data.keys || [];
         const count = keys.length;
@@ -4813,7 +4827,7 @@ export class AmygdalaClient {
       const allowedOrigins = originsRaw.split(',').map(s => s.trim()).filter(Boolean);
 
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/keys', {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/keys', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, allowedOrigins })
@@ -4833,7 +4847,7 @@ export class AmygdalaClient {
     async function deleteKey(id) {
       if (!confirm('Are you sure you want to delete this API key? Applications using it will lose access immediately.')) return;
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/keys/' + id, { method: 'DELETE' });
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/keys/' + id, { method: 'DELETE' });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to delete key');
         loadKeys();
@@ -4850,6 +4864,13 @@ export class AmygdalaClient {
       const email = document.getElementById('profileDisplayEmail').innerText;
       if (email) { navigator.clipboard.writeText(email); alert('Email address copied!'); }
     }
+    function copyDashProjectId() {
+      const id = document.getElementById('dashProjId')?.innerText?.trim();
+      if (id && id !== '—') {
+        navigator.clipboard.writeText(id).then(() => {}).catch(() => {});
+      }
+    }
+
     function copyUserId() {
       const uid = document.getElementById('profileUserIdText').innerText;
       if (uid && uid !== 'loading...') { navigator.clipboard.writeText(uid); alert('User ID copied to clipboard!'); }
@@ -4868,9 +4889,9 @@ export class AmygdalaClient {
       const email = document.getElementById('resetEmail').value.trim();
       if (!email) return;
       try {
-        const res = await fetch(API_URL + '/v1/auth/forgot-password', {
+        const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/forgot-password', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-api-key': MASTER_API_KEY },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email })
         });
         const data = await res.json();
@@ -4927,7 +4948,7 @@ export class AmygdalaClient {
 
     async function loadTenantData() {
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/keys');
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/keys');
         if (res && res.ok) {
           const data = await res.json();
           if (data.keys && data.keys.length > 0) {
@@ -4938,6 +4959,10 @@ export class AmygdalaClient {
             if (nameEl) nameEl.textContent = currentKey.name;
             const idEl = document.getElementById('projIdDisplay');
             if (idEl) idEl.textContent = 'ID: ' + currentKey.id;
+            const dashIdEl = document.getElementById('dashProjId');
+            if (dashIdEl) dashIdEl.textContent = currentKey.id;
+            const dashNameEl = document.querySelector('.project-card-box .project-name-text');
+            if (dashNameEl) dashNameEl.textContent = currentKey.name;
 
             loadTenantUsers();
             loadTenantSessions();
@@ -4970,7 +4995,7 @@ export class AmygdalaClient {
     async function loadTenantStats() {
       if (!tenantProjectId) return;
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/projects/' + tenantProjectId + '/stats');
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/stats');
         if (res && res.ok) {
           const data = await res.json();
           document.getElementById('tenantTotalUsers').textContent = data.totalUsers || 0;
@@ -4986,7 +5011,7 @@ export class AmygdalaClient {
       if (!tenantProjectId) return;
       const container = document.getElementById('tenantUsersContainer');
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/projects/' + tenantProjectId + '/users');
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/users');
         if (!res || !res.ok) throw new Error('Failed to load');
         const data = await res.json();
         const users = data.users || [];
@@ -5017,7 +5042,7 @@ export class AmygdalaClient {
       if (!tenantProjectId) return;
       const container = document.getElementById('tenantSessionsContainer');
       try {
-        const res = await fetchWithAuth(API_URL + '/v1/auth/projects/' + tenantProjectId + '/sessions');
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/sessions');
         if (!res || !res.ok) throw new Error('Failed to load');
         const data = await res.json();
         const sessions = data.sessions || [];
@@ -5052,9 +5077,8 @@ export class AmygdalaClient {
     async function revokeSession(sessionId) {
       if (!tenantProjectId || !confirm('Revoke this session?')) return;
       try {
-        const res = await fetch(API_URL + '/v1/auth/projects/' + tenantProjectId + '/sessions/' + sessionId, {
-          method: 'DELETE',
-          headers: { 'Authorization': 'Bearer ' + session.accessToken, 'x-api-key': MASTER_API_KEY }
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/sessions/' + sessionId, {
+          method: 'DELETE'
         });
         if (res.ok) {
           loadTenantSessions();
