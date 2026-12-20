@@ -2866,6 +2866,21 @@
             </div>
           </div>
 
+          <!-- Project API Keys Panel (Inline inside Projects section — Issue #5) -->
+          <div class="tenant-panel" id="projectKeysPanel">
+            <div class="tenant-panel-header">
+              <div class="tenant-panel-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                Project API Keys
+                <span class="tenant-panel-badge" id="projectKeysBadge">0</span>
+              </div>
+              <button class="btn-refresh-tenant" onclick="openCreateKeyModal()">+ New Key</button>
+            </div>
+            <div id="projectKeysList">
+              <div style="color: var(--text-dim); font-size: 13px; text-align: center; padding: 20px;">Loading project keys...</div>
+            </div>
+          </div>
+
           <!-- Tenant Stats -->
           <div class="tenant-stats-row" id="tenantStatsRow">
             <div class="tenant-stat-card">
@@ -3801,6 +3816,50 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       </div>
 
       <button class="btn-submit" onclick="submitCreateKey()">Generate API Key &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Modal: Newly Created API Key Reveal (Issue #5) -->
+  <div class="modal-backdrop" id="keyRevealModal">
+    <div class="modal-card" style="max-width: 540px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 34px; height: 34px; border-radius: 10px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(52, 211, 153, 0.35); color: #34d399; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h3 style="font-size: 18px; font-weight: 700; color: #fff;">API Key Created</h3>
+        </div>
+        <button onclick="closeKeyRevealModal()" style="background: none; border: none; color: #94a3b8; font-size: 22px; cursor: pointer;" aria-label="Close">&times;</button>
+      </div>
+
+      <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 10px; padding: 11px 14px; font-size: 12.5px; color: #fde68a; line-height: 1.5;">
+        Make sure to copy your API key now. For your security, you will not be able to see it again.
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div style="background: #05080f; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
+          <div style="font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Application</div>
+          <div id="revealKeyName" style="font-size: 13px; color: #fff; font-weight: 600; margin-top: 3px; word-break: break-word;">—</div>
+        </div>
+        <div style="background: #05080f; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px;">
+          <div style="font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Key ID Prefix</div>
+          <div id="revealKeyPrefix" style="font-size: 12.5px; color: #38bdf8; font-family: var(--font-mono); margin-top: 3px;">—</div>
+        </div>
+      </div>
+
+      <div>
+        <label style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); display: block; margin-bottom: 6px;">Full API Key (Secret)</label>
+        <div id="revealKeyRaw" style="background: #020408; border: 1px solid rgba(52, 211, 153, 0.35); border-radius: 10px; padding: 12px 14px; font-family: var(--font-mono); font-size: 12.5px; color: #34d399; word-break: break-all; user-select: all;"></div>
+      </div>
+
+      <div style="font-size: 12px; color: var(--text-muted);" id="revealKeyOriginsWrap">
+        Allowed Origins: <span id="revealKeyOrigins" style="font-family: var(--font-mono); color: #cbd5e1;">*</span>
+      </div>
+
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button class="btn-submit" id="btnCopyRevealKey" onclick="copyRevealModalKey()" style="flex: 1;">Copy to Clipboard</button>
+        <button class="btn-outline-project" onclick="closeKeyRevealModal()" style="padding: 12px 20px; border-radius: 999px;">Done</button>
+      </div>
     </div>
   </div>
 
@@ -4794,30 +4853,42 @@ export class AmygdalaClient {
         document.getElementById('keysPageCount').innerText = `${count} / 3 Keys Allocated`;
         document.getElementById('projKeyCount').innerText = `${count} ${count === 1 ? 'key' : 'keys'}`;
 
-        const renderItems = (kList) => {
+        const renderItems = (kList, compact = false) => {
           if (kList.length === 0) {
             return `
               <div style="padding: 24px; text-align: center; color: var(--text-dim); font-size: 13px;">
-                No API keys generated yet. Click "+ Create API Key" to create your first application key.
+                No API keys generated yet. Click "${compact ? '+ New Key' : '+ Create API Key'}" to create your first application key.
               </div>`;
           }
-          return kList.map(k => `
+          return kList.map(k => {
+            const safeId = escapeHtml(k.id);
+            const prefix = safeId.substring(0, 8) + '…';
+            return `
             <div class="active-key-item">
-              <div>
+              <div style="min-width: 0; flex: 1;">
                 <div style="font-size: 14px; font-weight: 700; color: #fff;">${escapeHtml(k.name)}</div>
-                <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin: 2px 0;">ID: ${k.id}</div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin: 3px 0; word-break: break-all;" title="${safeId}">
+                  Prefix: <span style="color: #38bdf8;">${prefix}</span> <span style="opacity: 0.7;">(ID: ${safeId})</span>
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
                   <span>Origins:</span>
                   ${(k.allowed_origins || []).map(o => `<span style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-family: monospace;">${escapeHtml(o)}</span>`).join(' ')}
                   <span>&bull; Created: ${new Date(k.created_at).toLocaleDateString()}</span>
                 </div>
               </div>
-              <button class="btn-delete-key" onclick="deleteKey('${k.id}')">Delete</button>
-            </div>
-          `).join('');
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <button class="btn-outline-project" style="padding: 6px 10px; font-size: 12px;" onclick="copyTextWithFeedback('${safeId}', this, 'Copy ID')">Copy ID</button>
+                <button class="btn-delete-key" onclick="deleteKey('${safeId}')">${compact ? 'Revoke' : 'Delete'}</button>
+              </div>
+            </div>`;
+          }).join('');
         };
 
-        document.getElementById('fullKeysList').innerHTML = renderItems(keys);
+        document.getElementById('fullKeysList').innerHTML = renderItems(keys, false);
+        const projKeysList = document.getElementById('projectKeysList');
+        if (projKeysList) projKeysList.innerHTML = renderItems(keys, true);
+        const projKeysBadge = document.getElementById('projectKeysBadge');
+        if (projKeysBadge) projKeysBadge.innerText = `${count} ${count === 1 ? 'Key' : 'Keys'}`;
       } catch (e) {}
     }
 
@@ -4838,7 +4909,9 @@ export class AmygdalaClient {
         closeCreateKeyModal();
         document.getElementById('newKeyText').innerText = data.apiKey;
         document.getElementById('newKeyReveal').style.display = 'block';
+        openKeyRevealModal(data.apiKey, data.key || { name, allowed_origins: allowedOrigins });
         loadKeys();
+        if (typeof loadTenantData === 'function') loadTenantData();
       } catch (err) {
         alert(err.message);
       }
@@ -4851,14 +4924,81 @@ export class AmygdalaClient {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to delete key');
         loadKeys();
+        if (typeof loadTenantData === 'function') loadTenantData();
       } catch (err) {
         alert(err.message);
       }
     }
 
+    function copyTextWithFeedback(text, btn, defaultLabel) {
+      const onSuccess = () => {
+        if (!btn) return;
+        const original = defaultLabel || btn.innerText;
+        const prevBg = btn.style.background;
+        const prevColor = btn.style.color;
+        const prevBorder = btn.style.borderColor;
+        btn.innerText = 'Copied!';
+        btn.style.background = 'rgba(16, 185, 129, 0.2)';
+        btn.style.color = '#34d399';
+        btn.style.borderColor = 'rgba(52, 211, 153, 0.45)';
+        setTimeout(() => {
+          btn.innerText = original;
+          btn.style.background = prevBg;
+          btn.style.color = prevColor;
+          btn.style.borderColor = prevBorder;
+        }, 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
+      } else {
+        fallbackCopy(text, onSuccess);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); if (cb) cb(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function openKeyRevealModal(rawKey, keyMeta) {
+      document.getElementById('revealKeyRaw').innerText = rawKey || '';
+      document.getElementById('revealKeyName').innerText = (keyMeta && keyMeta.name) ? keyMeta.name : 'Application Key';
+      const prefixSource = (keyMeta && keyMeta.id) ? String(keyMeta.id).substring(0, 8) : (rawKey ? rawKey.substring(0, 8) : '—');
+      document.getElementById('revealKeyPrefix').innerText = prefixSource + '…';
+      const origins = (keyMeta && Array.isArray(keyMeta.allowed_origins) && keyMeta.allowed_origins.length > 0)
+        ? keyMeta.allowed_origins.join(', ')
+        : '*';
+      document.getElementById('revealKeyOrigins').innerText = origins;
+      const copyBtn = document.getElementById('btnCopyRevealKey');
+      if (copyBtn) {
+        copyBtn.innerText = 'Copy to Clipboard';
+        copyBtn.style.background = '';
+        copyBtn.style.color = '';
+        copyBtn.style.borderColor = '';
+      }
+      document.getElementById('keyRevealModal').style.display = 'flex';
+    }
+
+    function closeKeyRevealModal() {
+      document.getElementById('keyRevealModal').style.display = 'none';
+    }
+
+    function copyRevealModalKey() {
+      const k = document.getElementById('revealKeyRaw').innerText;
+      const btn = document.getElementById('btnCopyRevealKey');
+      if (k) copyTextWithFeedback(k, btn, 'Copy to Clipboard');
+    }
+
     function copyNewKey() {
       const k = document.getElementById('newKeyText').innerText;
-      if (k) { navigator.clipboard.writeText(k); alert('API Key copied to clipboard!'); }
+      const btn = document.querySelector('#newKeyReveal button');
+      if (k) copyTextWithFeedback(k, btn, 'Copy Key to Clipboard');
     }
     function copyEmail() {
       const email = document.getElementById('profileDisplayEmail').innerText;
