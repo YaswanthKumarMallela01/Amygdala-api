@@ -1,24 +1,52 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyTurnstileToken } from '../services/turnstile.service';
+import { verifyTurnstileTokenDetailed, formatTurnstileErrorMessage } from '../services/turnstile.service';
 import { getFailedLoginAttempts } from '../services/redis.service';
 import { logger } from '../utils/logger';
 
+function getTrimmedTurnstileToken(body: any): string {
+  return typeof body?.turnstileToken === 'string' ? body.turnstileToken.trim() : '';
+}
+
+function sendTurnstileFailure(res: Response, message: string, errorCodes: string[]) {
+  return res.status(403).json({
+    error: message,
+    code: errorCodes[0] || 'turnstile-failed',
+    errorCodes,
+  });
+}
+
 export function turnstileRequired() {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const { turnstileToken } = req.body;
+    const turnstileToken = getTrimmedTurnstileToken(req.body);
+    const clientId = req.apiClient?.id || null;
+    const routePath = `${req.baseUrl}${req.path}`;
+
     if (!turnstileToken) {
-        return res.status(403).json({ error: 'Turnstile verification failed' });
+      const errorCodes = ['missing-input-response'];
+      logger.warn({ path: routePath, clientId, hasToken: false, errorCodes }, 'Turnstile token missing');
+      return sendTurnstileFailure(res, formatTurnstileErrorMessage(errorCodes), errorCodes);
     }
-    
+
     try {
-      const ip = req.ip || req.connection.remoteAddress;
-      const isValid = await verifyTurnstileToken(turnstileToken, ip);
-      if (!isValid) {
-        return res.status(403).json({ error: 'Turnstile verification failed' });
+      const result = await verifyTurnstileTokenDetailed(turnstileToken);
+      if (!result.success) {
+        logger.warn(
+          {
+            path: routePath,
+            clientId,
+            hasToken: true,
+            tokenLength: turnstileToken.length,
+            errorCodes: result.errorCodes,
+            hostname: result.hostname,
+            mode: result.mode,
+          },
+          'Turnstile verification rejected request'
+        );
+        return sendTurnstileFailure(res, result.message, result.errorCodes);
       }
       next();
     } catch (error) {
-      logger.error({ err: error }, 'Turnstile verification error');
+      logger.error({ err: error, path: routePath, clientId }, 'Turnstile verification error');
       return res.status(500).json({ error: 'Internal server error' });
     }
   };
@@ -26,24 +54,45 @@ export function turnstileRequired() {
 
 export function turnstileConditional() {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const { email, turnstileToken } = req.body;
+    const email = typeof req.body?.email === 'string' ? req.body.email : '';
+    const turnstileToken = getTrimmedTurnstileToken(req.body);
     const ip = req.ip || req.connection.remoteAddress;
     const key = email ? `login_attempts:${email}` : `login_attempts:${ip}`;
-    
+    const clientId = req.apiClient?.id || null;
+    const routePath = `${req.baseUrl}${req.path}`;
+
     try {
       const attempts = await getFailedLoginAttempts(key);
       if (attempts >= 3) {
         if (!turnstileToken) {
-           return res.status(403).json({ error: 'Turnstile verification failed' });
+          const errorCodes = ['missing-input-response'];
+          logger.warn(
+            { path: routePath, clientId, hasToken: false, attempts, errorCodes },
+            'Conditional Turnstile token missing'
+          );
+          return sendTurnstileFailure(res, formatTurnstileErrorMessage(errorCodes), errorCodes);
         }
-        const isValid = await verifyTurnstileToken(turnstileToken, ip);
-        if (!isValid) {
-          return res.status(403).json({ error: 'Turnstile verification failed' });
+        const result = await verifyTurnstileTokenDetailed(turnstileToken);
+        if (!result.success) {
+          logger.warn(
+            {
+              path: routePath,
+              clientId,
+              hasToken: true,
+              tokenLength: turnstileToken.length,
+              attempts,
+              errorCodes: result.errorCodes,
+              hostname: result.hostname,
+              mode: result.mode,
+            },
+            'Conditional Turnstile verification rejected request'
+          );
+          return sendTurnstileFailure(res, result.message, result.errorCodes);
         }
       }
       next();
     } catch (error) {
-      logger.error({ err: error }, 'Turnstile conditional verification error');
+      logger.error({ err: error, path: routePath, clientId }, 'Turnstile conditional verification error');
       return res.status(500).json({ error: 'Internal server error' });
     }
   };

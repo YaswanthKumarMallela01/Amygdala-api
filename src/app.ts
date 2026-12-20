@@ -48,7 +48,23 @@ app.use(helmet({
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
 }));
 app.use(express.json());
-app.use(pinoHttp({ logger }));
+app.use(pinoHttp({
+  logger,
+  redact: ['req.headers.authorization', 'req.headers["x-api-key"]', 'req.headers.cookie'],
+  serializers: {
+    req(req) {
+      const safeUrl = typeof req.url === 'string'
+        ? req.url.replace(/([?&](?:api_key|x-api-key|apiKey|token|turnstile_token)=)[^&]*/gi, '$1[REDACTED]')
+        : req.url;
+      return {
+        id: req.id,
+        method: req.method,
+        url: safeUrl,
+        remoteAddress: req.remoteAddress,
+      };
+    },
+  },
+}));
 app.use(createRateLimiter());
 
 // API key middleware for all external /v1/auth routes
@@ -146,12 +162,28 @@ app.get('/index.html', serveClientApp);
 // Helper to check if an origin is allowed for a given api_clients row
 function isOriginAllowedForClient(origin: string, allowedOrigins: string[] = []): boolean {
   if (!origin) return false;
-  if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return true;
+  let parsed: URL;
   try {
-    const parsed = new URL(origin);
-    const appOrigin = new URL(env.APP_BASE_URL).origin;
+    parsed = new URL(origin);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+  } catch {
+    return false;
+  }
+  const normalizedTarget = parsed.origin.toLowerCase();
+  const normalizedAllowed = allowedOrigins.map((entry) => {
+    const trimmed = String(entry || '').trim();
+    if (trimmed === '*') return '*';
+    try {
+      return new URL(trimmed).origin.toLowerCase();
+    } catch {
+      return trimmed.replace(/\/$/, '').toLowerCase();
+    }
+  });
+  if (normalizedAllowed.includes('*') || normalizedAllowed.includes(normalizedTarget)) return true;
+  try {
+    const appOrigin = new URL(env.APP_BASE_URL).origin.toLowerCase();
     if (
-      parsed.origin === appOrigin ||
+      normalizedTarget === appOrigin ||
       parsed.hostname === 'localhost' ||
       parsed.hostname === '127.0.0.1' ||
       parsed.hostname.endsWith('.onrender.com')
@@ -251,9 +283,22 @@ app.get('/amygdala-turnstile.js', (_req, res) => {
     return token;
   }
 
+  function consumeRedirectError() {
+    var hash = window.location.hash ? window.location.hash.substring(1) : '';
+    if (!hash) return null;
+    var params = new URLSearchParams(hash);
+    var err = params.get('auth_error');
+    if (!err) return null;
+    params.delete('auth_error');
+    var rest = params.toString();
+    history.replaceState(null, '', window.location.pathname + window.location.search + (rest ? '#' + rest : ''));
+    return err;
+  }
+
   global.AmygdalaTurnstile = {
     verify: verify,
-    consumeRedirectToken: consumeRedirectToken
+    consumeRedirectToken: consumeRedirectToken,
+    consumeRedirectError: consumeRedirectError
   };
 })(window);`);
 });
@@ -305,6 +350,9 @@ app.get('/verify-bot', async (req, res) => {
   if (redirectUriParam) {
     try {
       const parsed = new URL(redirectUriParam);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return renderError(400, 'Invalid redirect_uri protocol. Only http and https are allowed.');
+      }
       if (!isOriginAllowedForClient(parsed.origin, client.allowed_origins || [])) {
         return renderError(403, `Redirect origin '${parsed.origin}' is not allowed for this API key.`);
       }
@@ -317,10 +365,20 @@ app.get('/verify-bot', async (req, res) => {
     if (!isOriginAllowedForClient(originParam, client.allowed_origins || [])) {
       return renderError(403, `Origin '${originParam}' is not allowed for this API key.`);
     }
-    targetOrigin = originParam;
+    targetOrigin = new URL(originParam).origin;
   } else {
     return renderError(400, 'Provide either origin (for popup mode) or redirect_uri (for redirect mode).');
   }
+
+  logger.info(
+    {
+      clientId: client.id,
+      mode: validatedRedirect ? 'redirect' : 'popup',
+      targetOrigin,
+      hasSiteKey: !!env.TURNSTILE_SITE_KEY,
+    },
+    'Hosted Turnstile page served'
+  );
 
   const safeSiteKey = JSON.stringify(env.TURNSTILE_SITE_KEY || '');
   const safeTargetOrigin = JSON.stringify(targetOrigin);
@@ -388,9 +446,35 @@ app.get('/verify-bot', async (req, res) => {
       font-size: 12.5px;
       color: #a9cdb8;
       min-height: 18px;
+      line-height: 1.45;
     }
     .status.ok { color: #e4eeea; }
     .status.err { color: #f0b8a8; }
+    .actions {
+      display: none;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .actions.show { display: flex; }
+    .btn {
+      appearance: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1a2024;
+      color: #e4eeea;
+    }
+    .btn.primary {
+      background: #123b36;
+      border-color: rgba(62, 142, 126, 0.55);
+      color: #e4eeea;
+    }
   </style>
 </head>
 <body>
@@ -401,19 +485,70 @@ app.get('/verify-bot', async (req, res) => {
     <p>Complete this quick human verification to continue securely. No domain setup required.</p>
     <div class="widget-wrap"><div id="tsWidget"></div></div>
     <div class="status" id="statusMsg">Waiting for verification...</div>
+    <div class="actions" id="actionBtns">
+      <button type="button" class="btn primary" id="retryBtn">Retry</button>
+      <a class="btn" id="returnBtn" href="#">Return to app</a>
+    </div>
   </div>
   <script>
     var SITE_KEY = ${safeSiteKey};
     var TARGET_ORIGIN = ${safeTargetOrigin};
     var REDIRECT_URI = ${safeRedirect};
+    var settled = false;
+    var rendered = false;
+    var FATAL_CODES = {
+      '110100': 'Turnstile site key is invalid on this server.',
+      '110110': 'Turnstile site key is not found or disabled.',
+      '110200': 'This verification host is not authorized in Cloudflare Turnstile.',
+      '400020': 'Turnstile site key is invalid.',
+      '400070': 'Turnstile site key is disabled.'
+    };
+
+    function buildRedirectUrl(paramName, value) {
+      try {
+        var u = new URL(REDIRECT_URI);
+        var params = new URLSearchParams(u.hash ? u.hash.substring(1) : '');
+        params.delete('turnstile_token');
+        params.delete('auth_error');
+        params.set(paramName, value);
+        u.hash = params.toString();
+        return u.toString();
+      } catch (e) {
+        var base = REDIRECT_URI.split('#')[0];
+        return base + '#' + paramName + '=' + encodeURIComponent(value);
+      }
+    }
+
+    function showActions(errorMsg) {
+      var wrap = document.getElementById('actionBtns');
+      var retryBtn = document.getElementById('retryBtn');
+      var returnBtn = document.getElementById('returnBtn');
+      if (!wrap) return;
+      wrap.className = 'actions show';
+      retryBtn.onclick = function() { window.location.reload(); };
+      if (REDIRECT_URI) {
+        returnBtn.style.display = 'inline-block';
+        returnBtn.href = buildRedirectUrl('auth_error', errorMsg);
+      } else {
+        returnBtn.style.display = 'none';
+      }
+    }
 
     function finish(token) {
+      if (settled) return;
+      if (!token) {
+        fail('Verification did not return a token. Please try again.', 'missing-token', true);
+        return;
+      }
+      settled = true;
+      clearTimeout(loadWatchdog);
       var st = document.getElementById('statusMsg');
       st.className = 'status ok';
       st.textContent = 'Verified! Returning you...';
+      // NOTE: Do NOT call siteverify here — Turnstile tokens are single-use and are verified
+      // exactly once when the client calls /v1/auth/signup or /v1/auth/login.
       if (REDIRECT_URI) {
-        var sep = REDIRECT_URI.indexOf('#') >= 0 ? '&' : '#';
-        window.location.href = REDIRECT_URI + sep + 'turnstile_token=' + encodeURIComponent(token);
+        window.location.href = buildRedirectUrl('turnstile_token', token);
         return;
       }
       if (window.opener) {
@@ -424,27 +559,60 @@ app.get('/verify-bot', async (req, res) => {
       }
     }
 
+    function fail(message, code, shouldAutoReturn) {
+      var st = document.getElementById('statusMsg');
+      st.className = 'status err';
+      st.textContent = message;
+      showActions(message);
+      if (shouldAutoReturn && !settled) {
+        settled = true;
+        if (REDIRECT_URI) {
+          setTimeout(function() {
+            window.location.href = buildRedirectUrl('auth_error', message);
+          }, 1200);
+        } else if (window.opener) {
+          window.opener.postMessage({ type: 'amygdala:turnstile', error: message, code: code || 'turnstile-error' }, TARGET_ORIGIN);
+        }
+      }
+    }
+
+    var loadWatchdog = setTimeout(function() {
+      if (!rendered && !settled) {
+        fail('Unable to load Cloudflare security challenge. Please check your connection or ad blocker.', 'script-load-error', true);
+      }
+    }, 15000);
+
     function renderHostedTurnstile() {
       var el = document.getElementById('tsWidget');
       if (!SITE_KEY) {
-        document.getElementById('statusMsg').className = 'status err';
-        document.getElementById('statusMsg').textContent = 'Turnstile site key is not configured on this server.';
+        clearTimeout(loadWatchdog);
+        fail('Turnstile site key is not configured on this server.', 'missing-site-key', true);
         return;
       }
       if (!window.turnstile || typeof window.turnstile.render !== 'function') {
         setTimeout(renderHostedTurnstile, 200);
         return;
       }
+      if (rendered) return;
+      rendered = true;
+      clearTimeout(loadWatchdog);
       window.turnstile.render(el, {
         sitekey: SITE_KEY,
         theme: 'dark',
         callback: finish,
-        'error-callback': function() {
-          var st = document.getElementById('statusMsg');
-          st.className = 'status err';
-          st.textContent = 'Verification encountered an error. Please try again.';
+        'error-callback': function(errorCode) {
+          var codeStr = errorCode ? String(errorCode) : '';
+          var fatalMsg = FATAL_CODES[codeStr];
+          if (fatalMsg) {
+            fail(fatalMsg + ' (' + codeStr + ')', codeStr, true);
+          } else {
+            var detail = codeStr ? ' (code ' + codeStr + ')' : '';
+            fail('Turnstile challenge failed' + detail + '. Please retry.', codeStr || 'challenge-error', false);
+          }
+          return true;
         },
         'expired-callback': function() {
+          if (settled) return;
           var st = document.getElementById('statusMsg');
           st.className = 'status';
           st.textContent = 'Verification expired. Please verify again.';
