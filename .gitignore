@@ -2,3 +2,8 @@ node_modules
 dist
 .env
 *.pem
+sdk/python/dist
+sdk/python/build
+sdk/python/src/*.egg-info
+**/__pycache__
+.pytest_cache

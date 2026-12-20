@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "amygdala-auth"
+version = "0.1.0"
+description = "Official Python SDK for Amygdala Auth-as-a-Service (RS256 JWKS verification, FastAPI & Flask helpers, multi-tenant client)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [
+  { name = "Yaswanth Kumar Mallela" }
+]
+keywords = ["auth", "jwt", "rs256", "jwks", "oauth", "fastapi", "flask", "amygdala"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+dependencies = [
+  "PyJWT[crypto]>=2.8.0",
+  "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+fastapi = ["fastapi>=0.100.0"]
+flask = ["flask>=2.3.0"]
+dev = ["pytest>=7.4.0", "build>=1.0.0"]
+
+[project.urls]
+Homepage = "https://github.com/YaswanthKumarMallela01/Amygdala-api"
+Repository = "https://github.com/YaswanthKumarMallela01/Amygdala-api"
+Issues = "https://github.com/YaswanthKumarMallela01/Amygdala-api/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+amygdala = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
