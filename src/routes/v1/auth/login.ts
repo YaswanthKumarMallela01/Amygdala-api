@@ -20,7 +20,8 @@ const bodySchema = z.object({
 
 router.post('/', validate(bodySchema), turnstileConditional(), async (req, res) => {
   const { email, password } = req.body;
-  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+  const ip = req.ip || req.connection?.remoteAddress || '0.0.0.0';
+  const sessionIp = req.ip || req.connection?.remoteAddress || null;
   
   try {
     const clientId = req.apiClient?.id || null;
@@ -60,7 +61,7 @@ router.post('/', validate(bodySchema), turnstileConditional(), async (req, res) 
       await query(
         `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info)
          VALUES ($1, $2, $3, $4, $5, $6)`,
-        [clientId, user.id, user.email, user.name, ip, deviceInfo]
+        [clientId, user.id, user.email, user.name, sessionIp, deviceInfo]
       );
     }
     

@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Amygdala - Auth-as-a-Service</title>
   <meta name="amygdala-turnstile-sitekey" content="">
-  <link rel="icon" type="image/png" href="/fevicon.png">
-  <link rel="shortcut icon" type="image/png" href="/fevicon.png">
+  <link rel="icon" type="image/png" href="/fevicon.png?v=2">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <link rel="apple-touch-icon" href="/fevicon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2161,7 +2163,7 @@
   <div class="auth-view-wrapper" id="authView">
     <div class="login-container">
       <div class="brain-glow-wrap">
-        <img src="/fevicon.png" alt="Brain" style="width: 34px; height: 34px; object-fit: contain;">
+        <img src="/fevicon.png?v=2" alt="Amygdala" style="width: 38px; height: 38px; object-fit: contain; border-radius: 10px;">
       </div>
 
       <div class="brand-title">Amygdala</div>
@@ -2260,7 +2262,7 @@
     <div>
       <div class="mobile-drawer-top">
         <div class="sidebar-brand" onclick="navigate('dash'); closeMobileDrawer();">
-          <img src="/fevicon.png" alt="Amygdala" class="brand-img">
+          <img src="/fevicon.png?v=2" alt="Amygdala" class="brand-img">
           <div class="brand-title-wrap">
             <h2>Amygdala</h2>
             <p>Auth for a better internet.</p>
@@ -2359,7 +2361,7 @@
     <aside class="sidebar">
       <div class="sidebar-top">
         <div class="sidebar-brand" onclick="navigate('dash')">
-          <img src="/fevicon.png" alt="Amygdala" class="brand-img">
+          <img src="/fevicon.png?v=2" alt="Amygdala" class="brand-img">
           <div class="brand-title-wrap">
             <h2>Amygdala</h2>
             <p>Auth for a better internet.</p>
@@ -2473,7 +2475,7 @@
               <div class="user-dropdown-header">
                 <div class="user-dropdown-name" id="dropdownUserName">YASH</div>
                 <div class="user-dropdown-email" id="dropdownUserEmail">user@example.com</div>
-                <div class="user-dropdown-plan">Developer Tier</div>
+                <div class="user-dropdown-plan" id="dropdownPlanBadge">Free Tier (3 Keys)</div>
               </div>
               <div class="dropdown-divider"></div>
               <div class="user-dropdown-item" onclick="navigate('profile'); hideUserDropdown();">
@@ -2575,7 +2577,7 @@
                   </div>
                   <div>
                     <div class="metric-sub">Plan</div>
-                    <div class="metric-val">Developer</div>
+                    <div class="metric-val" id="planMetricVal">Free (3 Keys)</div>
                   </div>
                 </div>
               </div>
@@ -3801,8 +3803,8 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
         <h3 style="font-size: 18px; font-weight: 700; color: #fff;">Generate New API Key</h3>
         <button onclick="closeCreateKeyModal()" style="background: none; border: none; color: #94a3b8; font-size: 20px; cursor: pointer;">&times;</button>
       </div>
-      <p style="font-size: 13px; color: var(--text-muted);">
-        Assign an application name and CORS origins for this key. Limit: 3 keys maximum.
+      <p id="createKeyModalSubtitle" style="font-size: 13px; color: var(--text-muted);">
+        Assign an application name and CORS origins for this key. Limit: 3 free keys maximum.
       </p>
 
       <div class="input-wrap">
@@ -4089,7 +4091,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       const b = document.getElementById('authBanner');
       b.className = 'banner show ' + (type === 'success' ? 'banner-success' : 'banner-error');
       b.innerText = msg;
-      setTimeout(() => b.className = 'banner', 5000);
+      setTimeout(() => b.className = 'banner', type === 'error' ? 10000 : 5000);
     }
 
     function setAuthMode(mode) {
@@ -4845,12 +4847,41 @@ export class AmygdalaClient {
         const data = await res.json();
         const keys = data.keys || [];
         const count = keys.length;
-        const percent = Math.min(100, Math.round((count / 3) * 100));
+        const isUnlimited = data.unlimited === true;
+        const limit = (typeof data.limit === 'number' && data.limit > 0) ? data.limit : 3;
 
-        document.getElementById('statKeysText').innerText = `${count} / 3`;
-        document.getElementById('statKeysProgress').style.width = `${percent}%`;
-        document.getElementById('statKeysPercent').innerText = `${percent}%`;
-        document.getElementById('keysPageCount').innerText = `${count} / 3 Keys Allocated`;
+        const statKeysTextEl = document.getElementById('statKeysText');
+        const statKeysProgressEl = document.getElementById('statKeysProgress');
+        const statKeysPercentEl = document.getElementById('statKeysPercent');
+        const keysPageCountEl = document.getElementById('keysPageCount');
+        const modalSubEl = document.getElementById('createKeyModalSubtitle');
+        const planMetricEl = document.getElementById('planMetricVal');
+        const dropdownPlanEl = document.getElementById('dropdownPlanBadge');
+
+        if (isUnlimited) {
+          if (statKeysTextEl) statKeysTextEl.innerText = `${count} / ∞`;
+          if (statKeysProgressEl) {
+            statKeysProgressEl.style.width = '100%';
+            statKeysProgressEl.style.background = 'linear-gradient(90deg, #6366f1, #10b981)';
+          }
+          if (statKeysPercentEl) statKeysPercentEl.innerText = 'Unlimited';
+          if (keysPageCountEl) keysPageCountEl.innerText = `${count} ${count === 1 ? 'Key' : 'Keys'} · Unlimited`;
+          if (modalSubEl) modalSubEl.innerText = 'Assign an application name and CORS origins for this key. Unlimited keys are enabled for your account.';
+          if (planMetricEl) planMetricEl.innerText = 'Owner · Unlimited';
+          if (dropdownPlanEl) dropdownPlanEl.innerText = 'Owner · Unlimited Keys';
+        } else {
+          const percent = Math.min(100, Math.round((count / limit) * 100));
+          if (statKeysTextEl) statKeysTextEl.innerText = `${count} / ${limit}`;
+          if (statKeysProgressEl) {
+            statKeysProgressEl.style.width = `${percent}%`;
+            statKeysProgressEl.style.background = '#6366f1';
+          }
+          if (statKeysPercentEl) statKeysPercentEl.innerText = `${percent}%`;
+          if (keysPageCountEl) keysPageCountEl.innerText = `${count} / ${limit} Free Keys Allocated`;
+          if (modalSubEl) modalSubEl.innerText = `Assign an application name and CORS origins for this key. Limit: ${limit} free keys maximum.`;
+          if (planMetricEl) planMetricEl.innerText = `Free (${limit} Keys)`;
+          if (dropdownPlanEl) dropdownPlanEl.innerText = `Free Tier (${limit} Keys)`;
+        }
         document.getElementById('projKeyCount').innerText = `${count} ${count === 1 ? 'key' : 'keys'}`;
 
         const renderItems = (kList, compact = false) => {
@@ -5073,8 +5104,12 @@ export class AmygdalaClient {
         const params = new URLSearchParams(hash);
         const at = params.get('access_token');
         const rt = params.get('refresh_token');
+        const authError = params.get('auth_error');
         if (at) {
           setSessionTokens(at, rt);
+          window.location.hash = '';
+        } else if (authError) {
+          showBanner(authError, 'error');
           window.location.hash = '';
         }
       }

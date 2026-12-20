@@ -65,13 +65,20 @@ export async function exchangeGitHubCode(code: string): Promise<{ id: string; em
     }
 
     const emailsData = await emailsResponse.json();
-    const primaryEmail = emailsData.find((e: any) => e.primary && e.verified)?.email || 
-                         emailsData.find((e: any) => e.verified)?.email || 
-                         emailsData[0]?.email;
+    const primaryEmail = Array.isArray(emailsData)
+      ? (emailsData.find((e: any) => e.primary && e.verified)?.email ||
+         emailsData.find((e: any) => e.verified)?.email ||
+         emailsData[0]?.email)
+      : undefined;
+    const resolvedEmail = primaryEmail || userData.email;
+
+    if (!resolvedEmail) {
+      throw new Error('GitHub account did not return an email address. Ensure the user:email scope is granted and an email is configured.');
+    }
 
     return {
       id: userData.id.toString(),
-      email: primaryEmail,
+      email: resolvedEmail,
       login: userData.login,
       name: userData.name || userData.login || ''
     };

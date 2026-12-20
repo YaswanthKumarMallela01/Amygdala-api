@@ -44,7 +44,7 @@ export async function exchangeGoogleCode(code: string, codeVerifier: string): Pr
       throw new Error('Invalid ID token');
     }
     
-    const payloadBuffer = Buffer.from(parts[1], 'base64');
+    const payloadBuffer = Buffer.from(parts[1], 'base64url');
     const payload = JSON.parse(payloadBuffer.toString('utf8'));
     
     return {

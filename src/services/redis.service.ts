@@ -3,7 +3,7 @@ import { env } from '../config/env';
 import { logger } from '../utils/logger';
 
 export const redis = new Redis(env.REDIS_URL, {
-  tls: {},
+  ...(env.REDIS_URL.startsWith('rediss://') ? { tls: {} } : {}),
   maxRetriesPerRequest: 3
 });
 

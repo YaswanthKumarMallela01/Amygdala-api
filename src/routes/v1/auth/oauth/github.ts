@@ -7,8 +7,21 @@ import { signAccessToken } from '../../../../services/jwt.service';
 import { createRefreshToken } from '../../../../services/token.service';
 import { query } from '../../../../db/client';
 import { logger } from '../../../../utils/logger';
+import { isDbUnavailableError } from '../../../../middleware/api-key';
 
 const router = Router();
+
+function sendOAuthError(req: any, res: any, err: any, fallbackMessage: string) {
+  const dbDown = isDbUnavailableError(err);
+  const message = dbDown
+    ? 'Authentication database is temporarily unavailable. Please try again later.'
+    : fallbackMessage;
+  const accept = req.header('accept') || '';
+  if (accept.includes('text/html')) {
+    return res.redirect(`${env.APP_BASE_URL.replace(/\/$/, '')}/#auth_error=${encodeURIComponent(message)}`);
+  }
+  return res.status(dbDown ? 503 : 500).json({ error: message });
+}
 
 router.get('/', async (req, res) => {
   try {
@@ -51,7 +64,7 @@ router.get('/', async (req, res) => {
     res.redirect(url);
   } catch (err) {
     logger.error({ err }, 'GitHub OAuth initiate error');
-    res.status(500).json({ error: 'Internal server error' });
+    return sendOAuthError(req, res, err, 'Unable to initiate GitHub sign-in. Please try again.');
   }
 });
 
@@ -138,7 +151,7 @@ router.get('/callback', async (req, res) => {
 
     // Record login session in tenant_login_sessions if client_id is present
     if (clientId) {
-      const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+      const ip = req.ip || req.connection?.remoteAddress || null;
       await query(
         `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info)
          VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -149,10 +162,10 @@ router.get('/callback', async (req, res) => {
     // Redirect back to client's redirect_uri or Amygdala internal callback
     const targetRedirect = redirectUri || `${env.APP_BASE_URL}/auth/callback`;
     const separator = targetRedirect.includes('#') ? '&' : '#';
-    res.redirect(`${targetRedirect}${separator}access_token=${accessToken}&refresh_token=${rawToken}`);
+    res.redirect(`${targetRedirect}${separator}access_token=${encodeURIComponent(accessToken)}&refresh_token=${encodeURIComponent(rawToken)}`);
   } catch (err) {
     logger.error({ err }, 'GitHub OAuth callback error');
-    res.status(500).json({ error: 'Internal server error' });
+    return sendOAuthError(req, res, err, 'GitHub sign-in failed. Please try again.');
   }
 });
 

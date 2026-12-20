@@ -21,6 +21,7 @@ COPY --from=builder /app/src/db/migrations ./src/db/migrations
 COPY --from=builder /app/test-client.html ./test-client.html
 COPY --from=builder /app/index.html ./index.html
 COPY --from=builder /app/fevicon.png ./fevicon.png
+COPY --from=builder /app/favicon.ico ./favicon.ico
 
 EXPOSE 3000
 
