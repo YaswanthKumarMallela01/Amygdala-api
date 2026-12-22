@@ -1,12 +1,32 @@
 import crypto from 'crypto';
 import { query } from '../db/client';
 import { hashToken } from '../utils/crypto';
-import { sendLoginOtpEmail } from './email.service';
+import { sendLoginOtpEmail, sendSignupOtpEmail } from './email.service';
 import { logger } from '../utils/logger';
 
 export const OTP_TTL_SECONDS = 300; // 5 minutes
+export const SIGNUP_OTP_TTL_SECONDS = 600; // 10 minutes
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_RESEND_COOLDOWN_SECONDS = 30;
+
+export async function ensurePendingSignupsSchema(): Promise<void> {
+  await query(`
+    CREATE TABLE IF NOT EXISTS pending_signups (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      email TEXT NOT NULL,
+      name TEXT,
+      password_hash TEXT NOT NULL,
+      client_id UUID REFERENCES api_clients(id) ON DELETE CASCADE,
+      code_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      verified BOOLEAN NOT NULL DEFAULT false,
+      expires_at TIMESTAMPTZ NOT NULL,
+      last_sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+  await query('ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS require_signup_otp BOOLEAN NOT NULL DEFAULT false');
+}
 
 export async function ensureOtpSchema(): Promise<void> {
   await query(`
@@ -187,4 +207,149 @@ export async function resendLoginOtp(params: {
   }
 
   return { ok: true, expiresInSeconds: OTP_TTL_SECONDS, maskedEmail: maskEmail(email) };
+}
+
+export async function createAndSendPendingSignupOtp(params: {
+  email: string;
+  name: string | null;
+  passwordHash: string;
+  clientId: string | null;
+  appName?: string;
+}): Promise<{ pendingId: string; maskedEmail: string; expiresInSeconds: number; delivered: boolean; error?: string }> {
+  await ensurePendingSignupsSchema();
+  const { email, name, passwordHash, clientId, appName } = params;
+
+  // Invalidate prior pending signups for this email + tenant
+  if (clientId) {
+    await query('UPDATE pending_signups SET verified = true WHERE LOWER(email) = LOWER($1) AND client_id = $2 AND verified = false', [email, clientId]);
+  } else {
+    await query('UPDATE pending_signups SET verified = true WHERE LOWER(email) = LOWER($1) AND client_id IS NULL AND verified = false', [email]);
+  }
+
+  const code = generateOtpCode();
+  const codeHash = hashToken(code);
+  const expiresAt = new Date(Date.now() + SIGNUP_OTP_TTL_SECONDS * 1000);
+
+  const inserted = await query(
+    `INSERT INTO pending_signups (email, name, password_hash, client_id, code_hash, expires_at, last_sent_at)
+     VALUES ($1, $2, $3, $4, $5, $6, now())
+     RETURNING id`,
+    [email, name, passwordHash, clientId || null, codeHash, expiresAt]
+  );
+
+  const pendingId: string = inserted.rows[0].id;
+  // Never return or log the plaintext OTP code
+  const delivery = await sendSignupOtpEmail(email, code, appName);
+  if (!delivery.delivered) {
+    logger.warn({ clientId: clientId || null, providerError: delivery.error }, 'Signup OTP email delivery failed');
+  } else {
+    logger.info({ clientId: clientId || null, provider: delivery.provider }, 'Signup OTP email dispatched');
+  }
+
+  return {
+    pendingId,
+    maskedEmail: maskEmail(email),
+    expiresInSeconds: SIGNUP_OTP_TTL_SECONDS,
+    delivered: delivery.delivered,
+    error: delivery.error,
+  };
+}
+
+export async function verifyPendingSignupOtp(params: {
+  pendingId: string;
+  code: string;
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  error?: string;
+  signup?: { email: string; name: string | null; passwordHash: string; clientId: string | null };
+}> {
+  await ensurePendingSignupsSchema();
+  const cleanCode = String(params.code || '').trim();
+  if (!/^\d{6}$/.test(cleanCode)) {
+    return { ok: false, status: 400, error: 'Enter a valid 6-digit verification code.' };
+  }
+
+  const res = await query(
+    'SELECT id, email, name, password_hash, client_id, code_hash, attempts, verified, expires_at FROM pending_signups WHERE id = $1',
+    [params.pendingId]
+  );
+  if (res.rows.length === 0) {
+    return { ok: false, status: 401, error: 'Signup verification session not found. Please sign up again.' };
+  }
+
+  const row = res.rows[0];
+  if (row.verified) {
+    return { ok: false, status: 401, error: 'This verification code has already been used or invalidated. Please sign up again.' };
+  }
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    await query('UPDATE pending_signups SET verified = true WHERE id = $1', [row.id]);
+    return { ok: false, status: 401, error: 'Verification code expired. Please sign up again.' };
+  }
+  if (row.attempts >= OTP_MAX_ATTEMPTS) {
+    await query('UPDATE pending_signups SET verified = true WHERE id = $1', [row.id]);
+    return { ok: false, status: 429, error: 'Too many invalid attempts. Please sign up again.' };
+  }
+
+  const submittedHash = hashToken(cleanCode);
+  if (!hashesEqual(submittedHash, row.code_hash)) {
+    const nextAttempts = Number(row.attempts) + 1;
+    const exhausted = nextAttempts >= OTP_MAX_ATTEMPTS;
+    await query('UPDATE pending_signups SET attempts = $1, verified = $2 WHERE id = $3', [nextAttempts, exhausted, row.id]);
+    return {
+      ok: false,
+      status: exhausted ? 429 : 401,
+      error: exhausted
+        ? 'Too many invalid attempts. Please sign up again.'
+        : `Invalid verification code. ${OTP_MAX_ATTEMPTS - nextAttempts} attempt(s) remaining.`,
+    };
+  }
+
+  await query('UPDATE pending_signups SET verified = true WHERE id = $1', [row.id]);
+  return {
+    ok: true,
+    signup: {
+      email: row.email,
+      name: row.name || null,
+      passwordHash: row.password_hash,
+      clientId: row.client_id || null,
+    },
+  };
+}
+
+export async function resendPendingSignupOtp(params: {
+  pendingId: string;
+  appName?: string;
+}): Promise<{ ok: boolean; status?: number; error?: string; expiresInSeconds?: number; maskedEmail?: string }> {
+  await ensurePendingSignupsSchema();
+  const res = await query(
+    'SELECT id, email, verified, last_sent_at FROM pending_signups WHERE id = $1',
+    [params.pendingId]
+  );
+  if (res.rows.length === 0 || res.rows[0].verified) {
+    return { ok: false, status: 401, error: 'Signup verification session expired. Please sign up again.' };
+  }
+
+  const row = res.rows[0];
+  const elapsedSec = (Date.now() - new Date(row.last_sent_at).getTime()) / 1000;
+  if (elapsedSec < OTP_RESEND_COOLDOWN_SECONDS) {
+    const wait = Math.ceil(OTP_RESEND_COOLDOWN_SECONDS - elapsedSec);
+    return { ok: false, status: 429, error: `Please wait ${wait}s before requesting a new code.` };
+  }
+
+  const code = generateOtpCode();
+  const codeHash = hashToken(code);
+  const expiresAt = new Date(Date.now() + SIGNUP_OTP_TTL_SECONDS * 1000);
+
+  await query(
+    'UPDATE pending_signups SET code_hash = $1, attempts = 0, expires_at = $2, last_sent_at = now() WHERE id = $3',
+    [codeHash, expiresAt, row.id]
+  );
+
+  const delivery = await sendSignupOtpEmail(row.email, code, params.appName);
+  if (!delivery.delivered) {
+    return { ok: false, status: 503, error: 'Could not send verification email right now. Please try again.' };
+  }
+
+  return { ok: true, expiresInSeconds: SIGNUP_OTP_TTL_SECONDS, maskedEmail: maskEmail(row.email) };
 }

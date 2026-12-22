@@ -115,8 +115,9 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
 
     await query('INSERT INTO login_attempts (email, ip_address, success, client_id) VALUES ($1, $2, $3, $4)', [email, ip, true, clientId]);
 
-    // Require server-side Email OTP on Amygdala Console always, and on API projects when require_login_otp is enabled
-    const requiresOtp = isConsoleLogin || !!req.apiClient?.require_login_otp;
+    // Normal repeat sign-in uses Turnstile + password (+ optional TOTP MFA).
+    // Email OTP is enforced on first-time signup; API projects may still opt into login OTP via require_login_otp.
+    const requiresOtp = !isConsoleLogin && !!req.apiClient?.require_login_otp;
     if (requiresOtp) {
       const appName = isConsoleLogin ? 'Amygdala' : (req.apiClient?.name || 'Amygdala');
       const otp = await createAndSendLoginOtp({

@@ -19,8 +19,10 @@ You are integrating **Amygdala Auth-as-a-Service** into this project.
 All request/response bodies are JSON (`Content-Type: application/json`), errors return `{ "error": "..." }`.
 
 ### Credentials & Sessions
-- `POST /v1/auth/signup` — Body: `{ email, password (min 8 chars), name?, turnstileToken }` -> `{ accessToken, refreshToken, user }`
-- `POST /v1/auth/login` — Body: `{ email, password, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ otpRequired: true, otpToken, maskedEmail, expiresInSeconds }` (when Email OTP is enabled for the project) OR `{ mfaRequired: true, mfaToken }`
+- `POST /v1/auth/signup` — Body: `{ email, password (min 8 chars), name?, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ otpRequired: true, signupOtpToken, maskedEmail, expiresInSeconds }` (when `require_signup_otp` is enabled; always required on Amygdala Console)
+- `POST /v1/auth/signup/verify-otp` — Body: `{ signupOtpToken, code }` (6 digits emailed server-side; activates account & returns `{ accessToken, refreshToken, expiresAt, user }`)
+- `POST /v1/auth/signup/resend-otp` — Body: `{ signupOtpToken }` (30s cooldown)
+- `POST /v1/auth/login` — Body: `{ email, password, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ mfaRequired: true, mfaToken }` (repeat sign-ins do NOT require email OTP unless the project explicitly enables `requireLoginOtp`)
 - `POST /v1/auth/login/verify-otp` — Body: `{ otpToken, code }` (6 digits emailed server-side; never returned in API responses) -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ mfaRequired: true, mfaToken }`
 - `POST /v1/auth/login/resend-otp` — Body: `{ otpToken }` (30s cooldown)
 - `POST /v1/auth/refresh` — Body: `{ refreshToken }` -> rotates tokens & returns `{ accessToken, refreshToken }` (reuse of an old refresh token revokes the entire family!)

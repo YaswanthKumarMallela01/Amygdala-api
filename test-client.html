@@ -5315,6 +5315,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
 
     function setAuthMode(mode) {
       currentAuthMode = mode;
+      session.signupOtpToken = '';
       session.otpToken = '';
       const otpFieldSwitch = document.getElementById('loginOtpField');
       if (otpFieldSwitch) otpFieldSwitch.style.display = 'none';
@@ -5716,8 +5717,10 @@ export class AmygdalaClient {
 - If this project has a backend, proxy /v1/auth/* calls server-side so AMYGDALA_API_KEY never ships in browser bundles.
 
 ## 2. Endpoints (JSON, errors return { "error": "..." })
-- POST /v1/auth/signup — { email, password (min 8), name?, turnstileToken } -> { accessToken, refreshToken, user }
-- POST /v1/auth/login — { email, password, turnstileToken? } -> { accessToken, refreshToken, user } OR { mfaRequired: true, mfaToken }
+- POST /v1/auth/signup — { email, password (min 8), name?, turnstileToken } -> { accessToken, refreshToken, expiresAt, user } OR { otpRequired: true, signupOtpToken, maskedEmail, expiresInSeconds }
+- POST /v1/auth/signup/verify-otp — { signupOtpToken, code } (6 digits emailed server-side; activates account)
+- POST /v1/auth/signup/resend-otp — { signupOtpToken } (30s cooldown)
+- POST /v1/auth/login — { email, password, turnstileToken } -> { accessToken, refreshToken, expiresAt, user } OR { mfaRequired: true, mfaToken }
 - POST /v1/auth/refresh — { refreshToken } -> rotates and returns { accessToken, refreshToken } (reuse revokes the token family)
 - POST /v1/auth/logout — { refreshToken }
 - POST /v1/auth/forgot-password — { email }
@@ -6058,21 +6061,27 @@ export class AmygdalaClient {
         if (cfInput && cfInput.value) cfToken = cfInput.value;
       }
 
-      if (session.otpToken) {
+      if (session.signupOtpToken || session.otpToken) {
         const otpCode = (document.getElementById('loginOtpCode')?.value || '').trim();
         if (!/^\d{6}$/.test(otpCode)) {
           showBanner('Enter the 6-digit verification code sent to your email.', 'error');
           return;
         }
-        const actId = beginActivity('Verifying sign-in OTP...');
+        const isSignupOtp = !!session.signupOtpToken;
+        const endpoint = isSignupOtp ? '/signup/verify-otp' : '/login/verify-otp';
+        const payload = isSignupOtp
+          ? { signupOtpToken: session.signupOtpToken, code: otpCode }
+          : { otpToken: session.otpToken, code: otpCode };
+        const actId = beginActivity(isSignupOtp ? 'Verifying email & creating account...' : 'Verifying sign-in OTP...');
         try {
-          const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/login/verify-otp', {
+          const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ otpToken: session.otpToken, code: otpCode })
+            body: JSON.stringify(payload)
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'OTP verification failed');
+          session.signupOtpToken = '';
           session.otpToken = '';
           const otpEl = document.getElementById('loginOtpField');
           if (otpEl) otpEl.style.display = 'none';
@@ -6087,7 +6096,7 @@ export class AmygdalaClient {
             return;
           }
           setSessionTokens(data.accessToken, data.refreshToken);
-          endActivity(actId, 'Signed in securely');
+          endActivity(actId, isSignupOtp ? 'Account verified & created!' : 'Signed in securely');
           syncView();
         } catch (err) {
           endActivity(actId, err.message, true);
@@ -6175,6 +6184,18 @@ export class AmygdalaClient {
             resetTurnstile();
             throw new Error(data.error || 'Signup failed');
           }
+          if (data.otpRequired && data.signupOtpToken) {
+            session.signupOtpToken = data.signupOtpToken;
+            const otpField = document.getElementById('loginOtpField');
+            if (otpField) otpField.style.display = 'block';
+            const hint = document.getElementById('loginOtpHint');
+            if (hint) hint.textContent = 'Sent to ' + (data.maskedEmail || 'your email') + ' from amygdala.auth@gmail.com (10m)';
+            document.getElementById('btnSubmitText').innerText = 'Verify & Create Account';
+            const otpInput = document.getElementById('loginOtpCode');
+            if (otpInput) { otpInput.value = ''; otpInput.focus(); }
+            showBanner(data.message || 'Verification code sent to your email.', 'success');
+            return;
+          }
           setSessionTokens(data.accessToken, data.refreshToken);
           syncView();
         } catch (err) {
@@ -6184,13 +6205,16 @@ export class AmygdalaClient {
     }
 
     async function resendLoginOtpCode() {
-      if (!session.otpToken) return;
+      const isSignup = !!session.signupOtpToken;
+      if (!isSignup && !session.otpToken) return;
+      const endpoint = isSignup ? '/signup/resend-otp' : '/login/resend-otp';
+      const payload = isSignup ? { signupOtpToken: session.signupOtpToken } : { otpToken: session.otpToken };
       const actId = beginActivity('Resending verification code...');
       try {
-        const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/login/resend-otp', {
+        const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ otpToken: session.otpToken })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not resend code');
@@ -6203,12 +6227,13 @@ export class AmygdalaClient {
     }
 
     function cancelLoginOtpFlow() {
+      session.signupOtpToken = '';
       session.otpToken = '';
       const otpField = document.getElementById('loginOtpField');
       if (otpField) otpField.style.display = 'none';
       const otpInput = document.getElementById('loginOtpCode');
       if (otpInput) otpInput.value = '';
-      document.getElementById('btnSubmitText').innerText = 'Sign In';
+      document.getElementById('btnSubmitText').innerText = currentAuthMode === 'signup' ? 'Create Account' : 'Sign In';
       resetTurnstile();
     }
 

@@ -1,15 +1,18 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import * as jwt from 'jsonwebtoken';
 import { validate } from '../../../middleware/validate';
 import { turnstileRequired } from '../../../middleware/turnstile';
 import { hashPassword } from '../../../services/password.service';
-import { signAccessToken } from '../../../services/jwt.service';
+import { signAccessToken, verifyAccessToken } from '../../../services/jwt.service';
 import { createRefreshToken } from '../../../services/token.service';
 import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
+import { env } from '../../../config/env';
 import { setRefreshCookie } from '../../../utils/cookies';
 import { getUserOrEmailBlockStatus, sendBlockedResponse } from '../../../services/block.service';
 import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../services/session-policy.service';
+import { createAndSendPendingSignupOtp, verifyPendingSignupOtp, resendPendingSignupOtp } from '../../../services/otp.service';
 
 const router = Router();
 const bodySchema = z.object({
@@ -19,6 +22,15 @@ const bodySchema = z.object({
   turnstileToken: z.string(),
 });
 
+const verifyOtpSchema = z.object({
+  signupOtpToken: z.string().min(10),
+  code: z.string().trim().regex(/^\d{6}$/, 'Verification code must be 6 digits'),
+});
+
+const resendOtpSchema = z.object({
+  signupOtpToken: z.string().min(10),
+});
+
 router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => {
   const email = req.body.email.trim();
   const password = req.body.password;
@@ -26,6 +38,7 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
 
   try {
     const clientId = req.apiClient?.id || null;
+    const isConsoleSignup = req.baseUrl.startsWith('/console/auth');
 
     const blockStatus = await getUserOrEmailBlockStatus({ email, clientId });
     if (blockStatus.blocked) {
@@ -44,6 +57,42 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
     }
 
     const hashedPassword = await hashPassword(password);
+
+    // Require Email OTP verification on first-time signup on Amygdala Console always,
+    // and on API projects when require_signup_otp is enabled.
+    const requiresSignupOtp = isConsoleSignup || !!(req.apiClient as any)?.require_signup_otp;
+    if (requiresSignupOtp) {
+      const appName = isConsoleSignup ? 'Amygdala' : (req.apiClient?.name || 'Amygdala');
+      const otp = await createAndSendPendingSignupOtp({
+        email,
+        name,
+        passwordHash: hashedPassword,
+        clientId,
+        appName,
+      });
+
+      if (!otp.delivered) {
+        return res.status(503).json({
+          error: 'Could not send verification OTP email from amygdala.auth@gmail.com. Please check SMTP/email configuration and try again.',
+          code: 'OTP_DELIVERY_FAILED',
+        });
+      }
+
+      const signupOtpToken = jwt.sign(
+        { sub: otp.pendingId, scope: 'signup_otp', clientId },
+        env.JWT_PRIVATE_KEY,
+        { algorithm: 'RS256', expiresIn: '10m', issuer: 'amygdala' }
+      );
+
+      // Never return the OTP code anywhere in the response
+      return res.json({
+        otpRequired: true,
+        signupOtpToken,
+        maskedEmail: otp.maskedEmail,
+        expiresInSeconds: otp.expiresInSeconds,
+        message: `A 6-digit verification code has been sent to ${otp.maskedEmail}.`,
+      });
+    }
 
     const result = await query(
       'INSERT INTO users (email, password_hash, name, client_id) VALUES ($1, $2, $3, $4) RETURNING id, email, name',
@@ -76,6 +125,105 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
     res.json({ accessToken, refreshToken, expiresAt: expiresAt.toISOString(), user: { id: user.id, email: user.email, name: user.name || null } });
   } catch (err) {
     logger.error({ err }, 'Signup error');
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /signup/verify-otp - Completes first-time signup after verifying emailed 6-digit OTP
+router.post('/verify-otp', validate(verifyOtpSchema), async (req, res) => {
+  try {
+    const { signupOtpToken, code } = req.body;
+    let decoded: any;
+    try {
+      decoded = verifyAccessToken(signupOtpToken);
+    } catch {
+      return res.status(401).json({ error: 'Verification session expired. Please sign up again.' });
+    }
+    if (decoded?.scope !== 'signup_otp' || !decoded.sub) {
+      return res.status(401).json({ error: 'Invalid signup verification token.' });
+    }
+
+    const verified = await verifyPendingSignupOtp({ pendingId: String(decoded.sub), code });
+    if (!verified.ok || !verified.signup) {
+      return res.status(verified.status || 401).json({ error: verified.error || 'Invalid verification code.' });
+    }
+
+    const { email, name, passwordHash, clientId } = verified.signup;
+
+    const blockStatus = await getUserOrEmailBlockStatus({ email, clientId });
+    if (blockStatus.blocked) {
+      return sendBlockedResponse(res, blockStatus.reason);
+    }
+
+    const existing = clientId
+      ? await query('SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND client_id = $2', [email, clientId])
+      : await query('SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND client_id IS NULL', [email]);
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: 'Email already exists' });
+    }
+
+    const result = await query(
+      'INSERT INTO users (email, password_hash, name, email_verified, client_id) VALUES ($1, $2, $3, true, $4) RETURNING id, email, name',
+      [email, passwordHash, name, clientId]
+    );
+    const user = result.rows[0];
+    logger.info({ userId: user.id, clientId }, 'First-time user verified via email OTP and created');
+
+    const deviceInfo = req.header('user-agent');
+    const ttlMinutes = await getClientSessionTtlMinutes(clientId);
+    const { rawToken: refreshToken, familyId, expiresAt } = await createRefreshToken(user.id, deviceInfo, ttlMinutes);
+    const accessToken = signAccessToken(
+      { sub: user.id, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId },
+      ttlMinutes * 60
+    );
+
+    await createTenantLoginSession({
+      clientId,
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.name,
+      ipAddress: req.ip || null,
+      deviceInfo,
+      familyId,
+      ttlMinutes,
+    });
+
+    setRefreshCookie(req, res, refreshToken);
+    res.json({ accessToken, refreshToken, expiresAt: expiresAt.toISOString(), user: { id: user.id, email: user.email, name: user.name || null } });
+  } catch (err) {
+    logger.error({ err }, 'Signup OTP verify error');
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /signup/resend-otp - Resends first-time signup OTP (30s cooldown)
+router.post('/resend-otp', validate(resendOtpSchema), async (req, res) => {
+  try {
+    const { signupOtpToken } = req.body;
+    let decoded: any;
+    try {
+      decoded = verifyAccessToken(signupOtpToken);
+    } catch {
+      return res.status(401).json({ error: 'Verification session expired. Please sign up again.' });
+    }
+    if (decoded?.scope !== 'signup_otp' || !decoded.sub) {
+      return res.status(401).json({ error: 'Invalid signup verification token.' });
+    }
+
+    const isConsoleSignup = req.baseUrl.startsWith('/console/auth');
+    const appName = isConsoleSignup ? 'Amygdala' : (req.apiClient?.name || 'Amygdala');
+    const resent = await resendPendingSignupOtp({ pendingId: String(decoded.sub), appName });
+    if (!resent.ok) {
+      return res.status(resent.status || 429).json({ error: resent.error || 'Could not resend code.' });
+    }
+
+    res.json({
+      message: `A new verification code has been sent to ${resent.maskedEmail}.`,
+      expiresInSeconds: resent.expiresInSeconds,
+      maskedEmail: resent.maskedEmail,
+    });
+  } catch (err) {
+    logger.error({ err }, 'Signup OTP resend error');
     res.status(500).json({ error: 'Internal server error' });
   }
 });
