@@ -20,6 +20,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json .
 COPY --from=builder /app/src/db/migrations ./src/db/migrations
+COPY --from=builder /app/src/db/migrations ./dist/db/migrations
 COPY --from=builder /app/test-client.html ./test-client.html
 COPY --from=builder /app/index.html ./index.html
 COPY --from=builder /app/fevicon.png ./fevicon.png

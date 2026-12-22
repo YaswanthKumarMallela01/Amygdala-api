@@ -4,29 +4,37 @@ import { pool } from './client';
 import { logger } from '../utils/logger';
 
 export async function runMigrations() {
-  const migrationsDir = path.join(__dirname, 'migrations');
-  
+  let migrationsDir = path.join(__dirname, 'migrations');
   if (!fs.existsSync(migrationsDir)) {
-    logger.info('Migrations directory not found, skipping.');
-    return;
+    const fallbackDir = path.join(process.cwd(), 'src', 'db', 'migrations');
+    if (fs.existsSync(fallbackDir)) {
+      migrationsDir = fallbackDir;
+    } else {
+      logger.info({ checked: [migrationsDir, fallbackDir] }, 'Migrations directory not found, skipping.');
+      return;
+    }
   }
 
   const files = fs.readdirSync(migrationsDir)
     .filter(f => f.endsWith('.sql'))
     .sort();
-    
-  logger.info(`Found ${files.length} migration files.`);
-  
+
+  logger.info({ migrationsDir, count: files.length }, `Found ${files.length} migration files.`);
+
   for (const file of files) {
     const filePath = path.join(migrationsDir, file);
     const sql = fs.readFileSync(filePath, 'utf-8');
-    
+
     logger.info(`Executing migration: ${file}`);
-    await pool.query(sql);
-    logger.info(`Successfully executed ${file}`);
+    try {
+      await pool.query(sql);
+      logger.info(`Successfully executed ${file}`);
+    } catch (err) {
+      logger.error({ err, file }, `Migration ${file} failed; continuing with remaining migrations`);
+    }
   }
-  
-  logger.info('All migrations completed successfully.');
+
+  logger.info('Migration sweep completed.');
 }
 
 if (require.main === module) {

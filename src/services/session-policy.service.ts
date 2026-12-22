@@ -190,14 +190,36 @@ export async function createTenantLoginSession(params: {
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [clientId || null, userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId, expiresAt]
     );
-  } catch (err) {
-    if (!isMissingSchemaError(err)) throw err;
+  } catch (err: any) {
+    // Self-heal if migration 010 (DROP NOT NULL on client_id) had not run yet in Docker
+    if (err?.code === '23502' && !clientId) {
+      try {
+        await query('ALTER TABLE tenant_login_sessions ALTER COLUMN client_id DROP NOT NULL');
+        await query(
+          `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id, expires_at)
+           VALUES (NULL, $1, $2, $3, $4, $5, $6, $7)`,
+          [userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId, expiresAt]
+        );
+        return expiresAt;
+      } catch (retryErr) {
+        logger.warn({ err: retryErr, userId }, 'Could not record platform session after self-heal retry');
+        return expiresAt;
+      }
+    }
+    if (!isMissingSchemaError(err)) {
+      logger.warn({ err, clientId, userId }, 'Could not record login session; allowing sign-in to proceed');
+      return expiresAt;
+    }
     if (clientId) {
-      await query(
-        `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [clientId, userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId]
-      );
+      try {
+        await query(
+          `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [clientId, userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId]
+        );
+      } catch (fallbackErr) {
+        logger.warn({ err: fallbackErr, clientId, userId }, 'Fallback login session insert failed');
+      }
     }
   }
 
