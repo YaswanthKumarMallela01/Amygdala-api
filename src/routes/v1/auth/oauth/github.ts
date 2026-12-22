@@ -166,20 +166,18 @@ router.get('/callback', async (req, res) => {
       ttlMinutes * 60
     );
 
-    // Record login session in tenant_login_sessions if client_id is present (supersedes same-device past login)
-    if (clientId) {
-      const ip = req.ip || req.connection?.remoteAddress || null;
-      await createTenantLoginSession({
-        clientId,
-        userId,
-        userEmail: profile.email,
-        userName: userName || null,
-        ipAddress: ip,
-        deviceInfo,
-        familyId,
-        ttlMinutes,
-      });
-    }
+    // Record login session for both tenant apps and Amygdala platform (client_id IS NULL)
+    const ip = req.ip || req.connection?.remoteAddress || null;
+    await createTenantLoginSession({
+      clientId: clientId || null,
+      userId,
+      userEmail: profile.email,
+      userName: userName || null,
+      ipAddress: ip,
+      deviceInfo,
+      familyId,
+      ttlMinutes,
+    });
     
     // Redirect back to client's redirect_uri or Amygdala internal callback
     const targetRedirect = redirectUri || `${env.APP_BASE_URL}/auth/callback`;

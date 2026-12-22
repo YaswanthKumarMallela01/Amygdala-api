@@ -3017,6 +3017,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span>Profile</span>
         </div>
+        <div class="nav-item" id="drawer-menu-admin" style="display: none;" onclick="navigate('admin'); closeMobileDrawer();">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 7v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>Platform Admin</span>
+        </div>
         <div class="nav-item" id="drawer-menu-settings" onclick="navigate('settings'); closeMobileDrawer();">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Settings</span>
@@ -3106,7 +3110,11 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span>Profile</span>
           </div>
-          <div class="nav-item" id="menu-settings" onclick="navigate('settings')">
+          <div class="nav-item" id="menu-admin" style="display: none;" onclick="navigate('admin')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 7v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>Platform Admin</span>
+        </div>
+        <div class="nav-item" id="menu-settings" onclick="navigate('settings')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span>Settings</span>
           </div>
@@ -3935,6 +3943,89 @@
         <!-- ====================================================================
              SECTION 6: SETTINGS VIEW
              ==================================================================== -->
+        <!-- ====================================================================
+             SECTION: OWNER PLATFORM ADMIN (Amygdala's Own Users & Sessions)
+             ==================================================================== -->
+        <div id="section-admin" style="display: none; flex-direction: column; gap: 24px;">
+          <div class="welcome-header-card" style="flex-wrap: wrap; gap: 14px;">
+            <div>
+              <h1>Platform Admin Console</h1>
+              <p>Owner-only view of users signed up and logged into Amygdala itself (separate from tenant project apps).</p>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button class="btn-outline-project" id="btnExportAdminExcel" onclick="exportAdminExcel()">Export Excel (.xlsx)</button>
+              <button class="btn-create-key-primary" onclick="loadAdminDashboard(true)">Refresh All</button>
+            </div>
+          </div>
+
+          <div class="tenant-stats-row">
+            <div class="tenant-stat-card">
+              <div class="tenant-stat-val" id="adminTotalUsers">—</div>
+              <div class="tenant-stat-label">Amygdala Users</div>
+              <div style="font-size:11px;color:#f0b8a8;margin-top:4px;min-height:14px;" id="adminBlockedSummary"></div>
+            </div>
+            <div class="tenant-stat-card">
+              <div class="tenant-stat-val" id="adminActiveSessions">—</div>
+              <div class="tenant-stat-label">Active Sessions</div>
+            </div>
+            <div class="tenant-stat-card">
+              <div class="tenant-stat-val" id="adminLoginsToday">—</div>
+              <div class="tenant-stat-label">Logins Today</div>
+            </div>
+            <div class="tenant-stat-card">
+              <div class="tenant-stat-val" id="adminTotalPastUsers">—</div>
+              <div class="tenant-stat-label">Past Users</div>
+            </div>
+          </div>
+
+          <div class="tenant-panel">
+            <div class="tenant-panel-header">
+              <div class="tenant-panel-title">
+                Amygdala Registered Users
+                <span class="tenant-panel-badge" id="adminUserCount">0</span>
+              </div>
+              <button class="btn-refresh-tenant" onclick="loadAdminUsers(true)">Refresh</button>
+            </div>
+            <div id="adminUsersContainer">
+              <div class="tenant-empty-state">Loading Amygdala platform users...</div>
+            </div>
+          </div>
+
+          <div class="tenant-panel">
+            <div class="tenant-panel-header" style="flex-wrap: wrap; gap: 10px;">
+              <div class="tenant-panel-title">
+                Amygdala Login Sessions
+                <span class="tenant-panel-badge" id="adminSessionCount">0</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="session-filter-tabs">
+                  <button type="button" class="session-filter-btn admin-sess-filter active" data-filter="active" onclick="setAdminSessionFilter('active')">Active</button>
+                  <button type="button" class="session-filter-btn admin-sess-filter" data-filter="all" onclick="setAdminSessionFilter('all')">All</button>
+                  <button type="button" class="session-filter-btn admin-sess-filter" data-filter="expired" onclick="setAdminSessionFilter('expired')">Expired</button>
+                  <button type="button" class="session-filter-btn admin-sess-filter" data-filter="revoked" onclick="setAdminSessionFilter('revoked')">Revoked</button>
+                </div>
+                <button class="btn-refresh-tenant" onclick="loadAdminSessions(true)">Refresh</button>
+              </div>
+            </div>
+            <div id="adminSessionsContainer">
+              <div class="tenant-empty-state">Loading platform sessions...</div>
+            </div>
+          </div>
+
+          <div class="tenant-panel">
+            <div class="tenant-panel-header">
+              <div class="tenant-panel-title">
+                Amygdala Past Users (Archived)
+                <span class="tenant-panel-badge" id="adminPastUsersCount">0</span>
+              </div>
+              <button class="btn-refresh-tenant" onclick="loadAdminPastUsers(true)">Refresh</button>
+            </div>
+            <div id="adminPastUsersContainer">
+              <div class="tenant-empty-state">No archived platform users yet.</div>
+            </div>
+          </div>
+        </div>
+
         <div id="section-settings" style="display: none; flex-direction: column; gap: 24px;">
           <div class="welcome-header-card">
             <div>
@@ -5161,6 +5252,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
           loadUserProfile();
           loadKeys();
           loadTenantData();
+        checkPlatformAdminAccess();
           switchSnippet('curl');
           return;
         }
@@ -5184,7 +5276,8 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       const activeMobItem = document.getElementById('mob-nav-' + viewName);
       if (activeMobItem) activeMobItem.classList.add('active');
 
-      const sections = ['dash', 'projects', 'keys', 'mfa', 'profile', 'settings', 'tokens', 'docs'];
+      const sections = ['dash', 'projects', 'keys', 'mfa', 'profile', 'settings', 'tokens', 'docs', 'admin'];
+      if (viewName === 'admin') loadAdminDashboard();
       sections.forEach(s => {
         const el = document.getElementById('section-' + s);
         if (el) el.style.display = (s === viewName) ? 'flex' : 'none';
@@ -6017,6 +6110,10 @@ export class AmygdalaClient {
       session.accessToken = '';
       session.refreshToken = '';
       currentUserProfile = null;
+      const admNav = document.getElementById('menu-admin');
+      if (admNav) admNav.style.display = 'none';
+      const admDrw = document.getElementById('drawer-menu-admin');
+      if (admDrw) admDrw.style.display = 'none';
       localStorage.removeItem('amygdala_access_token');
       localStorage.removeItem('amygdala_refresh_token');
       localStorage.removeItem('amygdala_login_time');
@@ -7018,6 +7115,254 @@ export class AmygdalaClient {
           btn.disabled = false;
           btn.innerHTML = prevHtml;
         }
+      }
+    }
+
+    let cachedAdminSessions = [];
+    let currentAdminSessionFilter = 'active';
+    let isPlatformOwner = false;
+
+    async function checkPlatformAdminAccess() {
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/overview');
+        const ok = !!(res && res.ok);
+        isPlatformOwner = ok;
+        const nav = document.getElementById('menu-admin');
+        const drw = document.getElementById('drawer-menu-admin');
+        if (nav) nav.style.display = ok ? '' : 'none';
+        if (drw) drw.style.display = ok ? '' : 'none';
+        if (ok) {
+          const data = await res.json();
+          updateAdminOverviewCards(data);
+        }
+      } catch (e) {
+        isPlatformOwner = false;
+      }
+    }
+
+    function updateAdminOverviewCards(data) {
+      if (!data) return;
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('adminTotalUsers', data.totalUsers ?? 0);
+      set('adminActiveSessions', data.activeSessions ?? 0);
+      set('adminLoginsToday', data.loginsToday ?? 0);
+      set('adminTotalPastUsers', data.totalPastUsers ?? 0);
+      const blk = document.getElementById('adminBlockedSummary');
+      if (blk) blk.textContent = (data.blockedUsers || 0) > 0 ? (data.blockedUsers + ' blocked') : '';
+    }
+
+    async function loadAdminDashboard(showNotice = false) {
+      if (!isPlatformOwner) return;
+      const actId = showNotice ? beginActivity('Refreshing Platform Admin data...') : null;
+      try {
+        const ovRes = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/overview');
+        if (ovRes && ovRes.ok) updateAdminOverviewCards(await ovRes.json());
+        await Promise.all([loadAdminUsers(false), loadAdminSessions(false), loadAdminPastUsers(false)]);
+        if (actId) endActivity(actId, 'Platform Admin refreshed');
+      } catch (e) {
+        if (actId) endActivity(actId, 'Failed to refresh admin console', true);
+      }
+    }
+
+    async function loadAdminUsers(showNotice = false) {
+      const container = document.getElementById('adminUsersContainer');
+      if (!container) return;
+      const actId = showNotice ? beginActivity('Refreshing Amygdala users...') : null;
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/users');
+        if (!res || !res.ok) throw new Error('Forbidden');
+        const data = await res.json();
+        const users = data.users || [];
+        const badge = document.getElementById('adminUserCount');
+        if (badge) badge.textContent = users.length;
+        if (users.length === 0) {
+          container.innerHTML = '<div class="tenant-empty-state">No platform users found.</div>';
+        } else {
+          let html = '<div style="overflow-x:auto;"><table class="tenant-table"><thead><tr><th>Name</th><th>Email</th><th class="hide-mobile">Provider</th><th class="hide-mobile">Projects</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>';
+          users.forEach(u => {
+            const joined = u.created_at ? new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+            const isBlocked = !!u.is_blocked;
+            const status = isBlocked
+              ? '<span class="session-status revoked" title="' + escapeHtml(u.blocked_reason || 'Blocked') + '">blocked</span>'
+              : '<span class="session-status active">active</span>';
+            const isSelf = currentUserProfile && currentUserProfile.id === u.id;
+            let actions = '<span style="font-size:11px;color:var(--text-dim);">Owner</span>';
+            if (!isSelf) {
+              actions = '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                (isBlocked
+                  ? '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;color:#a9cdb8;border-color:rgba(62,142,126,0.5);" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="unblockAdminUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
+                  : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="blockAdminUser(this.dataset.userId, this.dataset.email)">Block</button>') +
+                '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="archiveAdminUser(this.dataset.userId, this.dataset.email)">Archive</button>' +
+                '</div>';
+            }
+            html += '<tr><td style="font-weight:600;color:var(--text);">' + (u.name ? escapeHtml(u.name) : '—') + '</td>';
+            html += '<td>' + escapeHtml(u.email) + '</td>';
+            html += '<td class="hide-mobile">' + formatProvidersBadge(u.oauth_providers) + '</td>';
+            html += '<td class="hide-mobile">' + (u.project_count ?? 0) + '</td>';
+            html += '<td>' + status + '</td>';
+            html += '<td>' + joined + '</td>';
+            html += '<td>' + actions + '</td></tr>';
+          });
+          html += '</tbody></table></div>';
+          container.innerHTML = html;
+        }
+        if (actId) endActivity(actId, 'Amygdala users refreshed (' + users.length + ')');
+      } catch (e) {
+        if (actId) endActivity(actId, 'Failed to load platform users', true);
+        container.innerHTML = '<div class="tenant-empty-state" style="color:var(--danger);">Owner access required.</div>';
+      }
+    }
+
+    function setAdminSessionFilter(f) {
+      currentAdminSessionFilter = f || 'active';
+      document.querySelectorAll('.admin-sess-filter').forEach(b => b.classList.toggle('active', b.dataset.filter === currentAdminSessionFilter));
+      renderAdminSessionsTable();
+    }
+
+    function renderAdminSessionsTable() {
+      const container = document.getElementById('adminSessionsContainer');
+      if (!container) return;
+      const activeCount = cachedAdminSessions.filter(s => s.status === 'active').length;
+      const badge = document.getElementById('adminSessionCount');
+      if (badge) badge.textContent = activeCount;
+      const rows = currentAdminSessionFilter === 'all' ? cachedAdminSessions : cachedAdminSessions.filter(s => s.status === currentAdminSessionFilter);
+      if (rows.length === 0) {
+        container.innerHTML = '<div class="tenant-empty-state">No ' + escapeHtml(currentAdminSessionFilter) + ' platform sessions found.</div>';
+        return;
+      }
+      let html = '<div style="overflow-x:auto;"><table class="tenant-table"><thead><tr><th>User</th><th class="hide-mobile">Provider</th><th>IP</th><th class="hide-mobile">Device</th><th>Logged In</th><th class="hide-mobile">Expires</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+      rows.forEach(s => {
+        const loggedIn = s.logged_in_at ? new Date(s.logged_in_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+        const exp = s.expires_at ? new Date(s.expires_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+        const userLabel = s.user_name ? '<div style="font-weight:700;color:var(--text);">' + escapeHtml(s.user_name) + '</div><div style="font-size:11.5px;color:var(--text-muted);">' + escapeHtml(s.user_email) + '</div>' : escapeHtml(s.user_email);
+        const btn = s.status === 'active'
+          ? '<button class="btn-revoke-session" data-session-id="' + escapeHtml(s.id) + '" onclick="revokeAdminSession(this.dataset.sessionId)">Revoke</button>'
+          : '—';
+        html += '<tr><td>' + userLabel + '</td><td class="hide-mobile">' + formatProvidersBadge(s.oauth_providers) + '</td><td class="mono">' + escapeHtml(s.ip_address || '—') + '</td><td class="hide-mobile" title="' + escapeHtml(s.device_info || '') + '">' + escapeHtml(formatDeviceSummary(s.device_info)) + '</td><td>' + loggedIn + '</td><td class="hide-mobile" style="font-size:11.5px;color:var(--text-muted);">' + exp + '</td><td><span class="session-status ' + escapeHtml(s.status) + '">' + escapeHtml(s.status) + '</span></td><td>' + btn + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+    }
+
+    async function loadAdminSessions(showNotice = false) {
+      const actId = showNotice ? beginActivity('Refreshing platform sessions...') : null;
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/sessions');
+        if (!res || !res.ok) throw new Error('Failed');
+        const data = await res.json();
+        cachedAdminSessions = data.sessions || [];
+        renderAdminSessionsTable();
+        if (actId) endActivity(actId, 'Platform sessions refreshed');
+      } catch (e) {
+        if (actId) endActivity(actId, 'Failed to refresh platform sessions', true);
+      }
+    }
+
+    async function loadAdminPastUsers(showNotice = false) {
+      const container = document.getElementById('adminPastUsersContainer');
+      if (!container) return;
+      const actId = showNotice ? beginActivity('Refreshing archived platform users...') : null;
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/past-users');
+        if (!res || !res.ok) throw new Error('Failed');
+        const data = await res.json();
+        const rows = data.pastUsers || [];
+        const badge = document.getElementById('adminPastUsersCount');
+        if (badge) badge.textContent = rows.length;
+        if (rows.length === 0) {
+          container.innerHTML = '<div class="tenant-empty-state">No archived platform users yet.</div>';
+        } else {
+          let html = '<div style="overflow-x:auto;"><table class="tenant-table"><thead><tr><th>Email</th><th>Name</th><th>Reason</th><th>Deleted</th></tr></thead><tbody>';
+          rows.forEach(u => {
+            html += '<tr><td style="font-weight:600;">' + escapeHtml(u.email) + '</td><td>' + escapeHtml(u.name || '—') + '</td><td>' + escapeHtml(u.deletion_reason || '—') + '</td><td>' + (u.deleted_at ? new Date(u.deleted_at).toLocaleString() : '—') + '</td></tr>';
+          });
+          html += '</tbody></table></div>';
+          container.innerHTML = html;
+        }
+        if (actId) endActivity(actId, 'Archived platform users refreshed');
+      } catch (e) {
+        if (actId) endActivity(actId, 'Failed to refresh archived users', true);
+      }
+    }
+
+    async function revokeAdminSession(sessionId) {
+      if (!confirm('Revoke this Amygdala user session immediately?')) return;
+      const actId = beginActivity('Revoking platform session...');
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/sessions/' + sessionId, { method: 'DELETE' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Revoke failed');
+        endActivity(actId, data.message || 'Platform session revoked');
+        loadAdminDashboard(false);
+      } catch (e) {
+        endActivity(actId, e.message, true);
+      }
+    }
+
+    async function blockAdminUser(userId, email) {
+      const reason = prompt('Globally block ' + (email || 'this user') + ' from Amygdala & integrated apps?\nOptional reason:', '');
+      if (reason === null) return;
+      const actId = beginActivity('Blocking platform user...');
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/users/' + userId + '/block', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: reason.trim() || undefined, scope: 'global' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Block failed');
+        endActivity(actId, data.message || 'Platform user blocked');
+        loadAdminDashboard(false);
+      } catch (e) {
+        endActivity(actId, e.message, true);
+      }
+    }
+
+    async function unblockAdminUser(userId, email) {
+      if (!confirm('Unblock ' + (email || 'this user') + '?')) return;
+      const actId = beginActivity('Unblocking platform user...');
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/users/' + userId + '/unblock', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Unblock failed');
+        endActivity(actId, data.message || 'Platform user unblocked');
+        loadAdminDashboard(false);
+      } catch (e) {
+        endActivity(actId, e.message, true);
+      }
+    }
+
+    async function archiveAdminUser(userId, email) {
+      if (!confirm('Archive ' + (email || 'this user') + ' into Past Users and revoke their access?')) return;
+      const actId = beginActivity('Archiving platform user...');
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/users/' + userId, { method: 'DELETE' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Archive failed');
+        endActivity(actId, data.message || 'User archived');
+        loadAdminDashboard(false);
+      } catch (e) {
+        endActivity(actId, e.message, true);
+      }
+    }
+
+    async function exportAdminExcel() {
+      const actId = beginActivity('Exporting Platform Admin workbook (.xlsx)...');
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/export.xlsx');
+        if (!res || !res.ok) throw new Error('Export failed');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'amygdala-platform-admin-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        endActivity(actId, 'Exported Platform Admin Excel workbook');
+      } catch (e) {
+        endActivity(actId, 'Export failed: ' + e.message, true);
       }
     }
 

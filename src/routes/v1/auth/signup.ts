@@ -61,18 +61,16 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
       ttlMinutes * 60
     );
 
-    if (clientId) {
-      await createTenantLoginSession({
-        clientId,
-        userId: user.id,
-        userEmail: user.email,
-        userName: user.name,
-        ipAddress: req.ip || null,
-        deviceInfo,
-        familyId,
-        ttlMinutes,
-      });
-    }
+    await createTenantLoginSession({
+      clientId,
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.name,
+      ipAddress: req.ip || null,
+      deviceInfo,
+      familyId,
+      ttlMinutes,
+    });
 
     setRefreshCookie(req, res, refreshToken);
     res.json({ accessToken, refreshToken, expiresAt: expiresAt.toISOString(), user: { id: user.id, email: user.email, name: user.name || null } });

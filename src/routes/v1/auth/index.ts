@@ -14,6 +14,7 @@ import googleOAuthRouter from './oauth/google';
 import githubOAuthRouter from './oauth/github';
 import keysRouter from './keys';
 import projectsRouter from './projects';
+import adminRouter from './admin';
 import { createRateLimiter } from '../../../middleware/rate-limit';
 
 const router = Router();
@@ -30,6 +31,7 @@ router.use('/reset-password', authEndpointLimiter, resetPasswordRouter);
 router.use('/me', meRouter);
 router.use('/keys', keysRouter);
 router.use('/projects', projectsRouter);
+router.use('/admin', adminRouter);
 router.use('/.well-known/jwks.json', jwksRouter);
 router.use('/mfa/enroll', mfaEnrollRouter);
 router.use('/mfa/verify', authEndpointLimiter, mfaVerifyRouter);

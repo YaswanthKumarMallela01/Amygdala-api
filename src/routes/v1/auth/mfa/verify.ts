@@ -74,18 +74,16 @@ router.post('/', validate(bodySchema), async (req, res) => {
         { sub: userId, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId },
         ttlMinutes * 60
       );
-      if (req.apiClient?.id) {
-        await createTenantLoginSession({
-          clientId: req.apiClient.id,
-          userId,
-          userEmail: user.email,
-          userName: user.name || null,
-          ipAddress: req.ip || null,
-          deviceInfo: deviceInfo || null,
-          familyId,
-          ttlMinutes,
-        });
-      }
+      await createTenantLoginSession({
+        clientId: req.apiClient?.id || null,
+        userId,
+        userEmail: user.email,
+        userName: user.name || null,
+        ipAddress: req.ip || null,
+        deviceInfo: deviceInfo || null,
+        familyId,
+        ttlMinutes,
+      });
       return res.json({ accessToken, refreshToken: rawToken, expiresAt: expiresAt.toISOString() });
     }
     
