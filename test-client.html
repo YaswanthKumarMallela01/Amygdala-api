@@ -2937,7 +2937,6 @@
 
     /* Elevated Pure White Cards */
     html[data-theme="light"] .login-container,
-    html[data-theme="light"] .welcome-header-card,
     html[data-theme="light"] .profile-banner-card,
     html[data-theme="light"] .stat-card-box,
     html[data-theme="light"] .stat-card-new,
@@ -3347,6 +3346,21 @@
     html[data-theme="light"] .code-box-container [style*="color: #d0e6d9"],
     html[data-theme="light"] .code-display-box [style*="color: #d0e6d9"] {
       color: #d0e6d9 !important;
+    }
+
+    /* Issue #23: Keep section title headers frameless with zero sharp rectangle edges */
+    html[data-theme="light"] .welcome-header-card {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      padding: 4px 0 !important;
+    }
+    html[data-theme="light"] .celestial-arc {
+      opacity: 0.35 !important;
+    }
+    html[data-theme="light"] [style*="border-bottom: 1px solid rgba(255,255,255,0.06)"] {
+      border-bottom-color: #e6ecea !important;
     }
   </style>
 </head>
