@@ -20,12 +20,13 @@ import {
   DEFAULT_SESSION_TTL_MINUTES,
 } from '../../../services/session-policy.service';
 
-import { ensureOtpSchema } from '../../../services/otp.service';
+import { ensureOtpSchema, ensurePendingSignupsSchema } from '../../../services/otp.service';
 
 const projectSettingsSchema = z.object({
   sessionTtlMinutes: z.coerce.number().int().min(MIN_SESSION_TTL_MINUTES).max(MAX_SESSION_TTL_MINUTES),
   revokeExistingSessions: z.boolean().optional(),
   requireLoginOtp: z.boolean().optional(),
+  requireSignupOtp: z.boolean().optional(),
 });
 
 const router = Router();
@@ -92,12 +93,14 @@ router.get('/', async (req, res) => {
     let projects: any[];
     try {
       const result = await query(
-        'SELECT id, name, description, environment, allowed_origins, session_ttl_minutes, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
+        'SELECT id, name, description, environment, allowed_origins, session_ttl_minutes, COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
         [userId]
       );
       projects = result.rows.map((r) => ({
         ...r,
         session_ttl_minutes: r.session_ttl_minutes || DEFAULT_SESSION_TTL_MINUTES,
+        require_login_otp: !!r.require_login_otp,
+        require_signup_otp: !!r.require_signup_otp,
       }));
     } catch (err) {
       if (!isMissingColumnError(err)) throw err;
@@ -110,6 +113,8 @@ router.get('/', async (req, res) => {
         description: null,
         environment: 'production',
         session_ttl_minutes: DEFAULT_SESSION_TTL_MINUTES,
+        require_login_otp: false,
+        require_signup_otp: false,
       }));
     }
 
@@ -437,22 +442,27 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
   try {
     await ensureSessionPolicySchema();
     await ensureOtpSchema();
+    await ensurePendingSignupsSchema();
 
     const ownership = await query('SELECT id, name FROM api_clients WHERE id = $1 AND user_id = $2', [projectId, userId]);
     if (ownership.rows.length === 0) return res.status(403).json({ error: 'Forbidden' });
 
-    const { sessionTtlMinutes, revokeExistingSessions, requireLoginOtp } = req.body;
+    const { sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp } = req.body;
+    const updates: string[] = ['session_ttl_minutes = $1'];
+    const params: any[] = [sessionTtlMinutes];
     if (typeof requireLoginOtp === 'boolean') {
-      await query(
-        'UPDATE api_clients SET session_ttl_minutes = $1, require_login_otp = $2 WHERE id = $3 AND user_id = $4',
-        [sessionTtlMinutes, requireLoginOtp, projectId, userId]
-      );
-    } else {
-      await query(
-        'UPDATE api_clients SET session_ttl_minutes = $1 WHERE id = $2 AND user_id = $3',
-        [sessionTtlMinutes, projectId, userId]
-      );
+      params.push(requireLoginOtp);
+      updates.push(`require_login_otp = $${params.length}`);
     }
+    if (typeof requireSignupOtp === 'boolean') {
+      params.push(requireSignupOtp);
+      updates.push(`require_signup_otp = $${params.length}`);
+    }
+    params.push(projectId, userId);
+    await query(
+      `UPDATE api_clients SET ${updates.join(', ')} WHERE id = $${params.length - 1} AND user_id = $${params.length}`,
+      params
+    );
 
     let revokedCount = 0;
     if (revokeExistingSessions) {
@@ -495,7 +505,10 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
       message: revokeExistingSessions
         ? `Session auto-expiry set to ${label} and ${revokedCount} active session(s) revoked.`
         : `Session auto-expiry set to ${label}. Past sessions exceeding this limit were expired.`,
+      projectName: ownership.rows[0].name,
       sessionTtlMinutes,
+      requireLoginOtp: typeof requireLoginOtp === 'boolean' ? requireLoginOtp : undefined,
+      requireSignupOtp: typeof requireSignupOtp === 'boolean' ? requireSignupOtp : undefined,
       label,
       revokedCount,
     });
@@ -683,13 +696,28 @@ router.get('/:id/stats', async (req, res) => {
   }
 
   try {
-    const ownership = await query('SELECT id FROM api_clients WHERE id = $1 AND user_id = $2', [projectId, userId]);
+    const ownership = await query('SELECT id, name FROM api_clients WHERE id = $1 AND user_id = $2', [projectId, userId]);
     if (ownership.rows.length === 0) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
     await expireStaleSessions(projectId);
     const sessionTtlMinutes = await getClientSessionTtlMinutes(projectId);
+
+    let requireLoginOtp = false;
+    let requireSignupOtp = false;
+    try {
+      const flagRes = await query(
+        'SELECT COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp FROM api_clients WHERE id = $1',
+        [projectId]
+      );
+      if (flagRes.rows.length > 0) {
+        requireLoginOtp = !!flagRes.rows[0].require_login_otp;
+        requireSignupOtp = !!flagRes.rows[0].require_signup_otp;
+      }
+    } catch (err) {
+      if (!isMissingColumnError(err)) throw err;
+    }
 
     const totalUsersResult = await query('SELECT COUNT(*) FROM users WHERE client_id = $1', [projectId]);
     const totalUsers = parseInt(totalUsersResult.rows[0].count, 10);
@@ -716,7 +744,17 @@ router.get('/:id/stats', async (req, res) => {
       if (err?.code !== '42P01') throw err;
     }
 
-    res.json({ totalUsers, blockedUsers, activeSessions, loginsToday, totalPastUsers, sessionTtlMinutes });
+    res.json({
+      projectName: ownership.rows[0].name,
+      totalUsers,
+      blockedUsers,
+      activeSessions,
+      loginsToday,
+      totalPastUsers,
+      sessionTtlMinutes,
+      requireLoginOtp,
+      requireSignupOtp,
+    });
   } catch (err) {
     logger.error({ err }, 'Error fetching project stats');
     res.status(500).json({ error: 'Internal server error' });

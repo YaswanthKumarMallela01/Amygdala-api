@@ -129,8 +129,9 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
 
       if (!otp.delivered) {
         return res.status(503).json({
-          error: 'Could not deliver your sign-in OTP email. Please verify email provider settings (Resend domain or SMTP) and try again.',
+          error: 'Could not deliver your sign-in OTP email. Configure GMAIL_WEBAPP_URL, BREVO_API_KEY, or a verified Resend domain.',
           code: 'OTP_DELIVERY_FAILED',
+          projectName: appName,
         });
       }
 
@@ -144,9 +145,10 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
       return res.json({
         otpRequired: true,
         otpToken,
+        projectName: appName,
         maskedEmail: otp.maskedEmail,
         expiresInSeconds: otp.expiresInSeconds,
-        message: `A 6-digit verification code has been sent to ${otp.maskedEmail}.`,
+        message: `A 6-digit verification code for ${appName} has been sent to ${otp.maskedEmail}.`,
       });
     }
 
@@ -235,7 +237,8 @@ router.post('/resend-otp', validate(resendOtpSchema), async (req, res) => {
     }
 
     res.json({
-      message: `A new verification code has been sent to ${resent.maskedEmail}.`,
+      projectName: appName,
+      message: `A new verification code for ${appName} has been sent to ${resent.maskedEmail}.`,
       expiresInSeconds: resent.expiresInSeconds,
       maskedEmail: resent.maskedEmail,
     });

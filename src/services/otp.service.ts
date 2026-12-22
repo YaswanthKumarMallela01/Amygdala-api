@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { query } from '../db/client';
 import { hashToken } from '../utils/crypto';
-import { sendLoginOtpEmail, sendSignupOtpEmail } from './email.service';
+import { sendLoginOtpEmail, sendSignupOtpEmail, sendProjectOtpEmail } from './email.service';
 import { logger } from '../utils/logger';
 
 export const OTP_TTL_SECONDS = 300; // 5 minutes
@@ -352,4 +352,186 @@ export async function resendPendingSignupOtp(params: {
   }
 
   return { ok: true, expiresInSeconds: SIGNUP_OTP_TTL_SECONDS, maskedEmail: maskEmail(row.email) };
+}
+
+export async function ensureProjectOtpSchema(): Promise<void> {
+  await query(`
+    CREATE TABLE IF NOT EXISTS project_otp_challenges (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      client_id UUID REFERENCES api_clients(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      purpose TEXT NOT NULL DEFAULT 'verification',
+      code_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      used BOOLEAN NOT NULL DEFAULT false,
+      expires_at TIMESTAMPTZ NOT NULL,
+      last_sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+}
+
+export async function createAndSendProjectOtp(params: {
+  clientId: string | null;
+  email: string;
+  projectName: string;
+  purpose: string;
+  ttlMinutes?: number;
+}): Promise<{ challengeId: string; maskedEmail: string; expiresInSeconds: number; delivered: boolean; error?: string }> {
+  await ensureProjectOtpSchema();
+  const { clientId, email, projectName, purpose } = params;
+  const safeTtlMin = Math.max(1, Math.min(30, Math.round(Number(params.ttlMinutes) || 10)));
+  const ttlSeconds = safeTtlMin * 60;
+
+  if (clientId) {
+    await query(
+      'UPDATE project_otp_challenges SET used = true WHERE client_id = $1 AND LOWER(email) = LOWER($2) AND purpose = $3 AND used = false',
+      [clientId, email, purpose]
+    );
+  } else {
+    await query(
+      'UPDATE project_otp_challenges SET used = true WHERE client_id IS NULL AND LOWER(email) = LOWER($1) AND purpose = $2 AND used = false',
+      [email, purpose]
+    );
+  }
+
+  const code = generateOtpCode();
+  const codeHash = hashToken(code);
+  const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
+
+  const inserted = await query(
+    `INSERT INTO project_otp_challenges (client_id, email, purpose, code_hash, expires_at, last_sent_at)
+     VALUES ($1, $2, $3, $4, $5, now())
+     RETURNING id`,
+    [clientId, email, purpose, codeHash, expiresAt]
+  );
+
+  const challengeId: string = inserted.rows[0].id;
+  const delivery = await sendProjectOtpEmail(email, code, projectName, purpose, safeTtlMin);
+  if (!delivery.delivered) {
+    logger.warn({ clientId, projectName, providerError: delivery.error }, 'Project OTP email delivery failed');
+  } else {
+    logger.info({ clientId, projectName, provider: delivery.provider }, 'Project OTP email dispatched');
+  }
+
+  return {
+    challengeId,
+    maskedEmail: maskEmail(email),
+    expiresInSeconds: ttlSeconds,
+    delivered: delivery.delivered,
+    error: delivery.error,
+  };
+}
+
+export async function verifyProjectOtp(params: {
+  challengeId: string;
+  clientId: string | null;
+  code: string;
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  error?: string;
+  challenge?: { email: string; purpose: string };
+}> {
+  await ensureProjectOtpSchema();
+  const cleanCode = String(params.code || '').trim();
+  if (!/^\d{6}$/.test(cleanCode)) {
+    return { ok: false, status: 400, error: 'Enter a valid 6-digit verification code.' };
+  }
+
+  const res = params.clientId
+    ? await query(
+        'SELECT id, email, purpose, code_hash, attempts, used, expires_at FROM project_otp_challenges WHERE id = $1 AND client_id = $2',
+        [params.challengeId, params.clientId]
+      )
+    : await query(
+        'SELECT id, email, purpose, code_hash, attempts, used, expires_at FROM project_otp_challenges WHERE id = $1 AND client_id IS NULL',
+        [params.challengeId]
+      );
+
+  if (res.rows.length === 0) {
+    return { ok: false, status: 401, error: 'Verification challenge not found. Please request a new code.' };
+  }
+
+  const row = res.rows[0];
+  if (row.used) {
+    return { ok: false, status: 401, error: 'This verification code has already been used or invalidated.' };
+  }
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    await query('UPDATE project_otp_challenges SET used = true WHERE id = $1', [row.id]);
+    return { ok: false, status: 401, error: 'Verification code expired. Please request a new code.' };
+  }
+  if (row.attempts >= OTP_MAX_ATTEMPTS) {
+    await query('UPDATE project_otp_challenges SET used = true WHERE id = $1', [row.id]);
+    return { ok: false, status: 429, error: 'Too many invalid attempts. Please request a new code.' };
+  }
+
+  const submittedHash = hashToken(cleanCode);
+  if (!hashesEqual(submittedHash, row.code_hash)) {
+    const nextAttempts = Number(row.attempts) + 1;
+    const exhausted = nextAttempts >= OTP_MAX_ATTEMPTS;
+    await query('UPDATE project_otp_challenges SET attempts = $1, used = $2 WHERE id = $3', [nextAttempts, exhausted, row.id]);
+    return {
+      ok: false,
+      status: exhausted ? 429 : 401,
+      error: exhausted
+        ? 'Too many invalid attempts. Please request a new code.'
+        : `Invalid verification code. ${OTP_MAX_ATTEMPTS - nextAttempts} attempt(s) remaining.`,
+    };
+  }
+
+  await query('UPDATE project_otp_challenges SET used = true WHERE id = $1', [row.id]);
+  return { ok: true, challenge: { email: row.email, purpose: row.purpose } };
+}
+
+export async function resendProjectOtp(params: {
+  challengeId: string;
+  clientId: string | null;
+  projectName: string;
+  ttlMinutes?: number;
+}): Promise<{ ok: boolean; status?: number; error?: string; expiresInSeconds?: number; maskedEmail?: string; purpose?: string }> {
+  await ensureProjectOtpSchema();
+  const res = params.clientId
+    ? await query(
+        'SELECT id, email, purpose, used, last_sent_at FROM project_otp_challenges WHERE id = $1 AND client_id = $2',
+        [params.challengeId, params.clientId]
+      )
+    : await query(
+        'SELECT id, email, purpose, used, last_sent_at FROM project_otp_challenges WHERE id = $1 AND client_id IS NULL',
+        [params.challengeId]
+      );
+
+  if (res.rows.length === 0 || res.rows[0].used) {
+    return { ok: false, status: 401, error: 'Verification session expired. Please request a new code.' };
+  }
+
+  const row = res.rows[0];
+  const elapsedSec = (Date.now() - new Date(row.last_sent_at).getTime()) / 1000;
+  if (elapsedSec < OTP_RESEND_COOLDOWN_SECONDS) {
+    const wait = Math.ceil(OTP_RESEND_COOLDOWN_SECONDS - elapsedSec);
+    return { ok: false, status: 429, error: `Please wait ${wait}s before requesting a new code.` };
+  }
+
+  const safeTtlMin = Math.max(1, Math.min(30, Math.round(Number(params.ttlMinutes) || 10)));
+  const ttlSeconds = safeTtlMin * 60;
+  const code = generateOtpCode();
+  const codeHash = hashToken(code);
+  const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
+
+  await query(
+    'UPDATE project_otp_challenges SET code_hash = $1, attempts = 0, expires_at = $2, last_sent_at = now() WHERE id = $3',
+    [codeHash, expiresAt, row.id]
+  );
+
+  const delivery = await sendProjectOtpEmail(row.email, code, params.projectName, row.purpose, safeTtlMin);
+  if (!delivery.delivered) {
+    return { ok: false, status: 503, error: 'Could not send verification email right now. Please try again.' };
+  }
+
+  return {
+    ok: true,
+    expiresInSeconds: ttlSeconds,
+    maskedEmail: maskEmail(row.email),
+    purpose: row.purpose,
+  };
 }

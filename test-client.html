@@ -4340,6 +4340,10 @@
                   <option value="days" selected>Days</option>
                 </select>
                 <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
+                  <input id="requireSignupOtpCheckbox" type="checkbox">
+                  Require Email OTP on signup
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
                   <input id="requireLoginOtpCheckbox" type="checkbox">
                   Require Email OTP on sign-in
                 </label>
@@ -6946,6 +6950,10 @@ export class AmygdalaClient {
       if (nameIn) nameIn.value = '';
       const emailIn = document.getElementById('profileEmailInput');
       if (emailIn) emailIn.value = '';
+      ['requireLoginOtpCheckbox', 'requireSignupOtpCheckbox', 'revokeExistingOnPolicySave'].forEach(id => {
+        const cb = document.getElementById(id);
+        if (cb) cb.checked = false;
+      });
 
       // Always return navigation to Dashboard (never leave previous account's active tab open)
       document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
@@ -7538,6 +7546,10 @@ export class AmygdalaClient {
           const pastTotalEl = document.getElementById('tenantTotalPastUsers');
           if (pastTotalEl) pastTotalEl.textContent = data.totalPastUsers || 0;
           if (data.sessionTtlMinutes) syncSessionTtlControls(data.sessionTtlMinutes);
+          const loginOtpCb = document.getElementById('requireLoginOtpCheckbox');
+          if (loginOtpCb && typeof data.requireLoginOtp === 'boolean') loginOtpCb.checked = data.requireLoginOtp;
+          const signupOtpCb = document.getElementById('requireSignupOtpCheckbox');
+          if (signupOtpCb && typeof data.requireSignupOtp === 'boolean') signupOtpCb.checked = data.requireSignupOtp;
         }
       } catch (e) {
         /* suppressed internal error from browser console */
@@ -7620,6 +7632,7 @@ export class AmygdalaClient {
       }
       const revokeExistingSessions = !!document.getElementById('revokeExistingOnPolicySave')?.checked;
       const requireLoginOtp = !!document.getElementById('requireLoginOtpCheckbox')?.checked;
+      const requireSignupOtp = !!document.getElementById('requireSignupOtpCheckbox')?.checked;
       const taskId = beginActivity('Saving project security policy...');
       const btn = document.getElementById('btnSaveSessionPolicy');
       if (btn) btn.disabled = true;
@@ -7627,7 +7640,7 @@ export class AmygdalaClient {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/settings', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionTtlMinutes, revokeExistingSessions, requireLoginOtp })
+          body: JSON.stringify({ sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Could not save session policy');
