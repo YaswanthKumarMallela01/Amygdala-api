@@ -5,6 +5,7 @@ import { logger } from '../utils/logger';
 
 const resend = new Resend(env.RESEND_API_KEY);
 const RESEND_TIMEOUT_MS = 10000;
+const HTTPS_RELAY_TIMEOUT_MS = 12000;
 const SMTP_CONNECTION_TIMEOUT_MS = 5000;
 const SMTP_GREETING_TIMEOUT_MS = 5000;
 const SMTP_SOCKET_TIMEOUT_MS = 8000;
@@ -19,6 +20,11 @@ const CONSUMER_EMAIL_DOMAINS = new Set([
   'icloud.com',
 ]);
 
+function extractBareEmail(raw: string): string {
+  const m = raw.match(/<([^>]+)>/);
+  return (m ? m[1] : raw).trim();
+}
+
 function escapeHtml(value: string): string {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -31,8 +37,7 @@ function escapeHtml(value: string): string {
 function resolveResendFromAddress(): string {
   const rawFrom = (env.EMAIL_FROM || process.env.EMAIL_FROM || '').trim();
   if (rawFrom) {
-    const addrMatch = rawFrom.match(/<([^>]+)>/);
-    const addr = (addrMatch ? addrMatch[1] : rawFrom).trim().toLowerCase();
+    const addr = extractBareEmail(rawFrom).toLowerCase();
     const domain = addr.includes('@') ? addr.split('@')[1] : '';
     if (domain && !CONSUMER_EMAIL_DOMAINS.has(domain)) {
       return rawFrom;
@@ -43,6 +48,31 @@ function resolveResendFromAddress(): string {
     );
   }
   return 'Amygdala <onboarding@resend.dev>';
+}
+
+function resolveSenderEmail(fallbackUser: string): string {
+  const rawFrom = (env.EMAIL_FROM || process.env.EMAIL_FROM || '').trim();
+  if (rawFrom) {
+    const addr = extractBareEmail(rawFrom);
+    if (addr.includes('@')) return addr;
+  }
+  if (fallbackUser && fallbackUser.includes('@')) return fallbackUser;
+  return 'amygdala.auth@gmail.com';
+}
+
+function isSmtpNetworkBlockError(errMsg: string): boolean {
+  return /timed?\s*out|etimedout|enetunreach|econnrefused|ehostunreach|socket close/i.test(errMsg);
+}
+
+function sanitizeProviderError(msg: string | undefined, secrets: string[]): string {
+  if (!msg) return 'Unknown error';
+  let out = String(msg).replace(/\s+/g, ' ').trim().slice(0, 220);
+  for (const s of secrets) {
+    if (s && s.length >= 6) {
+      out = out.split(s).join('[REDACTED]');
+    }
+  }
+  return out;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
@@ -63,17 +93,19 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 
 export interface EmailDeliveryResult {
   delivered: boolean;
-  provider?: 'smtp' | 'resend';
+  provider?: 'gmail_webapp' | 'brevo' | 'smtp' | 'resend';
   error?: string;
 }
 
 /**
- * Shared delivery pipeline:
- * 1) Primary: Configured Gmail SMTP (amygdala.auth@gmail.com + App Password) on port 465 SSL
- *    with strict short timeouts (5s/5s/8s) so emails come directly from amygdala.auth@gmail.com
- *    whenever SMTP is reachable, and fail fast if a host firewall blocks outbound SMTP.
- * 2) Fallback: Resend HTTPS API (port 443) using a verified sender or onboarding@resend.dev
- *    with reply_to set to SMTP_USER.
+ * Shared delivery pipeline (prioritizing HTTPS port 443 relays so free hosts
+ * like Render Free that block outbound SMTP ports 25/465/587 still deliver reliably):
+ * 1) Google Apps Script Web App HTTPS relay (GMAIL_WEBAPP_URL + optional GMAIL_WEBAPP_SECRET):
+ *    Sends directly from amygdala.auth@gmail.com over HTTPS port 443 with no custom domain.
+ * 2) Brevo Transactional Email API (BREVO_API_KEY) over HTTPS port 443:
+ *    Supports single-sender verified amygdala.auth@gmail.com without a custom domain.
+ * 3) Gmail SMTP (smtp.gmail.com:465 SSL, then 587 STARTTLS) when outbound SMTP is open.
+ * 4) Resend HTTPS API (port 443) using a verified domain or onboarding@resend.dev fallback.
  */
 async function deliverEmail(params: {
   to: string;
@@ -86,51 +118,157 @@ async function deliverEmail(params: {
   const { to, subject, text, html, kind, appName } = params;
   const smtpUser = (env.SMTP_USER || process.env.SMTP_USER || '').trim();
   const smtpPass = (env.SMTP_PASS || process.env.SMTP_PASS || '').trim();
-  let smtpErrorMsg: string | undefined;
+  const gmailWebAppUrl = (env.GMAIL_WEBAPP_URL || process.env.GMAIL_WEBAPP_URL || '').trim();
+  const gmailWebAppSecret = (env.GMAIL_WEBAPP_SECRET || process.env.GMAIL_WEBAPP_SECRET || '').trim();
+  const brevoApiKey = (env.BREVO_API_KEY || process.env.BREVO_API_KEY || '').trim();
+  const senderEmail = resolveSenderEmail(smtpUser);
+  const secretsToScrub = [smtpPass, gmailWebAppSecret, brevoApiKey, env.RESEND_API_KEY];
+  const errors: string[] = [];
 
-  if (smtpUser && smtpPass) {
-    const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
-      greetingTimeout: SMTP_GREETING_TIMEOUT_MS,
-      socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass,
-      },
-    });
-
-    try {
-      await withTimeout(
-        transporter.sendMail({
-          from: `"Amygdala Security" <${smtpUser}>`,
-          replyTo: smtpUser,
-          to,
-          subject,
-          text,
-          html,
-          headers: {
-            'Auto-Submitted': 'auto-generated',
-            'X-Auto-Response-Suppress': 'All',
-          },
-        }),
-        SMTP_SOCKET_TIMEOUT_MS + 2000,
-        'Gmail SMTP'
-      );
-      logger.info({ provider: 'smtp', kind, from: smtpUser, appName }, `${kind} email delivered via Gmail SMTP`);
-      return { delivered: true, provider: 'smtp' };
-    } catch (smtpErr: any) {
-      smtpErrorMsg = smtpErr?.message || 'Gmail SMTP delivery failed';
-      logger.warn({ err: smtpErr, kind, from: smtpUser }, `Gmail SMTP failed for ${kind}; falling back to Resend HTTPS`);
-    } finally {
-      try { transporter.close(); } catch {}
+  // 1) Primary HTTPS Relay: Google Apps Script Web App under amygdala.auth@gmail.com
+  if (gmailWebAppUrl) {
+    if (!gmailWebAppUrl.startsWith('https://')) {
+      errors.push('GMAIL_WEBAPP_URL must start with https://');
+    } else {
+      try {
+        const res = await fetch(gmailWebAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          redirect: 'follow',
+          signal: AbortSignal.timeout(HTTPS_RELAY_TIMEOUT_MS),
+          body: JSON.stringify({
+            secret: gmailWebAppSecret || undefined,
+            to,
+            from: senderEmail,
+            name: 'Amygdala Security',
+            subject,
+            text,
+            html,
+          }),
+        });
+        const rawBody = await res.text();
+        let parsed: any = null;
+        try { parsed = JSON.parse(rawBody); } catch {}
+        const explicitFailure = parsed && (parsed.ok === false || parsed.error);
+        if (res.ok && !explicitFailure) {
+          logger.info({ provider: 'gmail_webapp', kind, from: senderEmail, appName }, `${kind} email delivered via Gmail HTTPS Web App`);
+          return { delivered: true, provider: 'gmail_webapp' };
+        }
+        const msg = sanitizeProviderError(parsed?.error || `HTTP ${res.status}`, secretsToScrub);
+        errors.push(`Gmail Web App: ${msg}`);
+        logger.warn({ status: res.status, kind, err: msg }, `Gmail HTTPS Web App failed for ${kind}; trying next provider`);
+      } catch (err: any) {
+        const msg = sanitizeProviderError(err?.message || 'Gmail Web App request failed', secretsToScrub);
+        errors.push(`Gmail Web App: ${msg}`);
+        logger.warn({ kind, err: msg }, `Gmail HTTPS Web App error for ${kind}; trying next provider`);
+      }
     }
-  } else {
-    smtpErrorMsg = 'SMTP_USER/SMTP_PASS not configured';
   }
 
+  // 2) Secondary HTTPS Relay: Brevo API (port 443, supports verified Gmail single-sender)
+  if (brevoApiKey) {
+    try {
+      const payload: Record<string, any> = {
+        sender: { name: 'Amygdala Security', email: senderEmail },
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+        headers: {
+          'Auto-Submitted': 'auto-generated',
+          'X-Auto-Response-Suppress': 'All',
+        },
+      };
+      if (smtpUser) {
+        payload.replyTo = { email: smtpUser, name: 'Amygdala Security' };
+      }
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'api-key': brevoApiKey,
+        },
+        signal: AbortSignal.timeout(HTTPS_RELAY_TIMEOUT_MS),
+        body: JSON.stringify(payload),
+      });
+      const rawBody = await res.text();
+      let parsed: any = null;
+      try { parsed = JSON.parse(rawBody); } catch {}
+      if (res.ok) {
+        logger.info({ provider: 'brevo', kind, from: senderEmail, messageId: parsed?.messageId, appName }, `${kind} email delivered via Brevo HTTPS API`);
+        return { delivered: true, provider: 'brevo' };
+      }
+      const msg = sanitizeProviderError(parsed?.message || parsed?.code || `HTTP ${res.status}`, secretsToScrub);
+      errors.push(`Brevo: ${msg}`);
+      logger.warn({ status: res.status, kind, err: msg }, `Brevo HTTPS API failed for ${kind}; trying next provider`);
+    } catch (err: any) {
+      const msg = sanitizeProviderError(err?.message || 'Brevo request failed', secretsToScrub);
+      errors.push(`Brevo: ${msg}`);
+      logger.warn({ kind, err: msg }, `Brevo HTTPS API error for ${kind}; trying next provider`);
+    }
+  }
+
+  // 3) Direct Gmail SMTP (works locally / on hosts where ports 465 or 587 are open)
+  if (smtpUser && smtpPass) {
+    const smtpAttempts: Array<{ port: number; secure: boolean; requireTLS?: boolean }> = [
+      { port: 465, secure: true },
+      { port: 587, secure: false, requireTLS: true },
+    ];
+    let lastSmtpErr = '';
+    for (const attempt of smtpAttempts) {
+      const transporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: attempt.port,
+        secure: attempt.secure,
+        requireTLS: attempt.requireTLS,
+        connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+        greetingTimeout: SMTP_GREETING_TIMEOUT_MS,
+        socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+      });
+      try {
+        await withTimeout(
+          transporter.sendMail({
+            from: `"Amygdala Security" <${smtpUser}>`,
+            replyTo: smtpUser,
+            to,
+            subject,
+            text,
+            html,
+            headers: {
+              'Auto-Submitted': 'auto-generated',
+              'X-Auto-Response-Suppress': 'All',
+            },
+          }),
+          SMTP_SOCKET_TIMEOUT_MS + 2000,
+          `Gmail SMTP:${attempt.port}`
+        );
+        logger.info({ provider: 'smtp', port: attempt.port, kind, from: smtpUser, appName }, `${kind} email delivered via Gmail SMTP`);
+        return { delivered: true, provider: 'smtp' };
+      } catch (smtpErr: any) {
+        lastSmtpErr = sanitizeProviderError(smtpErr?.message || `Gmail SMTP:${attempt.port} failed`, secretsToScrub);
+        logger.warn({ port: attempt.port, kind, from: smtpUser, err: lastSmtpErr }, `Gmail SMTP:${attempt.port} failed for ${kind}`);
+        // Don't retry 587 on explicit auth failure
+        if (/535|invalid login|username and password not accepted|badcredentials/i.test(lastSmtpErr)) {
+          break;
+        }
+      } finally {
+        try { transporter.close(); } catch {}
+      }
+    }
+    errors.push(
+      isSmtpNetworkBlockError(lastSmtpErr)
+        ? `Gmail SMTP unreachable (${lastSmtpErr}; Render Free blocks outbound ports 465/587)`
+        : `Gmail SMTP: ${lastSmtpErr}`
+    );
+  } else {
+    errors.push('SMTP_USER/SMTP_PASS not configured');
+  }
+
+  // 4) Resend HTTPS API fallback (port 443; requires verified domain for non-owner recipients)
   if (env.RESEND_API_KEY) {
     try {
       const fromAddress = resolveResendFromAddress();
@@ -148,18 +286,26 @@ async function deliverEmail(params: {
         'Resend API'
       );
       if (result.error) {
-        logger.error({ err: result.error, smtpError: smtpErrorMsg, kind, fromAddress }, `${kind} failed on both Gmail SMTP and Resend`);
-        return { delivered: false, error: result.error.message || smtpErrorMsg };
+        const resendMsg = sanitizeProviderError(result.error.message, secretsToScrub);
+        const hint = /only send testing emails|verify a domain/i.test(resendMsg)
+          ? 'Resend sandbox cannot deliver to unverified recipients (verify a domain or set GMAIL_WEBAPP_URL / BREVO_API_KEY)'
+          : `Resend: ${resendMsg}`;
+        errors.push(hint);
+        logger.error({ kind, fromAddress, resendErr: resendMsg, errors }, `${kind} failed across all email providers`);
+        return { delivered: false, error: errors.join('; ') };
       }
       logger.info({ provider: 'resend', kind, id: result.data?.id, fromAddress }, `${kind} email sent via Resend fallback`);
       return { delivered: true, provider: 'resend' };
     } catch (resendErr: any) {
-      logger.error({ err: resendErr, smtpError: smtpErrorMsg, kind }, `${kind} failed on both Gmail SMTP and Resend`);
-      return { delivered: false, error: resendErr?.message || smtpErrorMsg };
+      const msg = sanitizeProviderError(resendErr?.message || 'Resend API failed', secretsToScrub);
+      errors.push(`Resend: ${msg}`);
+      logger.error({ kind, resendErr: msg, errors }, `${kind} failed across all email providers`);
+      return { delivered: false, error: errors.join('; ') };
     }
   }
 
-  return { delivered: false, error: smtpErrorMsg || 'No email provider configured' };
+  logger.error({ kind, errors }, `${kind} failed across all email providers`);
+  return { delivered: false, error: errors.join('; ') || 'No email provider configured' };
 }
 
 export async function sendPasswordResetEmail(

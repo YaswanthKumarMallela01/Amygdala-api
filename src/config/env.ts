@@ -25,6 +25,12 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+  GMAIL_WEBAPP_URL: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().url().optional()
+  ),
+  GMAIL_WEBAPP_SECRET: z.string().optional(),
+  BREVO_API_KEY: z.string().optional(),
 });
 
 export const env = envSchema.parse(process.env);

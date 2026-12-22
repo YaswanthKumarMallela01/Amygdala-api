@@ -72,8 +72,14 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
       });
 
       if (!otp.delivered) {
+        logger.error(
+          { clientId, isConsoleSignup, providerError: otp.error },
+          'Signup OTP delivery failed across all configured email providers'
+        );
         return res.status(503).json({
-          error: 'Could not send verification OTP email from amygdala.auth@gmail.com. Please check SMTP/email configuration and try again.',
+          error: isConsoleSignup
+            ? 'Could not send verification OTP email from amygdala.auth@gmail.com. Render Free blocks outbound SMTP ports 465/587 — configure GMAIL_WEBAPP_URL (Gmail HTTPS relay), BREVO_API_KEY, or a verified Resend domain.'
+            : 'Could not send verification OTP email right now. Please try again shortly.',
           code: 'OTP_DELIVERY_FAILED',
         });
       }
