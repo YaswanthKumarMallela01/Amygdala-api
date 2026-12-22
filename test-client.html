@@ -3203,6 +3203,151 @@
     html[data-theme="light"] ::-webkit-scrollbar-track { background: #eef2f1; }
     html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #c3cfcb; border-radius: 99px; }
     html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: #9db0aa; }
+
+    /* Provider Pills & Unblock Buttons (Dark defaults) */
+    .prov-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      line-height: 1.4;
+    }
+    .prov-pill.prov-google {
+      background: rgba(62, 142, 126, 0.18);
+      color: #a9cdb8;
+      border-color: rgba(62, 142, 126, 0.35);
+    }
+    .prov-pill.prov-github {
+      background: rgba(169, 205, 184, 0.16);
+      color: #e4eeea;
+      border-color: rgba(169, 205, 184, 0.28);
+    }
+    .prov-pill.prov-email {
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5d3;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .btn-unblock {
+      padding: 4px 10px !important;
+      font-size: 11px !important;
+      border-color: rgba(62, 142, 126, 0.5) !important;
+      color: #a9cdb8 !important;
+    }
+    #statMfaText[data-mfa-state="enabled"] { color: #d0e6d9 !important; }
+    #statMfaText[data-mfa-state="disabled"] { color: #f59e0b !important; }
+
+    /* Issue #21: Light Mode High-Contrast Fixes (profile banner, stats, dropdown, logout, pills) */
+    html[data-theme="light"] .profile-name-text,
+    html[data-theme="light"] .metric-val,
+    html[data-theme="light"] .stat-big-val,
+    html[data-theme="light"] .user-dropdown-name,
+    html[data-theme="light"] #drawerUserName {
+      color: #0f1e1b !important;
+    }
+    html[data-theme="light"] .metric-sub,
+    html[data-theme="light"] .profile-email-row,
+    html[data-theme="light"] .profile-uid-row,
+    html[data-theme="light"] .stat-sub-label,
+    html[data-theme="light"] .stat-progress-percent,
+    html[data-theme="light"] .stat-card-action-row,
+    html[data-theme="light"] .user-dropdown-email,
+    html[data-theme="light"] .quote-text,
+    html[data-theme="light"] .copy-icon-btn {
+      color: #4b5f5a !important;
+    }
+    html[data-theme="light"] .quote-author { color: #667974 !important; }
+    html[data-theme="light"] .stat-card-box:hover .stat-card-action-row,
+    html[data-theme="light"] .copy-icon-btn:hover {
+      color: #144d42 !important;
+    }
+    html[data-theme="light"] #statMfaText[data-mfa-state="enabled"] { color: #165649 !important; }
+    html[data-theme="light"] #statMfaText[data-mfa-state="disabled"] { color: #b45309 !important; }
+    html[data-theme="light"] .cloud-active-dot {
+      background: #1f6b5c !important;
+      box-shadow: 0 0 6px rgba(31, 107, 92, 0.45) !important;
+    }
+    html[data-theme="light"] .stat-progress-bar { background: #e0e8e5 !important; }
+    html[data-theme="light"] .stat-progress-fill { background: #1f6b5c !important; }
+    html[data-theme="light"] .user-dropdown-header {
+      background: #f4f8f7 !important;
+      border: 1px solid #e1e8e5 !important;
+    }
+    html[data-theme="light"] .dropdown-divider { background: #e2e8e6 !important; }
+    html[data-theme="light"] .user-dropdown-item { color: #1d312c !important; }
+    html[data-theme="light"] .user-dropdown-item:hover {
+      background: #edf4f2 !important;
+      color: #0f1e1b !important;
+    }
+    html[data-theme="light"] .user-dropdown-item.logout-item { color: #b42318 !important; }
+    html[data-theme="light"] .user-dropdown-item.logout-item:hover {
+      background: #fef1f0 !important;
+      color: #912018 !important;
+    }
+    html[data-theme="light"] .btn-logout-pill,
+    html[data-theme="light"] .btn-delete-key {
+      background: #fef1f0 !important;
+      border-color: #f3bbb7 !important;
+      color: #b42318 !important;
+    }
+    html[data-theme="light"] .btn-logout-pill:hover,
+    html[data-theme="light"] .btn-delete-key:hover {
+      background: #fee4e2 !important;
+      border-color: #e99a94 !important;
+      color: #912018 !important;
+    }
+    html[data-theme="light"] .prov-pill.prov-google {
+      background: #e5f3ee !important;
+      color: #165649 !important;
+      border-color: #b4dbce !important;
+    }
+    html[data-theme="light"] .prov-pill.prov-github {
+      background: #edf1f4 !important;
+      color: #1f2933 !important;
+      border-color: #cbd5dc !important;
+    }
+    html[data-theme="light"] .prov-pill.prov-email {
+      background: #eef2f1 !important;
+      color: #2f423e !important;
+      border-color: #cbd6d2 !important;
+    }
+    html[data-theme="light"] .btn-unblock {
+      background: #e5f3ee !important;
+      color: #165649 !important;
+      border-color: #9ed0bf !important;
+    }
+    html[data-theme="light"] .btn-unblock:hover {
+      background: #d5ebe3 !important;
+      color: #0f3f35 !important;
+    }
+    html[data-theme="light"] .badge-staging {
+      background: #fef3c7 !important;
+      color: #92400e !important;
+      border-color: #fcd34d !important;
+    }
+    html[data-theme="light"] .badge-development {
+      background: #e0f2fe !important;
+      color: #075985 !important;
+      border-color: #7dd3fc !important;
+    }
+    html[data-theme="light"] [style*="color: #d0e6d9"],
+    html[data-theme="light"] [style*="color:#d0e6d9"] {
+      color: #165649 !important;
+    }
+    html[data-theme="light"] [style*="color: #ebb1a3"],
+    html[data-theme="light"] [style*="color:#ebb1a3"],
+    html[data-theme="light"] [style*="color: #fca5a5"] {
+      color: #b42318 !important;
+    }
+    html[data-theme="light"] [style*="color: #f59e0b"] {
+      color: #b45309 !important;
+    }
+    html[data-theme="light"] .code-box-container [style*="color: #d0e6d9"],
+    html[data-theme="light"] .code-display-box [style*="color: #d0e6d9"] {
+      color: #d0e6d9 !important;
+    }
   </style>
 </head>
 <body>
@@ -3726,7 +3871,7 @@
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
                 <div>
-                  <div class="stat-big-val" id="statMfaText" style="color: #e4eeea;">Enabled</div>
+                  <div class="stat-big-val" id="statMfaText" data-mfa-state="enabled">Enabled</div>
                   <div class="stat-sub-label">MFA Security</div>
                 </div>
               </div>
@@ -3744,7 +3889,7 @@
                 </div>
                 <div>
                   <div class="stat-big-val" style="display: flex; align-items: center; gap: 8px;">
-                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #a9cdb8; box-shadow: 0 0 8px #a9cdb8;"></span>
+                    <span class="cloud-active-dot" style="width: 7px; height: 7px; border-radius: 50%; background: #a9cdb8; box-shadow: 0 0 8px #a9cdb8;"></span>
                     <span>Cloud Active</span>
                   </div>
                   <div class="stat-sub-label">API Environment</div>
@@ -5605,7 +5750,8 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
         dot.style.boxShadow = '0 0 10px #a9cdb8';
         title.innerHTML = '<span style="color: #d0e6d9;">Active &amp; Protected</span>';
         statMfa.innerText = 'Enabled';
-        statMfa.style.color = '#d0e6d9';
+        statMfa.dataset.mfaState = 'enabled';
+        statMfa.style.color = '';
         btn.innerText = 'Disable MFA';
         btn.style.background = 'rgba(224, 145, 126, 0.15)';
         btn.style.borderColor = 'rgba(224, 145, 126, 0.3)';
@@ -5615,7 +5761,8 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
         dot.style.boxShadow = 'none';
         title.innerHTML = '<span style="color: #f59e0b;">Not Enabled</span>';
         statMfa.innerText = 'Not Enabled';
-        statMfa.style.color = '#f59e0b';
+        statMfa.dataset.mfaState = 'disabled';
+        statMfa.style.color = '';
         btn.innerText = 'Enable MFA Now';
         btn.style.background = '#3e8e7e';
         btn.style.borderColor = 'rgba(255, 255, 255, 0.2)';
@@ -7392,10 +7539,9 @@ export class AmygdalaClient {
     function formatProvidersBadge(providers) {
       const list = Array.isArray(providers) && providers.length > 0 ? providers : ['email'];
       return list.map(p => {
-        const label = p === 'google' ? 'Google' : (p === 'github' ? 'GitHub' : 'Email');
-        const bg = p === 'google' ? 'rgba(62,142,126,0.18)' : (p === 'github' ? 'rgba(169,205,184,0.16)' : 'rgba(255,255,255,0.06)');
-        const fg = p === 'google' ? '#a9cdb8' : (p === 'github' ? '#e4eeea' : '#98a2a0');
-        return '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:' + bg + ';color:' + fg + ';border:1px solid rgba(255,255,255,0.08);margin-right:4px;">' + escapeHtml(label) + '</span>';
+        const key = (p === 'google' || p === 'github') ? p : 'email';
+        const label = key === 'google' ? 'Google' : (key === 'github' ? 'GitHub' : 'Email');
+        return '<span class="prov-pill prov-' + key + '">' + escapeHtml(label) + '</span>';
       }).join('');
     }
 
@@ -7424,7 +7570,7 @@ export class AmygdalaClient {
             ? '<span class="session-status revoked" title="' + escapeHtml(u.blocked_reason || 'Blocked by Amygdala') + '">blocked</span>'
             : '<span class="session-status active">active</span>';
           const actionBtn = isBlocked
-            ? '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;border-color:rgba(62,142,126,0.5);color:#a9cdb8;" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="unblockProjectUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
+            ? '<button class="btn-refresh-tenant btn-unblock" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="unblockProjectUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
             : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="blockProjectUser(this.dataset.userId, this.dataset.email)">Block</button>';
           html += '<tr>';
           html += '<td style="color: #e4eeea; font-weight: 600;">' + (u.name ? escapeHtml(u.name) : '<span style="color: var(--text-dim); font-weight:400;">—</span>') + '</td>';
@@ -7752,7 +7898,7 @@ export class AmygdalaClient {
             if (!isSelf) {
               actions = '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
                 (isBlocked
-                  ? '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;color:#a9cdb8;border-color:rgba(62,142,126,0.5);" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="unblockAdminUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
+                  ? '<button class="btn-refresh-tenant btn-unblock" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="unblockAdminUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
                   : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="blockAdminUser(this.dataset.userId, this.dataset.email)">Block</button>') +
                 '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="archiveAdminUser(this.dataset.userId, this.dataset.email)">Archive</button>' +
                 '</div>';
