@@ -67,11 +67,19 @@ app.use(pinoHttp({
 }));
 app.use(createRateLimiter());
 
+// Prevent browser/proxy caching of sensitive auth, OTP, and session responses
+const noStoreAuthHeaders: express.RequestHandler = (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+};
+
 // API key middleware for all external /v1/auth routes
-app.use('/v1/auth', apiKeyMiddleware, authRouter);
+app.use('/v1/auth', noStoreAuthHeaders, apiKeyMiddleware, authRouter);
 
 // Keyless same-origin middleware for the built-in developer console (resolves MASTER_API_KEY server-side if configured)
-app.use('/console/auth', consoleAuthMiddleware, authRouter);
+app.use('/console/auth', noStoreAuthHeaders, consoleAuthMiddleware, authRouter);
 
 // Health check (no API key required)
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
@@ -715,6 +723,13 @@ app.get('/reset-password', (_req, res) => {
     <div id="statusMsg" class="msg"></div>
   </div>
   <script>
+    document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+    document.addEventListener('keydown', function(e) {
+      var k = (e.key || '').toUpperCase();
+      if (k === 'F12' || (e.ctrlKey && e.shiftKey && (k === 'I' || k === 'J' || k === 'C')) || (e.ctrlKey && k === 'U')) {
+        e.preventDefault();
+      }
+    });
     function toggleResetPw(id, btn) {
       var el = document.getElementById(id);
       if (!el) return;

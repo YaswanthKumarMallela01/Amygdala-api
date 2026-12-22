@@ -4798,7 +4798,7 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
             'error-callback': onTurnstileFallback
           });
         } catch (err) {
-          console.warn('Turnstile render notice:', err);
+          turnstileToken = '';
         }
       } else {
         // If script hasn't finished loading yet, retry shortly
@@ -4814,12 +4814,9 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       turnstileToken = '';
     }
 
-    function onTurnstileFallback(err) {
-      console.warn('Turnstile domain mismatch or network issue. Falling back to test sitekey:', err);
-      if (activeTurnstileSiteKey !== CLOUDFLARE_TEST_SITEKEY) {
-        activeTurnstileSiteKey = CLOUDFLARE_TEST_SITEKEY;
-        initTurnstile();
-      }
+    function onTurnstileFallback() {
+      turnstileToken = '';
+      showBanner('Human verification check could not complete. Please refresh the check and try again.', 'error');
     }
 
     function resetTurnstile() {
@@ -4937,6 +4934,22 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
 
       return esc(code);
     }
+
+    // Client-side inspection deterrence on auth pages (all secrets, OTPs, and verification stay strictly server-side)
+    document.addEventListener('contextmenu', function(e) {
+      const authWrap = document.getElementById('authView');
+      if (authWrap && authWrap.style.display !== 'none') e.preventDefault();
+    });
+    document.addEventListener('keydown', function(e) {
+      const k = (e.key || '').toUpperCase();
+      if (
+        k === 'F12' ||
+        (e.ctrlKey && e.shiftKey && (k === 'I' || k === 'J' || k === 'C')) ||
+        (e.ctrlKey && k === 'U')
+      ) {
+        e.preventDefault();
+      }
+    });
 
     // Authenticated API Fetch wrapper (uses same-origin /console/auth — no exposed client API key)
     async function fetchWithAuth(url, options = {}) {
@@ -6572,7 +6585,7 @@ export class AmygdalaClient {
           }
         }
       } catch (e) {
-        console.warn('Could not load tenant data:', e);
+        /* suppressed internal error from browser console */
       }
     }
 
@@ -6592,7 +6605,7 @@ export class AmygdalaClient {
           if (data.sessionTtlMinutes) syncSessionTtlControls(data.sessionTtlMinutes);
         }
       } catch (e) {
-        console.warn('Could not load tenant stats:', e);
+        /* suppressed internal error from browser console */
       }
     }
 
