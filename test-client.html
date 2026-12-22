@@ -5664,6 +5664,9 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       const activeMobItem = document.getElementById('mob-nav-' + viewName);
       if (activeMobItem) activeMobItem.classList.add('active');
 
+      if (viewName === 'admin' && !isPlatformOwner) {
+        viewName = 'dash';
+      }
       const sections = ['dash', 'projects', 'keys', 'mfa', 'profile', 'settings', 'tokens', 'docs', 'admin'];
       if (viewName === 'admin') loadAdminDashboard();
       sections.forEach(s => {
@@ -6428,6 +6431,7 @@ export class AmygdalaClient {
     }
 
     function setSessionTokens(at, rt) {
+      resetClientSessionState();
       session.accessToken = at;
       session.refreshToken = rt || '';
       session.loginTimestamp = Date.now();
@@ -6518,19 +6522,141 @@ export class AmygdalaClient {
       URL.revokeObjectURL(url);
     }
 
+    function resetClientSessionState() {
+      // Clear ALL in-memory account/project/admin state to prevent cross-account leakage
+      currentUserProfile = null;
+      isPlatformOwner = false;
+      allProjects = [];
+      selectedProjectId = null;
+      tenantProjectId = null;
+      cachedTenantSessions = [];
+      cachedAdminSessions = [];
+      session.mfaToken = '';
+      session.otpToken = '';
+      session.signupOtpToken = '';
+      if (typeof allKeys !== 'undefined') allKeys = [];
+      if (typeof activeKeysCache !== 'undefined') activeKeysCache = [];
+
+      // Clear all account-scoped localStorage entries (preserve theme preference only)
+      localStorage.removeItem('amygdala_active_project_id');
+      localStorage.removeItem('amygdala_cached_api_key');
+
+      // Hide & wipe owner-only Platform Admin UI immediately
+      ['menu-admin', 'drawer-menu-admin'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      const adminSec = document.getElementById('section-admin');
+      if (adminSec) adminSec.style.display = 'none';
+      ['adminTotalUsers', 'adminActiveSessions', 'adminLoginsToday', 'adminTotalPastUsers'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '—';
+      });
+      ['adminUserCount', 'adminSessionCount', 'adminPastUsersCount'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '0';
+      });
+      const admBlk = document.getElementById('adminBlockedSummary');
+      if (admBlk) admBlk.textContent = '';
+      ['adminUsersContainer', 'adminSessionsContainer', 'adminPastUsersContainer'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+      });
+
+      // Wipe Dashboard / Projects / Keys / Sessions / Tokens DOM from any previous account
+      const dashNameEl = document.querySelector('.project-card-box .project-name-text');
+      if (dashNameEl) dashNameEl.textContent = 'No Project Yet';
+      const dashIdEl = document.getElementById('dashProjId');
+      if (dashIdEl) dashIdEl.textContent = '—';
+      const dashEnvBadge = document.getElementById('dashProjEnvBadge');
+      if (dashEnvBadge) { dashEnvBadge.textContent = 'None'; dashEnvBadge.className = 'badge-production'; }
+      const dashCreated = document.getElementById('dashProjCreated');
+      if (dashCreated) dashCreated.textContent = '—';
+      const dashOrigins = document.getElementById('dashProjOrigins');
+      if (dashOrigins) dashOrigins.textContent = '—';
+
+      const projName = document.getElementById('projNameTitle');
+      if (projName) projName.textContent = 'No Project Yet';
+      const projId = document.getElementById('projIdDisplay');
+      if (projId) projId.textContent = 'ID: —';
+      ['tenantTotalUsers', 'tenantActiveSessions', 'tenantLoginsToday', 'tenantTotalPastUsers'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '0';
+      });
+      ['tenantUserCount', 'tenantSessionCount', 'tenantPastUsersCount', 'projectKeysBadge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '0';
+      });
+      const blkSum = document.getElementById('tenantBlockedSummary');
+      if (blkSum) blkSum.textContent = '';
+      ['tenantUsersContainer', 'tenantSessionsContainer', 'tenantPastUsersContainer', 'projectKeysList', 'fullKeysList'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+      });
+      ['jwtClaimsBox', 'rawAtBox', 'rawRtBox'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '';
+      });
+      hideUserDropdown();
+      // Reset profile header / dropdown / drawer / dashboard stat fields immediately
+      const resetText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      resetText('userNameTop', 'Developer');
+      resetText('dashGreeting', 'Welcome back');
+      resetText('profileDisplayName', '—');
+      resetText('profileDisplayEmail', '—');
+      resetText('profileUserIdText', '—');
+      resetText('userInitialSm', '·');
+      resetText('profileAvatarLg', '·');
+      resetText('dropdownUserName', '—');
+      resetText('dropdownUserEmail', '—');
+      resetText('dropdownPlanBadge', 'Free Tier (3 Keys)');
+      resetText('planMetricVal', 'Free (3 Keys)');
+      resetText('drawerUserName', '—');
+      resetText('drawerUserEmail', '—');
+      resetText('drawerUserInitial', '·');
+      resetText('statKeysText', '0 / 3');
+      resetText('statKeysPercent', '0%');
+      resetText('statProjectsCount', '0');
+      resetText('projKeyCount', '0 keys');
+      resetText('projEnvValue', '—');
+      resetText('projOriginsValue', '—');
+      const prog = document.getElementById('statKeysProgress');
+      if (prog) prog.style.width = '0%';
+      const nameIn = document.getElementById('profileNameInput');
+      if (nameIn) nameIn.value = '';
+      const emailIn = document.getElementById('profileEmailInput');
+      if (emailIn) emailIn.value = '';
+
+      // Always return navigation to Dashboard (never leave previous account's active tab open)
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      document.querySelectorAll('.mobile-bottom-item').forEach(i => i.classList.remove('active'));
+      ['menu-dash', 'drawer-menu-dash', 'mob-nav-dash'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('active');
+      });
+      ['dash', 'projects', 'keys', 'mfa', 'profile', 'settings', 'tokens', 'docs', 'admin'].forEach(s => {
+        const el = document.getElementById('section-' + s);
+        if (el) el.style.display = (s === 'dash') ? 'flex' : 'none';
+      });
+    }
+
     function signOut(msg) {
+      const oldRefresh = session.refreshToken;
+      if (oldRefresh) {
+        fetch(API_URL + CONSOLE_AUTH_PREFIX + '/logout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken: oldRefresh })
+        }).catch(() => {});
+      }
       session.accessToken = '';
       session.refreshToken = '';
-      currentUserProfile = null;
-      const admNav = document.getElementById('menu-admin');
-      if (admNav) admNav.style.display = 'none';
-      const admDrw = document.getElementById('drawer-menu-admin');
-      if (admDrw) admDrw.style.display = 'none';
       localStorage.removeItem('amygdala_access_token');
       localStorage.removeItem('amygdala_refresh_token');
       localStorage.removeItem('amygdala_login_time');
+      resetClientSessionState();
       syncView();
-      if (msg) alert(msg);
+      if (msg) showToast(msg);
     }
 
     // API Keys & Project Workspaces State (Issue #5 & #6)
@@ -6670,9 +6796,26 @@ export class AmygdalaClient {
         tenantProjectId = null;
         localStorage.removeItem('amygdala_active_project_id');
         const nameEl = document.getElementById('projNameTitle');
-        if (nameEl) nameEl.textContent = 'No Project Key Yet';
+        if (nameEl) nameEl.textContent = 'No Project Yet';
         const idEl = document.getElementById('projIdDisplay');
         if (idEl) idEl.textContent = 'Click "+ Create New Project" to get started';
+        const envBadge = document.getElementById('projEnvBadge');
+        if (envBadge) { envBadge.textContent = 'None'; envBadge.className = 'badge-production'; }
+        const envVal = document.getElementById('projEnvValue');
+        if (envVal) envVal.textContent = '—';
+        const originsEl = document.getElementById('projOriginsValue');
+        if (originsEl) originsEl.textContent = '—';
+
+        const dashIdEl = document.getElementById('dashProjId');
+        if (dashIdEl) dashIdEl.textContent = '—';
+        const dashNameEl = document.querySelector('.project-card-box .project-name-text');
+        if (dashNameEl) dashNameEl.textContent = 'No Project Yet';
+        const dashEnvBadge = document.getElementById('dashProjEnvBadge');
+        if (dashEnvBadge) { dashEnvBadge.textContent = 'None'; dashEnvBadge.className = 'badge-production'; }
+        const dashCreated = document.getElementById('dashProjCreated');
+        if (dashCreated) dashCreated.textContent = 'Create a project to get started';
+        const dashOrigins = document.getElementById('dashProjOrigins');
+        if (dashOrigins) dashOrigins.textContent = '—';
       }
 
       renderProjectSwitchers(allProjects);
@@ -7546,6 +7689,13 @@ export class AmygdalaClient {
         if (ok) {
           const data = await res.json();
           updateAdminOverviewCards(data);
+        } else {
+          ['adminUsersContainer', 'adminSessionsContainer', 'adminPastUsersContainer'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = '';
+          });
+          const adminSec = document.getElementById('section-admin');
+          if (adminSec && adminSec.style.display !== 'none') navigate('dash');
         }
       } catch (e) {
         isPlatformOwner = false;
