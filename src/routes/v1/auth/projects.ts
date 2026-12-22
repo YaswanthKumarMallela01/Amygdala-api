@@ -10,6 +10,20 @@ import { getUserKeyQuota, UUID_REGEX, isMissingColumnError } from '../../../util
 import { syncTurnstileDomains } from '../../../services/cloudflare.service';
 import { revokeTokenFamily, revokeAllUserTokens } from '../../../services/token.service';
 import { ensureBlockingSchema } from '../../../services/block.service';
+import {
+  ensureSessionPolicySchema,
+  getClientSessionTtlMinutes,
+  expireStaleSessions,
+  formatSessionTtlLabel,
+  MIN_SESSION_TTL_MINUTES,
+  MAX_SESSION_TTL_MINUTES,
+  DEFAULT_SESSION_TTL_MINUTES,
+} from '../../../services/session-policy.service';
+
+const projectSettingsSchema = z.object({
+  sessionTtlMinutes: z.coerce.number().int().min(MIN_SESSION_TTL_MINUTES).max(MAX_SESSION_TTL_MINUTES),
+  revokeExistingSessions: z.boolean().optional(),
+});
 
 const router = Router();
 
@@ -75,17 +89,25 @@ router.get('/', async (req, res) => {
     let projects: any[];
     try {
       const result = await query(
-        'SELECT id, name, description, environment, allowed_origins, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
+        'SELECT id, name, description, environment, allowed_origins, session_ttl_minutes, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
         [userId]
       );
-      projects = result.rows;
+      projects = result.rows.map((r) => ({
+        ...r,
+        session_ttl_minutes: r.session_ttl_minutes || DEFAULT_SESSION_TTL_MINUTES,
+      }));
     } catch (err) {
       if (!isMissingColumnError(err)) throw err;
       const result = await query(
         'SELECT id, name, allowed_origins, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
         [userId]
       );
-      projects = result.rows.map((r) => ({ ...r, description: null, environment: 'production' }));
+      projects = result.rows.map((r) => ({
+        ...r,
+        description: null,
+        environment: 'production',
+        session_ttl_minutes: DEFAULT_SESSION_TTL_MINUTES,
+      }));
     }
 
     const quota = await quotaPromise;
@@ -401,6 +423,77 @@ router.post('/:id/users/:targetUserId/unblock', async (req, res) => {
   }
 });
 
+// PATCH /v1/auth/projects/:id/settings - Update per-project session auto-expiry policy (1 min to 365 days)
+router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) => {
+  const projectId = req.params.id;
+  const userId = req.user?.sub;
+
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+  if (!UUID_REGEX.test(projectId)) return res.status(400).json({ error: 'Invalid project ID format' });
+
+  try {
+    await ensureSessionPolicySchema();
+
+    const ownership = await query('SELECT id, name FROM api_clients WHERE id = $1 AND user_id = $2', [projectId, userId]);
+    if (ownership.rows.length === 0) return res.status(403).json({ error: 'Forbidden' });
+
+    const { sessionTtlMinutes, revokeExistingSessions } = req.body;
+    await query(
+      'UPDATE api_clients SET session_ttl_minutes = $1 WHERE id = $2 AND user_id = $3',
+      [sessionTtlMinutes, projectId, userId]
+    );
+
+    let revokedCount = 0;
+    if (revokeExistingSessions) {
+      const activeRes = await query(
+        "UPDATE tenant_login_sessions SET status = 'revoked', last_active_at = now() WHERE client_id = $1 AND status = 'active' RETURNING user_id, family_id",
+        [projectId]
+      );
+      revokedCount = activeRes.rows.length;
+      for (const row of activeRes.rows) {
+        if (row.family_id) {
+          await revokeTokenFamily(row.family_id);
+        } else if (row.user_id) {
+          await revokeAllUserTokens(row.user_id);
+        }
+      }
+    } else {
+      // Re-anchor existing active sessions' expires_at to logged_in_at + new TTL,
+      // immediately expiring any sessions older than the newly configured duration.
+      const cappedRes = await query(
+        `UPDATE tenant_login_sessions
+         SET expires_at = logged_in_at + make_interval(mins => $1)
+         WHERE client_id = $2 AND status = 'active'
+         RETURNING id, family_id, expires_at`,
+        [sessionTtlMinutes, projectId]
+      );
+      for (const row of cappedRes.rows) {
+        if (row.family_id && row.expires_at) {
+          await query(
+            'UPDATE refresh_tokens SET expires_at = $1 WHERE family_id = $2 AND revoked = false',
+            [row.expires_at, row.family_id]
+          );
+        }
+      }
+      await expireStaleSessions(projectId);
+    }
+
+    const label = formatSessionTtlLabel(sessionTtlMinutes);
+    logger.info({ userId, projectId, sessionTtlMinutes, revokeExistingSessions: !!revokeExistingSessions }, 'Project session expiry updated');
+    res.json({
+      message: revokeExistingSessions
+        ? `Session auto-expiry set to ${label} and ${revokedCount} active session(s) revoked.`
+        : `Session auto-expiry set to ${label}. Past sessions exceeding this limit were expired.`,
+      sessionTtlMinutes,
+      label,
+      revokedCount,
+    });
+  } catch (err) {
+    logger.error({ err }, 'Error updating project settings');
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 router.get('/:id/sessions', async (req, res) => {
   const projectId = req.params.id;
   const userId = req.user?.sub;
@@ -418,6 +511,10 @@ router.get('/:id/sessions', async (req, res) => {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
+    // Automatically expire timed-out sessions and older duplicate logins on the same device
+    await expireStaleSessions(projectId);
+    const sessionTtlMinutes = await getClientSessionTtlMinutes(projectId);
+
     try {
       const sessions = await query(
         `SELECT s.id,
@@ -429,6 +526,7 @@ router.get('/:id/sessions', async (req, res) => {
                 s.device_info,
                 s.logged_in_at,
                 s.last_active_at,
+                s.expires_at,
                 s.status,
                 s.family_id,
                 COALESCE(u.is_blocked, false) AS user_is_blocked,
@@ -446,14 +544,14 @@ router.get('/:id/sessions', async (req, res) => {
          LIMIT 200`,
         [projectId]
       );
-      return res.json({ sessions: sessions.rows });
+      return res.json({ sessions: sessions.rows, sessionTtlMinutes });
     } catch (err) {
       if (!isMissingColumnError(err)) throw err;
       const sessions = await query(
         'SELECT * FROM tenant_login_sessions WHERE client_id = $1 ORDER BY logged_in_at DESC LIMIT 200',
         [projectId]
       );
-      return res.json({ sessions: sessions.rows });
+      return res.json({ sessions: sessions.rows, sessionTtlMinutes });
     }
   } catch (err) {
     logger.error({ err }, 'Error fetching project sessions');
@@ -579,6 +677,9 @@ router.get('/:id/stats', async (req, res) => {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
+    await expireStaleSessions(projectId);
+    const sessionTtlMinutes = await getClientSessionTtlMinutes(projectId);
+
     const totalUsersResult = await query('SELECT COUNT(*) FROM users WHERE client_id = $1', [projectId]);
     const totalUsers = parseInt(totalUsersResult.rows[0].count, 10);
 
@@ -604,7 +705,7 @@ router.get('/:id/stats', async (req, res) => {
       if (err?.code !== '42P01') throw err;
     }
 
-    res.json({ totalUsers, blockedUsers, activeSessions, loginsToday, totalPastUsers });
+    res.json({ totalUsers, blockedUsers, activeSessions, loginsToday, totalPastUsers, sessionTtlMinutes });
   } catch (err) {
     logger.error({ err }, 'Error fetching project stats');
     res.status(500).json({ error: 'Internal server error' });
@@ -678,6 +779,8 @@ router.get('/:id/export.xlsx', async (req, res) => {
       usersRows = uRes.rows.map((u) => ({ ...u, is_blocked: false, oauth_providers: [], total_logins: 0 }));
     }
 
+    await expireStaleSessions(projectId);
+
     let sessionRows: any[] = [];
     try {
       const sRes = await query(
@@ -688,6 +791,7 @@ router.get('/:id/export.xlsx', async (req, res) => {
                 s.device_info,
                 s.logged_in_at,
                 s.last_active_at,
+                s.expires_at,
                 s.status,
                 s.family_id,
                 COALESCE(u.is_blocked, false) AS user_is_blocked,
@@ -808,6 +912,7 @@ router.get('/:id/export.xlsx', async (req, res) => {
       { header: 'Device / Browser / OS', key: 'device', width: 48 },
       { header: 'Logged In At', key: 'loggedIn', width: 22 },
       { header: 'Last Active At', key: 'lastActive', width: 22 },
+      { header: 'Expires At', key: 'expiresAt', width: 22 },
       { header: 'Session ID', key: 'id', width: 38 },
       { header: 'Family ID', key: 'familyId', width: 38 },
     ];
@@ -825,6 +930,7 @@ router.get('/:id/export.xlsx', async (req, res) => {
         device: s.device_info || '',
         loggedIn: formatIso(s.logged_in_at),
         lastActive: formatIso(s.last_active_at),
+        expiresAt: formatIso(s.expires_at),
         id: s.id,
         familyId: s.family_id || '',
       });

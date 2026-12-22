@@ -12,6 +12,7 @@ import * as jwt from 'jsonwebtoken';
 import { env } from '../../../config/env';
 import { setRefreshCookie } from '../../../utils/cookies';
 import { getUserOrEmailBlockStatus, sendBlockedResponse } from '../../../services/block.service';
+import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../services/session-policy.service';
 
 const router = Router();
 const bodySchema = z.object({
@@ -68,19 +69,28 @@ router.post('/', validate(bodySchema), turnstileConditional(), async (req, res) 
     }
 
     const deviceInfo = req.header('user-agent');
-    const { rawToken: refreshToken, familyId } = await createRefreshToken(user.id, deviceInfo);
-    const accessToken = signAccessToken({ sub: user.id, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId });
+    const ttlMinutes = await getClientSessionTtlMinutes(clientId);
+    const { rawToken: refreshToken, familyId, expiresAt } = await createRefreshToken(user.id, deviceInfo, ttlMinutes);
+    const accessToken = signAccessToken(
+      { sub: user.id, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId },
+      ttlMinutes * 60
+    );
 
     if (clientId) {
-      await query(
-        `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [clientId, user.id, user.email, user.name, sessionIp, deviceInfo, familyId]
-      );
+      await createTenantLoginSession({
+        clientId,
+        userId: user.id,
+        userEmail: user.email,
+        userName: user.name,
+        ipAddress: sessionIp,
+        deviceInfo,
+        familyId,
+        ttlMinutes,
+      });
     }
 
     setRefreshCookie(req, res, refreshToken);
-    res.json({ accessToken, refreshToken, user: { id: user.id, email: user.email, name: user.name || null } });
+    res.json({ accessToken, refreshToken, expiresAt: expiresAt.toISOString(), user: { id: user.id, email: user.email, name: user.name || null } });
   } catch (err) {
     logger.error({ err }, 'Login error');
     res.status(500).json({ error: 'Internal server error' });

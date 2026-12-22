@@ -9,6 +9,7 @@ import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
 import { setRefreshCookie } from '../../../utils/cookies';
 import { getUserOrEmailBlockStatus, sendBlockedResponse } from '../../../services/block.service';
+import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../services/session-policy.service';
 
 const router = Router();
 const bodySchema = z.object({
@@ -53,19 +54,28 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
     logger.info({ userId: user.id }, 'User signup successful');
 
     const deviceInfo = req.header('user-agent');
-    const { rawToken: refreshToken, familyId } = await createRefreshToken(user.id, deviceInfo);
-    const accessToken = signAccessToken({ sub: user.id, email: user.email, name: user.name || undefined, sid: familyId });
+    const ttlMinutes = await getClientSessionTtlMinutes(clientId);
+    const { rawToken: refreshToken, familyId, expiresAt } = await createRefreshToken(user.id, deviceInfo, ttlMinutes);
+    const accessToken = signAccessToken(
+      { sub: user.id, email: user.email, name: user.name || undefined, sid: familyId },
+      ttlMinutes * 60
+    );
 
     if (clientId) {
-      await query(
-        `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [clientId, user.id, user.email, user.name, req.ip || null, deviceInfo, familyId]
-      );
+      await createTenantLoginSession({
+        clientId,
+        userId: user.id,
+        userEmail: user.email,
+        userName: user.name,
+        ipAddress: req.ip || null,
+        deviceInfo,
+        familyId,
+        ttlMinutes,
+      });
     }
 
     setRefreshCookie(req, res, refreshToken);
-    res.json({ accessToken, refreshToken, user: { id: user.id, email: user.email, name: user.name || null } });
+    res.json({ accessToken, refreshToken, expiresAt: expiresAt.toISOString(), user: { id: user.id, email: user.email, name: user.name || null } });
   } catch (err) {
     logger.error({ err }, 'Signup error');
     res.status(500).json({ error: 'Internal server error' });

@@ -62,18 +62,20 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 - `DELETE /v1/auth/projects/:id/sessions/:sessionId` (immediately revokes refresh tokens AND active access tokens carrying `sid`)
 - `POST /v1/auth/projects/:id/users/:userId/block` — Body: `{ reason?, scope? }` (blocks user & revokes all sessions)
 - `POST /v1/auth/projects/:id/users/:userId/unblock`
+- `PATCH /v1/auth/projects/:id/settings` — Body: `{ sessionTtlMinutes (1..525600), revokeExistingSessions? }` (configures absolute session auto-expiry from login time, minutes to days; past logins on the same device are automatically superseded as `expired`)
 - `GET /v1/auth/projects/:id/export.xlsx` (downloads multi-sheet Excel workbook: Overview, Users, Login Sessions, Past Users, Blocked Emails)
-- `GET /v1/auth/projects/:id/stats` (includes `totalUsers`, `blockedUsers`, `activeSessions`, `loginsToday`, `totalPastUsers`)
+- `GET /v1/auth/projects/:id/stats` (includes `totalUsers`, `blockedUsers`, `activeSessions`, `loginsToday`, `totalPastUsers`, `sessionTtlMinutes`)
 
-### Blocked Users & Live Session Revocation (REQUIRED)
+### Blocked Users, Session Expiry & Live Revocation (REQUIRED)
 - If an account is blocked in Amygdala, `/signup`, `/login`, `/refresh`, `/mfa/verify`, and `/v1/auth/me` return **HTTP `403`**:
   `{ "error": "This user has been blocked by Amygdala.", "code": "USER_BLOCKED_BY_AMYGDALA", "blockedBy": "Amygdala", "reason": "..." }`
 - On Google/GitHub OAuth, Amygdala redirects to `<redirect_uri>#auth_error=This+user+has+been+blocked+by+Amygdala.&error_code=USER_BLOCKED_BY_AMYGDALA`.
-- If a session is revoked in Amygdala Projects, `/v1/auth/me` and `/v1/auth/refresh` return **HTTP `401`**:
-  `{ "error": "Your session has been revoked by Amygdala. Please sign in again.", "code": "SESSION_REVOKED" }`
+- If a session is revoked, superseded by a newer login on the same device, or reaches the project's configured auto-expiry (`sessionTtlMinutes`), `/v1/auth/me` and `/v1/auth/refresh` return **HTTP `401`**:
+  `{ "error": "Your session has expired or been revoked by Amygdala. Please sign in again.", "code": "SESSION_REVOKED" }`
+- Login/signup/MFA/refresh responses include `expiresAt` (ISO timestamp) representing the absolute session expiration time.
 - **Client requirement:** Validate active sessions via `GET /v1/auth/me` on app startup and window focus (not only local JWT decoding):
   - On `403 USER_BLOCKED_BY_AMYGDALA`: immediately clear tokens, sign the user out, and show `"This user has been blocked by Amygdala."` (plus `reason` if provided).
-  - On `401 SESSION_REVOKED`: immediately clear tokens and redirect to login with a message that the session was revoked by Amygdala.
+  - On `401 SESSION_REVOKED`: immediately clear tokens (do NOT loop refreshes) and redirect to login showing the returned message so the user signs in again.
 - Always pass `name` on email signup when available and display `name` from `GET /v1/auth/me` (auto-populated from Google/GitHub OAuth).
 
 ## 3. Zero-Config Cloudflare Turnstile Bot Protection (Any Domain!)

@@ -7,6 +7,7 @@ import { createRefreshToken } from '../../../../services/token.service';
 import { query } from '../../../../db/client';
 import { logger } from '../../../../utils/logger';
 import { getUserOrEmailBlockStatus, sendBlockedResponse } from '../../../../services/block.service';
+import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../../services/session-policy.service';
 
 const router = Router();
 const bodySchema = z.object({ code: z.string().length(6) });
@@ -66,16 +67,26 @@ router.post('/', validate(bodySchema), async (req, res) => {
     
     if (isMfaLogin) {
       const deviceInfo = req.header('user-agent');
-      const { rawToken, familyId } = await createRefreshToken(userId, deviceInfo);
-      const accessToken = signAccessToken({ sub: userId, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId });
+      const mfaClientId = req.apiClient?.id || user.client_id || null;
+      const ttlMinutes = await getClientSessionTtlMinutes(mfaClientId);
+      const { rawToken, familyId, expiresAt } = await createRefreshToken(userId, deviceInfo, ttlMinutes);
+      const accessToken = signAccessToken(
+        { sub: userId, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId },
+        ttlMinutes * 60
+      );
       if (req.apiClient?.id) {
-        await query(
-          `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [req.apiClient.id, userId, user.email, user.name || null, req.ip || null, deviceInfo || null, familyId]
-        );
+        await createTenantLoginSession({
+          clientId: req.apiClient.id,
+          userId,
+          userEmail: user.email,
+          userName: user.name || null,
+          ipAddress: req.ip || null,
+          deviceInfo: deviceInfo || null,
+          familyId,
+          ttlMinutes,
+        });
       }
-      return res.json({ accessToken, refreshToken: rawToken });
+      return res.json({ accessToken, refreshToken: rawToken, expiresAt: expiresAt.toISOString() });
     }
     
   } catch (err) {

@@ -10,10 +10,15 @@ export interface AccessTokenPayload {
   sid?: string;
 }
 
-export function signAccessToken(payload: AccessTokenPayload): string {
+export function signAccessToken(payload: AccessTokenPayload, maxLifetimeSeconds?: number): string {
+  const defaultSeconds = 15 * 60;
+  const expiresInSeconds =
+    typeof maxLifetimeSeconds === 'number' && Number.isFinite(maxLifetimeSeconds) && maxLifetimeSeconds > 0
+      ? Math.max(1, Math.min(defaultSeconds, Math.floor(maxLifetimeSeconds)))
+      : defaultSeconds;
   return jwt.sign(payload, env.JWT_PRIVATE_KEY, {
     algorithm: 'RS256',
-    expiresIn: '15m',
+    expiresIn: expiresInSeconds,
     issuer: 'amygdala'
   });
 }

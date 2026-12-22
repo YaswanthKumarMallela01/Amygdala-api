@@ -4,12 +4,16 @@ import { logger } from '../utils/logger';
 import { markSessionRevoked, markUserTokensRevoked } from './redis.service';
 import crypto from 'crypto';
 
-export async function createRefreshToken(userId: string, deviceInfo?: string): Promise<{ rawToken: string; familyId: string }> {
+export async function createRefreshToken(
+  userId: string,
+  deviceInfo?: string,
+  ttlMinutes: number = 2880
+): Promise<{ rawToken: string; familyId: string; expiresAt: Date }> {
   const rawToken = generateRandomToken();
   const tokenHash = hashToken(rawToken);
   const familyId = crypto.randomUUID();
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 2); // 2 days only (session limit)
+  const safeMinutes = Math.max(1, Math.min(525600, Math.round(ttlMinutes || 2880)));
+  const expiresAt = new Date(Date.now() + safeMinutes * 60_000);
 
   await query(
     `INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at, device_info)
@@ -17,10 +21,12 @@ export async function createRefreshToken(userId: string, deviceInfo?: string): P
     [userId, tokenHash, familyId, expiresAt, deviceInfo || null]
   );
 
-  return { rawToken, familyId };
+  return { rawToken, familyId, expiresAt };
 }
 
-export async function rotateRefreshToken(rawToken: string): Promise<{ rawToken: string; userId: string; familyId: string }> {
+export async function rotateRefreshToken(
+  rawToken: string
+): Promise<{ rawToken: string; userId: string; familyId: string; expiresAt: Date }> {
   const tokenHash = hashToken(rawToken);
 
   const result = await query(
@@ -45,7 +51,10 @@ export async function rotateRefreshToken(rawToken: string): Promise<{ rawToken: 
     throw new Error('Token reuse detected');
   }
 
-  if (new Date() > new Date(tokenRecord.expires_at)) {
+  const absoluteExpiresAt = new Date(tokenRecord.expires_at);
+  if (new Date() >= absoluteExpiresAt) {
+    await query(`UPDATE refresh_tokens SET revoked = true WHERE family_id = $1`, [tokenRecord.family_id]);
+    await markSessionRevoked(tokenRecord.family_id);
     throw new Error('Refresh token expired');
   }
 
@@ -55,19 +64,18 @@ export async function rotateRefreshToken(rawToken: string): Promise<{ rawToken: 
     [tokenRecord.id]
   );
 
-  // Create new token in same family
+  // Create new token in same family, keeping the session's absolute expires_at
+  // so configurable project session expiry always forces re-authentication.
   const newRawToken = generateRandomToken();
   const newTokenHash = hashToken(newRawToken);
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 2); // 2 days only (session limit)
 
   await query(
     `INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at, device_info)
      VALUES ($1, $2, $3, $4, $5)`,
-    [tokenRecord.user_id, newTokenHash, tokenRecord.family_id, expiresAt, tokenRecord.device_info]
+    [tokenRecord.user_id, newTokenHash, tokenRecord.family_id, absoluteExpiresAt, tokenRecord.device_info]
   );
 
-  return { rawToken: newRawToken, userId: tokenRecord.user_id, familyId: tokenRecord.family_id };
+  return { rawToken: newRawToken, userId: tokenRecord.user_id, familyId: tokenRecord.family_id, expiresAt: absoluteExpiresAt };
 }
 
 export async function revokeRefreshToken(rawToken: string): Promise<string | null> {

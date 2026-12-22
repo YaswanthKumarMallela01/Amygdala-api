@@ -81,15 +81,46 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
       }
     }
 
-    // Enforce session-level revocation (when JWT carries sid = refresh token family_id)
+    // Enforce session-level revocation & absolute expiry (when JWT carries sid = refresh token family_id)
     if (decoded.sid) {
-      const sessRes = await query(
-        'SELECT status FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
-        [decoded.sid]
-      );
-      if (sessRes.rows.length > 0 && sessRes.rows[0].status === 'revoked') {
-        return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
+      let sessRow: any = null;
+      try {
+        const sessRes = await query(
+          'SELECT id, status, expires_at FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
+          [decoded.sid]
+        );
+        sessRow = sessRes.rows[0] || null;
+      } catch (err: any) {
+        if (err?.code === '42703') {
+          const sessRes = await query(
+            'SELECT id, status FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
+            [decoded.sid]
+          );
+          sessRow = sessRes.rows[0] || null;
+        } else {
+          throw err;
+        }
       }
+
+      if (sessRow) {
+        if (sessRow.status === 'revoked') {
+          return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
+        }
+        if (
+          sessRow.status === 'expired' ||
+          (sessRow.expires_at && new Date(sessRow.expires_at).getTime() <= Date.now())
+        ) {
+          if (sessRow.status === 'active') {
+            await query("UPDATE tenant_login_sessions SET status = 'expired' WHERE id = $1", [sessRow.id]);
+            await query('UPDATE refresh_tokens SET revoked = true WHERE family_id = $1', [decoded.sid]);
+          }
+          return res.status(401).json({
+            error: 'Your session has expired. Please sign in again.',
+            code: SESSION_REVOKED_CODE,
+          });
+        }
+      }
+
       const rtRes = await query(
         `SELECT COUNT(*)::int AS total,
                 COUNT(*) FILTER (WHERE revoked = false AND expires_at > now())::int AS active

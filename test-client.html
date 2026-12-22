@@ -2756,6 +2756,72 @@
       .content-body { padding: 18px 14px 86px; }
       .search-box { width: auto; flex: 1; }
     }
+    .amygdala-activity {
+      position: fixed;
+      right: 22px;
+      bottom: 66px;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: #121519;
+      border: 1px solid rgba(62, 142, 126, 0.5);
+      color: #e4eeea;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      max-width: 340px;
+    }
+    .amygdala-activity.show { display: flex; }
+    .amygdala-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(169, 205, 184, 0.25);
+      border-top-color: #3e8e7e;
+      border-radius: 50%;
+      animation: amySpin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes amySpin { to { transform: rotate(360deg); } }
+    .session-filter-tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: #0e1013;
+      border: 1px solid var(--card-border);
+      padding: 3px;
+      border-radius: 8px;
+    }
+    .session-filter-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .session-filter-btn.active {
+      background: #123b36;
+      color: #e4eeea;
+    }
+    .ttl-preset-btn {
+      background: #0e1013;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .ttl-preset-btn:hover, .ttl-preset-btn.active {
+      background: #123b36;
+      border-color: rgba(62, 142, 126, 0.55);
+      color: #e4eeea;
+    }
   </style>
 </head>
 <body>
@@ -3532,6 +3598,43 @@
             </div>
           </div>
 
+          <!-- Session Auto-Expiry Policy Panel -->
+          <div class="tenant-panel" id="projectSessionPolicyPanel">
+            <div class="tenant-panel-header" style="flex-wrap: wrap; gap: 10px;">
+              <div class="tenant-panel-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3e8e7e" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Session Auto-Expiry Policy
+                <span class="tenant-panel-badge" id="currentTtlBadge">2 days</span>
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted);">Force users to sign in again automatically after the selected duration</div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="ttlPresetsRow">
+                <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(15, 'minutes')">15 min</button>
+                <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(30, 'minutes')">30 min</button>
+                <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(60, 'hours')">1 hour</button>
+                <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(360, 'hours')">6 hours</button>
+                <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(1440, 'days')">1 day</button>
+                <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(2880, 'days')">2 days</button>
+                <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(10080, 'days')">7 days</button>
+                <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(43200, 'days')">30 days</button>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <input id="sessionTtlValue" type="number" min="1" max="525600" value="2" style="width: 96px; background: #090b0d; border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; color: #e4eeea; font-size: 13px;">
+                <select id="sessionTtlUnit" style="background: #090b0d; border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; color: #e4eeea; font-size: 13px;">
+                  <option value="minutes">Minutes</option>
+                  <option value="hours">Hours</option>
+                  <option value="days" selected>Days</option>
+                </select>
+                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
+                  <input id="revokeExistingOnPolicySave" type="checkbox">
+                  Also revoke all currently active sessions now
+                </label>
+                <button type="button" class="btn-create-key-primary" id="btnSaveSessionPolicy" style="padding: 8px 16px; font-size: 12.5px;" onclick="saveSessionExpiryPolicy()">Save Policy</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Live App Users Panel -->
           <div class="tenant-panel">
             <div class="tenant-panel-header">
@@ -3540,7 +3643,7 @@
                 Live App Users
                 <span class="tenant-panel-badge" id="tenantUserCount">0</span>
               </div>
-              <button class="btn-refresh-tenant" onclick="loadTenantUsers()">
+              <button class="btn-refresh-tenant" onclick="loadTenantUsers(true)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 Refresh
               </button>
@@ -3558,13 +3661,21 @@
             <div class="tenant-panel-header">
               <div class="tenant-panel-title">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9cdb8" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                Active Login Sessions
+                Login Sessions
                 <span class="tenant-panel-badge" id="tenantSessionCount" style="background: rgba(169, 205, 184, 0.15); color: #a9cdb8; border-color: rgba(169, 205, 184, 0.3);">0</span>
               </div>
-              <button class="btn-refresh-tenant" onclick="loadTenantSessions()">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <div class="session-filter-tabs" role="tablist" aria-label="Filter sessions by status">
+                  <button type="button" class="session-filter-btn active" data-filter="active" onclick="setSessionFilter('active')">Active</button>
+                  <button type="button" class="session-filter-btn" data-filter="all" onclick="setSessionFilter('all')">All</button>
+                  <button type="button" class="session-filter-btn" data-filter="expired" onclick="setSessionFilter('expired')">Expired</button>
+                  <button type="button" class="session-filter-btn" data-filter="revoked" onclick="setSessionFilter('revoked')">Revoked</button>
+                </div>
+                <button class="btn-refresh-tenant" onclick="loadTenantSessions(true)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 Refresh
               </button>
+              </div>
             </div>
             <div id="tenantSessionsContainer">
               <div class="tenant-empty-state">
@@ -3582,7 +3693,7 @@
                 Past Users (Deleted Accounts)
                 <span class="tenant-panel-badge" id="tenantPastUsersCount">0</span>
               </div>
-              <button class="btn-refresh-tenant" onclick="loadTenantPastUsers()">
+              <button class="btn-refresh-tenant" onclick="loadTenantPastUsers(true)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 Refresh
               </button>
@@ -5278,16 +5389,18 @@ export class AmygdalaClient {
 - DELETE /v1/auth/projects/:id/sessions/:sessionId (immediately revokes refresh tokens AND active access tokens carrying sid)
 - POST /v1/auth/projects/:id/users/:userId/block — { reason?, scope? } (blocks user & revokes all sessions)
 - POST /v1/auth/projects/:id/users/:userId/unblock (restores user access)
+- PATCH /v1/auth/projects/:id/settings — { sessionTtlMinutes (1..525600), revokeExistingSessions? } (configures absolute session auto-expiry; older logins from the same device are automatically superseded as expired)
 
-## 2b. Blocked Users & Live Session Revocation (REQUIRED)
+## 2b. Blocked Users, Session Expiry & Live Revocation (REQUIRED)
 - Blocked users receive HTTP 403 on signup, login, refresh, MFA verify, and /v1/auth/me:
   { "error": "This user has been blocked by Amygdala.", "code": "USER_BLOCKED_BY_AMYGDALA", "blockedBy": "Amygdala", "reason": "..." }
 - On Google/GitHub OAuth, Amygdala redirects with #auth_error=This+user+has+been+blocked+by+Amygdala.&error_code=USER_BLOCKED_BY_AMYGDALA.
-- Revoked sessions receive HTTP 401 on /v1/auth/me and /v1/auth/refresh:
-  { "error": "Your session has been revoked by Amygdala. Please sign in again.", "code": "SESSION_REVOKED" }
+- Revoked, superseded, or TTL-expired sessions receive HTTP 401 on /v1/auth/me and /v1/auth/refresh:
+  { "error": "Your session has expired or been revoked by Amygdala. Please sign in again.", "code": "SESSION_REVOKED" }
+- Login/signup/MFA/refresh responses return expiresAt (ISO timestamp).
 - Validate active sessions against GET /v1/auth/me on app load / window focus (not only local JWT decode).
 - On 403 USER_BLOCKED_BY_AMYGDALA: clear tokens, sign out, and prominently show "This user has been blocked by Amygdala." (plus reason if present).
-- On 401 SESSION_REVOKED: clear tokens and redirect to login noting the session was revoked by Amygdala.
+- On 401 SESSION_REVOKED: clear tokens (do NOT loop refreshes) and redirect to login showing the returned message.
 - Pass name on signup when available and display name from GET /v1/auth/me (populated automatically from Google/GitHub OAuth).
 
 ## 3. Dynamic OAuth Redirect Flow
@@ -5333,7 +5446,7 @@ export class AmygdalaClient {
       }
     }
 
-    function showToast(msg) {
+    function showToast(msg, isError = false) {
       let el = document.getElementById('amygdalaToast');
       if (!el) {
         el = document.createElement('div');
@@ -5341,10 +5454,48 @@ export class AmygdalaClient {
         el.className = 'amygdala-toast';
         document.body.appendChild(el);
       }
+      el.style.borderColor = isError ? 'rgba(240, 120, 100, 0.55)' : '';
+      el.style.color = isError ? '#ffd2ca' : '';
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(el._hideTimer);
-      el._hideTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      el._hideTimer = setTimeout(() => el.classList.remove('show'), isError ? 4200 : 2800);
+    }
+
+    const activeBackgroundTasks = new Map();
+    let activitySeq = 0;
+
+    function renderActivityBar() {
+      let bar = document.getElementById('amygdalaActivityBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'amygdalaActivityBar';
+        bar.className = 'amygdala-activity';
+        bar.innerHTML = '<span class="amygdala-spinner"></span><span id="amygdalaActivityText"></span>';
+        document.body.appendChild(bar);
+      }
+      const labelEl = document.getElementById('amygdalaActivityText');
+      if (activeBackgroundTasks.size === 0) {
+        bar.classList.remove('show');
+        return;
+      }
+      const items = Array.from(activeBackgroundTasks.values());
+      const latest = items[items.length - 1];
+      labelEl.textContent = items.length > 1 ? (latest + ' (' + items.length + ' running)') : latest;
+      bar.classList.add('show');
+    }
+
+    function beginActivity(message) {
+      const id = ++activitySeq;
+      activeBackgroundTasks.set(id, message);
+      renderActivityBar();
+      return id;
+    }
+
+    function endActivity(id, completionMessage, isError = false) {
+      activeBackgroundTasks.delete(id);
+      renderActivityBar();
+      if (completionMessage) showToast(completionMessage, isError);
     }
 
     function copyAgentPrompt() {
@@ -6297,10 +6448,118 @@ export class AmygdalaClient {
           document.getElementById('tenantLoginsToday').textContent = data.loginsToday || 0;
           const pastTotalEl = document.getElementById('tenantTotalPastUsers');
           if (pastTotalEl) pastTotalEl.textContent = data.totalPastUsers || 0;
+          if (data.sessionTtlMinutes) syncSessionTtlControls(data.sessionTtlMinutes);
         }
       } catch (e) {
         console.warn('Could not load tenant stats:', e);
       }
+    }
+
+    let cachedTenantSessions = [];
+    let currentSessionFilter = 'active';
+
+    function formatTtlLabel(minutes) {
+      const m = Math.max(1, Math.round(Number(minutes) || 2880));
+      if (m % 1440 === 0) {
+        const d = m / 1440;
+        return d + (d === 1 ? ' day' : ' days');
+      }
+      if (m % 60 === 0) {
+        const h = m / 60;
+        return h + (h === 1 ? ' hour' : ' hours');
+      }
+      return m + (m === 1 ? ' minute' : ' minutes');
+    }
+
+    function syncSessionTtlControls(minutes) {
+      const m = Math.max(1, Math.round(Number(minutes) || 2880));
+      const badge = document.getElementById('currentTtlBadge');
+      if (badge) badge.textContent = formatTtlLabel(m);
+      const valInput = document.getElementById('sessionTtlValue');
+      const unitSel = document.getElementById('sessionTtlUnit');
+      if (valInput && unitSel) {
+        if (m % 1440 === 0) {
+          valInput.value = m / 1440;
+          unitSel.value = 'days';
+        } else if (m % 60 === 0) {
+          valInput.value = m / 60;
+          unitSel.value = 'hours';
+        } else {
+          valInput.value = m;
+          unitSel.value = 'minutes';
+        }
+      }
+      document.querySelectorAll('#ttlPresetsRow .ttl-preset-btn').forEach(btn => {
+        const text = (btn.textContent || '').trim();
+        const isMatch =
+          (text === '15 min' && m === 15) ||
+          (text === '30 min' && m === 30) ||
+          (text === '1 hour' && m === 60) ||
+          (text === '6 hours' && m === 360) ||
+          (text === '1 day' && m === 1440) ||
+          (text === '2 days' && m === 2880) ||
+          (text === '7 days' && m === 10080) ||
+          (text === '30 days' && m === 43200);
+        btn.classList.toggle('active', isMatch);
+      });
+    }
+
+    function applyTtlPreset(minutes, unit) {
+      const valInput = document.getElementById('sessionTtlValue');
+      const unitSel = document.getElementById('sessionTtlUnit');
+      if (valInput && unitSel) {
+        unitSel.value = unit;
+        if (unit === 'days') valInput.value = minutes / 1440;
+        else if (unit === 'hours') valInput.value = minutes / 60;
+        else valInput.value = minutes;
+      }
+      syncSessionTtlControls(minutes);
+    }
+
+    async function saveSessionExpiryPolicy() {
+      if (!tenantProjectId) {
+        showToast('Select a project first.', true);
+        return;
+      }
+      const rawVal = Number(document.getElementById('sessionTtlValue')?.value || 0);
+      const unit = document.getElementById('sessionTtlUnit')?.value || 'days';
+      const mult = unit === 'days' ? 1440 : (unit === 'hours' ? 60 : 1);
+      const sessionTtlMinutes = Math.round(rawVal * mult);
+      if (!Number.isFinite(sessionTtlMinutes) || sessionTtlMinutes < 1 || sessionTtlMinutes > 525600) {
+        showToast('Enter a valid duration between 1 minute and 365 days.', true);
+        return;
+      }
+      const revokeExistingSessions = !!document.getElementById('revokeExistingOnPolicySave')?.checked;
+      const taskId = beginActivity('Saving session expiry policy...');
+      const btn = document.getElementById('btnSaveSessionPolicy');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/settings', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionTtlMinutes, revokeExistingSessions })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not save session policy');
+        syncSessionTtlControls(data.sessionTtlMinutes || sessionTtlMinutes);
+        const cb = document.getElementById('revokeExistingOnPolicySave');
+        if (cb) cb.checked = false;
+        endActivity(taskId, data.message || 'Session expiry policy saved');
+        loadTenantSessions();
+        loadTenantStats();
+      } catch (e) {
+        endActivity(taskId, 'Failed to save policy: ' + e.message, true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function setSessionFilter(filter) {
+      currentSessionFilter = filter || 'active';
+      document.querySelectorAll('.session-filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === currentSessionFilter);
+      });
+      renderTenantSessionsTable();
     }
 
     function formatDeviceSummary(ua) {
@@ -6333,9 +6592,10 @@ export class AmygdalaClient {
       }).join('');
     }
 
-    async function loadTenantUsers() {
+    async function loadTenantUsers(showNotice = false) {
       if (!tenantProjectId) return;
       const container = document.getElementById('tenantUsersContainer');
+      const taskId = showNotice ? beginActivity('Refreshing users...') : null;
       try {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/users');
         if (!res || !res.ok) throw new Error('Failed to load');
@@ -6370,70 +6630,95 @@ export class AmygdalaClient {
         });
         html += '</tbody></table></div>';
         container.innerHTML = html;
+        if (taskId) endActivity(taskId, 'Users refreshed (' + users.length + ')');
       } catch (e) {
+        if (taskId) endActivity(taskId, 'Failed to refresh users', true);
         container.innerHTML = '<div class="tenant-empty-state"><div style="color:var(--danger);">Could not fetch users. Please ensure database migrations have run.</div></div>';
       }
     }
 
-    async function loadTenantSessions() {
+    function renderTenantSessionsTable() {
+      const container = document.getElementById('tenantSessionsContainer');
+      if (!container) return;
+      const sessions = cachedTenantSessions || [];
+      const activeCount = sessions.filter(s => s.status === 'active').length;
+      document.getElementById('tenantSessionCount').textContent = activeCount;
+
+      const filtered = currentSessionFilter === 'all'
+        ? sessions
+        : sessions.filter(s => s.status === currentSessionFilter);
+
+      if (filtered.length === 0) {
+        const emptyLabel = currentSessionFilter === 'all'
+          ? 'No Login Sessions Recorded Yet'
+          : ('No ' + currentSessionFilter + ' sessions found');
+        container.innerHTML = '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><div style="color: #e4eeea;font-weight:600;margin-bottom:4px;">' + escapeHtml(emptyLabel) + '</div><div>Switch filter tabs above to view full login history.</div></div>';
+        return;
+      }
+
+      let html = '<div style="overflow-x: auto;"><table class="tenant-table"><thead><tr><th>User</th><th class="hide-mobile">Provider</th><th>IP Address</th><th class="hide-mobile">Device</th><th>Logged In</th><th class="hide-mobile">Expires</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+      filtered.forEach(s => {
+        const loggedIn = new Date(s.logged_in_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const expiresStr = s.expires_at
+          ? new Date(s.expires_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+          : '—';
+        const devicePretty = escapeHtml(formatDeviceSummary(s.device_info));
+        const deviceTitle = s.device_info ? escapeHtml(s.device_info) : '';
+        const userLabel = s.user_name
+          ? '<div style="color:#e4eeea;font-weight:700;">' + escapeHtml(s.user_name) + '</div><div style="font-size:11.5px;color:var(--text-muted);">' + escapeHtml(s.user_email) + '</div>'
+          : '<div style="color:#e4eeea;font-weight:600;">' + escapeHtml(s.user_email) + '</div>';
+        const isBlocked = !!s.user_is_blocked;
+        const statusHtml = isBlocked
+          ? '<span class="session-status revoked" title="' + escapeHtml(s.user_blocked_reason || 'Blocked by Amygdala') + '">blocked</span>'
+          : '<span class="session-status ' + escapeHtml(s.status) + '">' + escapeHtml(s.status) + '</span>';
+        let actions = '<div style="display:flex;gap:6px;flex-wrap:wrap;">';
+        if (s.status === 'active' && !isBlocked) {
+          actions += '<button class="btn-revoke-session" data-session-id="' + escapeHtml(s.id) + '" onclick="revokeSession(this.dataset.sessionId)">Revoke</button>';
+        }
+        if (s.user_id) {
+          actions += isBlocked
+            ? '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;border-color:rgba(62,142,126,0.5);color:#a9cdb8;" data-user-id="' + escapeHtml(s.user_id) + '" data-email="' + escapeHtml(s.user_email) + '" onclick="unblockProjectUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
+            : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(s.user_id) + '" data-email="' + escapeHtml(s.user_email) + '" onclick="blockProjectUser(this.dataset.userId, this.dataset.email)">Block</button>';
+        }
+        actions += '</div>';
+        html += '<tr>';
+        html += '<td>' + userLabel + '</td>';
+        html += '<td class="hide-mobile">' + formatProvidersBadge(s.oauth_providers) + '</td>';
+        html += '<td class="mono">' + escapeHtml(s.ip_address || '—') + '</td>';
+        html += '<td class="hide-mobile" style="font-size:11.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + deviceTitle + '">' + devicePretty + '</td>';
+        html += '<td>' + loggedIn + '</td>';
+        html += '<td class="hide-mobile" style="font-size:11.5px;color:var(--text-muted);">' + expiresStr + '</td>';
+        html += '<td>' + statusHtml + '</td>';
+        html += '<td>' + actions + '</td>';
+        html += '</tr>';
+      });
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+    }
+
+    async function loadTenantSessions(showNotice = false) {
       if (!tenantProjectId) return;
       const container = document.getElementById('tenantSessionsContainer');
+      const taskId = showNotice ? beginActivity('Refreshing login sessions...') : null;
       try {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/sessions');
         if (!res || !res.ok) throw new Error('Failed to load');
         const data = await res.json();
-        const sessions = data.sessions || [];
-
-        document.getElementById('tenantSessionCount').textContent = sessions.filter(s => s.status === 'active').length;
-
-        if (sessions.length === 0) {
-          container.innerHTML = '<div class="tenant-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><div style="color: #e4eeea;font-weight:600;margin-bottom:4px;">No Login Sessions Recorded Yet</div><div>Session records will be captured automatically whenever an app user logs in.</div></div>';
-          return;
-        }
-
-        let html = '<div style="overflow-x: auto;"><table class="tenant-table"><thead><tr><th>User</th><th class="hide-mobile">Provider</th><th>IP Address</th><th class="hide-mobile">Device</th><th>Logged In</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
-        sessions.forEach(s => {
-          const loggedIn = new Date(s.logged_in_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-          const devicePretty = escapeHtml(formatDeviceSummary(s.device_info));
-          const deviceTitle = s.device_info ? escapeHtml(s.device_info) : '';
-          const userLabel = s.user_name
-            ? '<div style="color:#e4eeea;font-weight:700;">' + escapeHtml(s.user_name) + '</div><div style="font-size:11.5px;color:var(--text-muted);">' + escapeHtml(s.user_email) + '</div>'
-            : '<div style="color:#e4eeea;font-weight:600;">' + escapeHtml(s.user_email) + '</div>';
-          const isBlocked = !!s.user_is_blocked;
-          const statusHtml = isBlocked
-            ? '<span class="session-status revoked" title="' + escapeHtml(s.user_blocked_reason || 'Blocked by Amygdala') + '">blocked</span>'
-            : '<span class="session-status ' + escapeHtml(s.status) + '">' + escapeHtml(s.status) + '</span>';
-          let actions = '<div style="display:flex;gap:6px;flex-wrap:wrap;">';
-          if (s.status === 'active' && !isBlocked) {
-            actions += '<button class="btn-revoke-session" data-session-id="' + escapeHtml(s.id) + '" onclick="revokeSession(this.dataset.sessionId)">Revoke</button>';
-          }
-          if (s.user_id) {
-            actions += isBlocked
-              ? '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;border-color:rgba(62,142,126,0.5);color:#a9cdb8;" data-user-id="' + escapeHtml(s.user_id) + '" data-email="' + escapeHtml(s.user_email) + '" onclick="unblockProjectUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
-              : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(s.user_id) + '" data-email="' + escapeHtml(s.user_email) + '" onclick="blockProjectUser(this.dataset.userId, this.dataset.email)">Block</button>';
-          }
-          actions += '</div>';
-          html += '<tr>';
-          html += '<td>' + userLabel + '</td>';
-          html += '<td class="hide-mobile">' + formatProvidersBadge(s.oauth_providers) + '</td>';
-          html += '<td class="mono">' + escapeHtml(s.ip_address || '—') + '</td>';
-          html += '<td class="hide-mobile" style="font-size:11.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + deviceTitle + '">' + devicePretty + '</td>';
-          html += '<td>' + loggedIn + '</td>';
-          html += '<td>' + statusHtml + '</td>';
-          html += '<td>' + actions + '</td>';
-          html += '</tr>';
-        });
-        html += '</tbody></table></div>';
-        container.innerHTML = html;
+        cachedTenantSessions = data.sessions || [];
+        if (data.sessionTtlMinutes) syncSessionTtlControls(data.sessionTtlMinutes);
+        renderTenantSessionsTable();
+        if (taskId) endActivity(taskId, 'Sessions refreshed (' + cachedTenantSessions.filter(s => s.status === 'active').length + ' active)');
       } catch (e) {
+        if (taskId) endActivity(taskId, 'Failed to refresh sessions', true);
         container.innerHTML = '<div class="tenant-empty-state"><div style="color:var(--danger);">Could not fetch sessions. Please ensure database migrations have run.</div></div>';
       }
     }
 
-    async function loadTenantPastUsers() {
+    async function loadTenantPastUsers(showNotice = false) {
       if (!tenantProjectId) return;
       const container = document.getElementById('tenantPastUsersContainer');
       if (!container) return;
+      const taskId = showNotice ? beginActivity('Refreshing past users...') : null;
       try {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/past-users');
         if (!res || !res.ok) throw new Error('Failed to load');
@@ -6466,27 +6751,30 @@ export class AmygdalaClient {
         });
         html += '</tbody></table></div>';
         container.innerHTML = html;
+        if (taskId) endActivity(taskId, 'Past users refreshed (' + pastUsers.length + ')');
       } catch (e) {
+        if (taskId) endActivity(taskId, 'Failed to refresh past users', true);
         container.innerHTML = '<div class="tenant-empty-state"><div style="color:var(--danger);">Could not fetch past users. Please ensure migration 007 has run.</div></div>';
       }
     }
 
     async function revokeSession(sessionId) {
       if (!tenantProjectId || !confirm('Revoke this session? The user will be signed out immediately.')) return;
+      const taskId = beginActivity('Revoking session...');
       try {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/sessions/' + sessionId, {
           method: 'DELETE'
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          showToast(data.message || 'Session revoked');
+          endActivity(taskId, data.message || 'Session revoked');
           loadTenantSessions();
           loadTenantStats();
         } else {
-          alert(data.error || 'Failed to revoke session');
+          endActivity(taskId, data.error || 'Failed to revoke session', true);
         }
       } catch (e) {
-        alert('Error revoking session: ' + e.message);
+        endActivity(taskId, 'Error revoking session: ' + e.message, true);
       }
     }
 
@@ -6494,6 +6782,7 @@ export class AmygdalaClient {
       if (!tenantProjectId || !userId) return;
       const reason = prompt('Block ' + (email || 'this user') + ' from signing in?\nOptional reason (shown to the user):', '');
       if (reason === null) return;
+      const taskId = beginActivity('Blocking ' + (email || 'user') + '...');
       try {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/users/' + userId + '/block', {
           method: 'POST',
@@ -6502,46 +6791,48 @@ export class AmygdalaClient {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          showToast(data.message || 'User blocked by Amygdala');
+          endActivity(taskId, data.message || 'User blocked by Amygdala');
           loadTenantUsers();
           loadTenantSessions();
           loadTenantStats();
         } else {
-          alert(data.error || 'Failed to block user');
+          endActivity(taskId, data.error || 'Failed to block user', true);
         }
       } catch (e) {
-        alert('Error blocking user: ' + e.message);
+        endActivity(taskId, 'Error blocking user: ' + e.message, true);
       }
     }
 
     async function unblockProjectUser(userId, email) {
       if (!tenantProjectId || !userId) return;
       if (!confirm('Unblock ' + (email || 'this user') + '? They will be allowed to sign in again.')) return;
+      const taskId = beginActivity('Unblocking ' + (email || 'user') + '...');
       try {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/users/' + userId + '/unblock', {
           method: 'POST'
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          showToast(data.message || 'User unblocked');
+          endActivity(taskId, data.message || 'User unblocked');
           loadTenantUsers();
           loadTenantSessions();
           loadTenantStats();
         } else {
-          alert(data.error || 'Failed to unblock user');
+          endActivity(taskId, data.error || 'Failed to unblock user', true);
         }
       } catch (e) {
-        alert('Error unblocking user: ' + e.message);
+        endActivity(taskId, 'Error unblocking user: ' + e.message, true);
       }
     }
 
     async function exportProjectExcel() {
       if (!tenantProjectId) {
-        alert('Select or create a project first.');
+        showToast('Select or create a project first.', true);
         return;
       }
       const btn = document.getElementById('btnExportProjectExcel');
       const prevHtml = btn ? btn.innerHTML : '';
+      const taskId = beginActivity('Generating Excel workbook (.xlsx)...');
       if (btn) {
         btn.disabled = true;
         btn.textContent = 'Exporting...';
@@ -6564,9 +6855,9 @@ export class AmygdalaClient {
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('Exported ' + filename);
+        endActivity(taskId, 'Exported ' + filename);
       } catch (e) {
-        alert('Error exporting Excel file: ' + e.message);
+        endActivity(taskId, 'Error exporting Excel file: ' + e.message, true);
       } finally {
         if (btn) {
           btn.disabled = false;

@@ -22,22 +22,46 @@ const bodySchema = z.object({
 router.post('/', validate(bodySchema), async (req, res) => {
   try {
     const { refreshToken } = req.body;
-    const { rawToken: newRawToken, userId, familyId } = await rotateRefreshToken(refreshToken);
+    const { rawToken: newRawToken, userId, familyId, expiresAt } = await rotateRefreshToken(refreshToken);
 
-    // Reject if the session family was revoked via Amygdala Projects dashboard
+    // Reject if the session family was revoked or expired via Amygdala Projects dashboard
     if (await isSessionRevokedInRedis(familyId)) {
       await revokeTokenFamily(familyId);
       clearRefreshCookie(req, res);
       return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
     }
-    const sessCheck = await query(
-      'SELECT status FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
-      [familyId]
-    );
-    if (sessCheck.rows.length > 0 && sessCheck.rows[0].status === 'revoked') {
+    let sessRow: any = null;
+    try {
+      const sessCheck = await query(
+        'SELECT id, status, expires_at FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
+        [familyId]
+      );
+      sessRow = sessCheck.rows[0] || null;
+    } catch (err: any) {
+      if (err?.code === '42703') {
+        const sessCheck = await query(
+          'SELECT id, status FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
+          [familyId]
+        );
+        sessRow = sessCheck.rows[0] || null;
+      } else {
+        throw err;
+      }
+    }
+
+    if (sessRow && sessRow.status === 'revoked') {
       await revokeTokenFamily(familyId);
       clearRefreshCookie(req, res);
       return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
+    }
+    const effectiveExpiresAt = sessRow?.expires_at ? new Date(sessRow.expires_at) : expiresAt;
+    if ((sessRow && sessRow.status === 'expired') || effectiveExpiresAt.getTime() <= Date.now()) {
+      if (sessRow && sessRow.status === 'active') {
+        await query("UPDATE tenant_login_sessions SET status = 'expired' WHERE id = $1", [sessRow.id]);
+      }
+      await revokeTokenFamily(familyId);
+      clearRefreshCookie(req, res);
+      return res.status(401).json({ error: 'Your session has expired. Please sign in again.', code: SESSION_REVOKED_CODE });
     }
 
     const result = await query('SELECT email, name, client_id FROM users WHERE id = $1', [userId]);
@@ -64,14 +88,21 @@ router.post('/', validate(bodySchema), async (req, res) => {
       [familyId]
     );
 
-    const accessToken = signAccessToken({ sub: userId, email, name: name || undefined, sid: familyId });
+    const remainingSeconds = Math.floor((effectiveExpiresAt.getTime() - Date.now()) / 1000);
+    const accessToken = signAccessToken(
+      { sub: userId, email, name: name || undefined, sid: familyId },
+      remainingSeconds
+    );
 
     setRefreshCookie(req, res, newRawToken);
-    res.json({ accessToken, refreshToken: newRawToken });
+    res.json({ accessToken, refreshToken: newRawToken, expiresAt: effectiveExpiresAt.toISOString() });
   } catch (err: any) {
     if (err.message === 'Token reuse detected') {
       logger.warn('Token reuse detected');
       return res.status(401).json({ error: 'Token reuse detected, please login again', code: SESSION_REVOKED_CODE });
+    }
+    if (err.message === 'Refresh token expired') {
+      return res.status(401).json({ error: 'Your session has expired. Please sign in again.', code: SESSION_REVOKED_CODE });
     }
     logger.error({ err }, 'Refresh token error');
     res.status(401).json({ error: 'Invalid refresh token', code: SESSION_REVOKED_CODE });

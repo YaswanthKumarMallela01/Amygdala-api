@@ -9,6 +9,7 @@ import { query } from '../../../../db/client';
 import { logger } from '../../../../utils/logger';
 import { isDbUnavailableError } from '../../../../middleware/api-key';
 import { getUserOrEmailBlockStatus, sendBlockedOAuthRedirect } from '../../../../services/block.service';
+import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../../services/session-policy.service';
 
 const router = Router();
 
@@ -160,17 +161,26 @@ router.get('/callback', async (req, res) => {
     }
 
     const deviceInfo = req.header('user-agent') || 'OAuth (Google)';
-    const { rawToken, familyId } = await createRefreshToken(userId, deviceInfo);
-    const accessToken = signAccessToken({ sub: userId, email: profile.email, name: userName, mfa_verified: true, sid: familyId });
+    const ttlMinutes = await getClientSessionTtlMinutes(clientId || null);
+    const { rawToken, familyId } = await createRefreshToken(userId, deviceInfo, ttlMinutes);
+    const accessToken = signAccessToken(
+      { sub: userId, email: profile.email, name: userName, mfa_verified: true, sid: familyId },
+      ttlMinutes * 60
+    );
 
-    // Record login session in tenant_login_sessions if client_id is present
+    // Record login session in tenant_login_sessions if client_id is present (supersedes same-device past login)
     if (clientId) {
       const ip = req.ip || req.connection?.remoteAddress || null;
-      await query(
-        `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [clientId, userId, profile.email, userName || null, ip, deviceInfo, familyId]
-      );
+      await createTenantLoginSession({
+        clientId,
+        userId,
+        userEmail: profile.email,
+        userName: userName || null,
+        ipAddress: ip,
+        deviceInfo,
+        familyId,
+        ttlMinutes,
+      });
     }
     
     // Redirect back to client's redirect_uri or Amygdala internal callback
