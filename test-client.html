@@ -2840,6 +2840,179 @@
     }
     .pw-toggle-btn:hover { color: #e4eeea; }
     .input-wrap .glass-input.has-pw-toggle { padding-right: 40px; }
+    /* Light Mode Theme (Issue #16) */
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 0 10px;
+      height: 36px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .theme-toggle-btn:hover { color: var(--text); border-color: rgba(62, 142, 126, 0.5); }
+    .auth-theme-toggle {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 50;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f7f6;
+      --sidebar-bg: #ffffff;
+      --topbar-bg: rgba(255, 255, 255, 0.92);
+      --card-bg: #ffffff;
+      --card-border: #dce4e1;
+      --text: #12201d;
+      --text-muted: #50635f;
+      --text-dim: #6f817d;
+      --accent: #246a5c;
+      --danger: #b42318;
+    }
+    html[data-theme="light"] body {
+      background: #f4f7f6 !important;
+      color: #12201d !important;
+    }
+    html[data-theme="light"] .ambient-bg { opacity: 0.28; }
+    html[data-theme="light"] .sidebar,
+    html[data-theme="light"] .mobile-drawer,
+    html[data-theme="light"] .mobile-bottom-nav,
+    html[data-theme="light"] .topbar {
+      background: #ffffff !important;
+      border-color: #dce4e1 !important;
+    }
+    html[data-theme="light"] .login-container,
+    html[data-theme="light"] .welcome-header-card,
+    html[data-theme="light"] .glass-card-panel,
+    html[data-theme="light"] .tenant-panel,
+    html[data-theme="light"] .tenant-stat-card,
+    html[data-theme="light"] .stat-card-new,
+    html[data-theme="light"] .project-card-box,
+    html[data-theme="light"] .create-project-prompt-card,
+    html[data-theme="light"] .modal-content,
+    html[data-theme="light"] .user-dropdown,
+    html[data-theme="light"] .amygdala-activity,
+    html[data-theme="light"] .amygdala-toast {
+      background: #ffffff !important;
+      border-color: #dce4e1 !important;
+      color: #12201d !important;
+      box-shadow: 0 4px 18px rgba(18, 32, 29, 0.06) !important;
+    }
+    html[data-theme="light"] .glass-input,
+    html[data-theme="light"] .project-switcher-select,
+    html[data-theme="light"] .search-trigger,
+    html[data-theme="light"] .session-filter-tabs,
+    html[data-theme="light"] .ttl-preset-btn,
+    html[data-theme="light"] #sessionTtlValue,
+    html[data-theme="light"] #sessionTtlUnit,
+    html[data-theme="light"] .btn-refresh-tenant,
+    html[data-theme="light"] .btn-outline-project,
+    html[data-theme="light"] .btn-oauth-new,
+    html[data-theme="light"] .theme-toggle-btn,
+    html[data-theme="light"] .topbar-icon-btn,
+    html[data-theme="light"] .user-pill,
+    html[data-theme="light"] .cloud-badge {
+      background: #f6f9f8 !important;
+      border-color: #d4dfdb !important;
+      color: #12201d !important;
+    }
+    html[data-theme="light"] .capsule-tabs {
+      background: #ebf0ee !important;
+      border-color: #d4dfdb !important;
+    }
+    html[data-theme="light"] .capsule-tab { color: #50635f !important; }
+    html[data-theme="light"] .capsule-tab.active {
+      background: #ffffff !important;
+      color: #12201d !important;
+      box-shadow: 0 1px 4px rgba(18, 32, 29, 0.08);
+    }
+    html[data-theme="light"] .nav-item { color: #475b56 !important; }
+    html[data-theme="light"] .nav-item:hover,
+    html[data-theme="light"] .nav-item.active {
+      background: #e9f2ef !important;
+      color: #123b36 !important;
+      border-color: rgba(36, 106, 92, 0.22) !important;
+    }
+    html[data-theme="light"] .brand-title,
+    html[data-theme="light"] .project-name-text,
+    html[data-theme="light"] .tenant-panel-title,
+    html[data-theme="light"] .tenant-stat-val,
+    html[data-theme="light"] h1,
+    html[data-theme="light"] h2,
+    html[data-theme="light"] h3,
+    html[data-theme="light"] .welcome-header-card h1,
+    html[data-theme="light"] .stat-val-new {
+      color: #12201d !important;
+    }
+    html[data-theme="light"] [style*="color: #e4eeea"],
+    html[data-theme="light"] [style*="color:#e4eeea"],
+    html[data-theme="light"] [style*="color: #fff"],
+    html[data-theme="light"] [style*="color: #ffffff"] {
+      color: #12201d !important;
+    }
+    html[data-theme="light"] [style*="background: #0e1013"],
+    html[data-theme="light"] [style*="background: #090b0d"] {
+      background: #f4f7f6 !important;
+      border-color: #dce4e1 !important;
+    }
+    html[data-theme="light"] .btn-create-key-primary,
+    html[data-theme="light"] .btn-submit-new,
+    html[data-theme="light"] .btn-create-key-primary *,
+    html[data-theme="light"] .btn-submit-new *,
+    html[data-theme="light"] .session-filter-btn.active,
+    html[data-theme="light"] .ttl-preset-btn.active {
+      background: #246a5c !important;
+      color: #ffffff !important;
+      border-color: #246a5c !important;
+    }
+    html[data-theme="light"] .tenant-table th {
+      color: #50635f !important;
+      border-bottom-color: #dce4e1 !important;
+      background: #f8fbfa !important;
+    }
+    html[data-theme="light"] .tenant-table td {
+      color: #1b2c28 !important;
+      border-bottom-color: #eaf0ed !important;
+    }
+    html[data-theme="light"] .tenant-table tr:hover td {
+      background: #f6faf8 !important;
+    }
+    html[data-theme="light"] .session-status.active {
+      background: #e6f4ef !important;
+      color: #1b5e4f !important;
+      border-color: #b7dfd2 !important;
+    }
+    html[data-theme="light"] .session-status.revoked {
+      background: #fef1f0 !important;
+      color: #b42318 !important;
+      border-color: #f5c2be !important;
+    }
+    html[data-theme="light"] .session-status.expired {
+      background: #f1f4f3 !important;
+      color: #50635f !important;
+      border-color: #d4dfdb !important;
+    }
+    html[data-theme="light"] .btn-revoke-session {
+      background: #fef1f0 !important;
+      color: #b42318 !important;
+      border-color: #f1b6b1 !important;
+    }
+    html[data-theme="light"] .code-block-body,
+    html[data-theme="light"] pre.agent-prompt-box {
+      background: #101417 !important;
+      color: #e4eeea !important;
+    }
+    html[data-theme="light"] .pw-toggle-btn:hover { color: #12201d; }
+    html[data-theme="light"] .sidebar-brand-name { color: #12201d !important; }
+    html[data-theme="light"] .badge-production { background: #e6f4ef !important; color: #1b5e4f !important; border-color: #b7dfd2 !important; }
   </style>
 </head>
 <body>
@@ -2852,6 +3025,9 @@
        VIEW 1: SIGN IN / SIGN UP (Centerpiece)
        ========================================================================== -->
   <div class="auth-view-wrapper" id="authView">
+    <button type="button" class="theme-toggle-btn auth-theme-toggle" id="authThemeToggleBtn" onclick="toggleTheme()" aria-label="Toggle light or dark theme" title="Switch theme">
+      <span id="authThemeIcon">☀️</span><span id="authThemeLabel">Light</span>
+    </button>
     <div class="login-container">
       <div class="brain-glow-wrap">
         <img src="/fevicon.png?v=4" alt="Amygdala" style="width: 38px; height: 38px; object-fit: contain; border-radius: 10px;">
@@ -3179,6 +3355,11 @@
           <a href="https://github.com/YaswanthKumarMallela01/Amygdala-api" target="_blank" class="topbar-icon-btn" title="GitHub Repository">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
           </a>
+
+          <!-- Theme Toggle (Dark / Light) -->
+          <button type="button" class="theme-toggle-btn" id="topbarThemeToggleBtn" onclick="toggleTheme()" aria-label="Toggle light or dark theme" title="Switch theme">
+            <span id="topbarThemeIcon">☀️</span><span class="hide-mobile" id="topbarThemeLabel">Light</span>
+          </button>
 
           <!-- Notification Bell -->
           <div class="topbar-icon-btn" onclick="showToast('All cloud security systems and rate limiters are operational.')" title="Notifications">
@@ -5041,6 +5222,22 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
         e.preventDefault();
       }
     });
+
+    // Theme Management (Dark / Light Mode — Issue #16)
+    function applyTheme(theme) {
+      const next = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('amygdala_theme', next); } catch (e) {}
+      const icon = next === 'light' ? '🌙' : '☀️';
+      const label = next === 'light' ? 'Dark' : 'Light';
+      ['authThemeIcon', 'topbarThemeIcon'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = icon; });
+      ['authThemeLabel', 'topbarThemeLabel'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = label; });
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      applyTheme(cur === 'light' ? 'dark' : 'light');
+    }
+    try { applyTheme(localStorage.getItem('amygdala_theme') || 'dark'); } catch (e) { applyTheme('dark'); }
 
     // Authenticated API Fetch wrapper (uses same-origin /console/auth — no exposed client API key)
     async function fetchWithAuth(url, options = {}) {
