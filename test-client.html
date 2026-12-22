@@ -5685,21 +5685,30 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       return esc(code);
     }
 
-    // Client-side inspection deterrence on auth pages (all secrets, OTPs, and verification stay strictly server-side)
+    // Client-side inspection deterrence across both auth AND authenticated dashboard views (Issue #25).
+    // Note: browser JS deterrence blocks casual right-click & DevTools shortcuts only; all secrets,
+    // OTPs, Turnstile verification, and authorization remain strictly enforced server-side.
     document.addEventListener('contextmenu', function(e) {
-      const authWrap = document.getElementById('authView');
-      if (authWrap && authWrap.style.display !== 'none') e.preventDefault();
-    });
+      e.preventDefault();
+    }, true);
     document.addEventListener('keydown', function(e) {
-      const k = (e.key || '').toUpperCase();
-      if (
-        k === 'F12' ||
-        (e.ctrlKey && e.shiftKey && (k === 'I' || k === 'J' || k === 'C')) ||
-        (e.ctrlKey && k === 'U')
-      ) {
-        e.preventDefault();
+      const key = (e.key || '').toLowerCase();
+      const ctrlOrMeta = e.ctrlKey || e.metaKey;
+
+      // Preserve standard copy/paste/edit shortcuts and Command Palette (Ctrl/Cmd+K)
+      if (ctrlOrMeta && !e.shiftKey && !e.altKey && (key === 'v' || key === 'c' || key === 'x' || key === 'a' || key === 'z' || key === 'y' || key === 'k')) {
+        return;
       }
-    });
+
+      const isF12 = e.key === 'F12';
+      const isDevToolsCombo = ctrlOrMeta && (e.shiftKey || e.altKey) && (key === 'i' || key === 'j' || key === 'c' || key === 'k');
+      const isViewSourceOrSave = ctrlOrMeta && !e.shiftKey && !e.altKey && (key === 'u' || key === 's');
+
+      if (isF12 || isDevToolsCombo || isViewSourceOrSave) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
 
     // Theme Management (Dark / Light Mode — Issue #16)
     function applyTheme(theme) {
@@ -7411,44 +7420,7 @@ export class AmygdalaClient {
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // =========================================================================
-    // AUTHENTICATION UI HARDENING (Issue #9)
-    // Note: Client-side DevTools/context-menu restrictions are a casual deterrent
-    // only and NOT a security boundary. All authentication and authorization
-    // remain strictly enforced server-side.
-    // =========================================================================
-    function isAuthViewActive() {
-      const authView = document.getElementById('authView');
-      return !!authView && authView.style.display !== 'none';
-    }
-
-    document.addEventListener('contextmenu', (e) => {
-      if (isAuthViewActive() && e.target.closest('#authView')) {
-        e.preventDefault();
-      }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (!isAuthViewActive()) return;
-
-      const key = (e.key || '').toLowerCase();
-      const ctrlOrMeta = e.ctrlKey || e.metaKey;
-
-      // Explicitly allow paste and standard editing/autofill workflows inside inputs
-      if (ctrlOrMeta && !e.shiftKey && !e.altKey && (key === 'v' || key === 'c' || key === 'x' || key === 'a' || key === 'z' || key === 'y')) {
-        return;
-      }
-
-      // Block casual DevTools & view-source shortcuts on the auth view
-      const isF12 = e.key === 'F12';
-      const isDevToolsCombo = ctrlOrMeta && (e.shiftKey || e.altKey) && (key === 'i' || key === 'j' || key === 'c');
-      const isViewSource = ctrlOrMeta && !e.shiftKey && !e.altKey && key === 'u';
-
-      if (isF12 || isDevToolsCombo || isViewSource) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, true);
+    // Inspection deterrence is installed globally above for both auth and authenticated views (Issue #25).
 
     // Auto-catch OAuth tokens in URL hash
     window.addEventListener('DOMContentLoaded', () => {
