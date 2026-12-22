@@ -6234,10 +6234,15 @@ export class AmygdalaClient {
 - If this project has a backend, proxy /v1/auth/* calls server-side so AMYGDALA_API_KEY never ships in browser bundles.
 
 ## 2. Endpoints (JSON, errors return { "error": "..." })
-- POST /v1/auth/signup — { email, password (min 8), name?, turnstileToken } -> { accessToken, refreshToken, expiresAt, user } OR { otpRequired: true, signupOtpToken, maskedEmail, expiresInSeconds }
-- POST /v1/auth/signup/verify-otp — { signupOtpToken, code } (6 digits emailed server-side; activates account)
-- POST /v1/auth/signup/resend-otp — { signupOtpToken } (30s cooldown)
-- POST /v1/auth/login — { email, password, turnstileToken } -> { accessToken, refreshToken, expiresAt, user } OR { mfaRequired: true, mfaToken }
+- POST /v1/auth/signup — { email, password (min 8), name?, turnstileToken } -> { accessToken, refreshToken, expiresAt, user } OR { otpRequired: true, signupOtpToken, projectName, maskedEmail, expiresInSeconds, message }
+- POST /v1/auth/signup/verify-otp — { signupOtpToken, code } (6 digits emailed server-side; activates account & returns tokens)
+- POST /v1/auth/signup/resend-otp — { signupOtpToken } (30s cooldown; returns { projectName, maskedEmail, expiresInSeconds, message })
+- POST /v1/auth/login — { email, password, turnstileToken } -> { accessToken, refreshToken, expiresAt, user } OR { otpRequired: true, otpToken, projectName, maskedEmail, expiresInSeconds, message } OR { mfaRequired: true, mfaToken }
+- POST /v1/auth/login/verify-otp — { otpToken, code } (6 digits emailed server-side; completes login or returns { mfaRequired: true, mfaToken })
+- POST /v1/auth/login/resend-otp — { otpToken } (30s cooldown; returns { projectName, maskedEmail, expiresInSeconds, message })
+- POST /v1/auth/otp/request — { email, purpose?, ttlMinutes? (1..30) } (standalone project OTP via x-api-key; returns { otpRequired: true, otpToken, projectName, purpose, maskedEmail, expiresInSeconds, message }; NEVER returns OTP code)
+- POST /v1/auth/otp/verify — { otpToken, code } (6 digits; tenant-scoped to calling project; returns { verified: true, projectName, email, purpose, message })
+- POST /v1/auth/otp/resend — { otpToken } (30s cooldown; returns { projectName, purpose, maskedEmail, expiresInSeconds, message })
 - POST /v1/auth/refresh — { refreshToken } -> rotates and returns { accessToken, refreshToken } (reuse revokes the token family)
 - POST /v1/auth/logout — { refreshToken }
 - POST /v1/auth/forgot-password — { email }
@@ -6255,7 +6260,11 @@ export class AmygdalaClient {
 - DELETE /v1/auth/projects/:id/sessions/:sessionId (immediately revokes refresh tokens AND active access tokens carrying sid)
 - POST /v1/auth/projects/:id/users/:userId/block — { reason?, scope? } (blocks user & revokes all sessions)
 - POST /v1/auth/projects/:id/users/:userId/unblock (restores user access)
-- PATCH /v1/auth/projects/:id/settings — { sessionTtlMinutes (1..525600), revokeExistingSessions? } (configures absolute session auto-expiry; older logins from the same device are automatically superseded as expired)
+- PATCH /v1/auth/projects/:id/settings — { sessionTtlMinutes (1..525600), revokeExistingSessions?, requireLoginOtp?, requireSignupOtp? } (configures session auto-expiry and per-project Email OTP policies; older logins on the same device are superseded as expired)
+- IMPORTANT (Client Auth Flow): Always check BOTH data.otpRequired and data.mfaRequired BEFORE expecting data.accessToken on /signup and /login!
+  - If data.otpRequired === true: render a 6-digit Email OTP form displaying data.projectName & data.maskedEmail, then submit { signupOtpToken | otpToken, code } to /signup/verify-otp or /login/verify-otp (with a Resend button hitting the matching /resend-otp endpoint).
+  - If data.mfaRequired === true: render a 6-digit TOTP Authenticator form and submit { code } with Authorization: Bearer <mfaToken> to POST /v1/auth/mfa/verify.
+  - Never show "Login response did not include an access token." when otpRequired or mfaRequired is true.
 
 ## 2b. Blocked Users, Session Expiry & Live Revocation (REQUIRED)
 - Blocked users receive HTTP 403 on signup, login, refresh, MFA verify, and /v1/auth/me:
@@ -6301,7 +6310,7 @@ export class AmygdalaClient {
 1. Inspect this project's framework, language, package manager, and existing env/auth setup.
 2. Add placeholders to .env.example (never print real secrets from .env).
 3. Implement the typed Amygdala auth client and backend JWT verification middleware (if applicable).
-4. Wire Signup, Login (with MFA), Google/GitHub OAuth + callback handling, Logout, Password Reset, and protected route guards.
+4. Wire Signup & Login (handling otpRequired -> verify-otp/resend-otp using projectName AND mfaRequired -> /mfa/verify), optional standalone /v1/auth/otp/* flows, Google/GitHub OAuth + callback handling, Logout, Password Reset, and protected route guards.
 5. Handle 400, 401, 403, 409, 429, and 503 responses gracefully.
 6. Run build/type-check/tests to verify everything works cleanly.`;
 

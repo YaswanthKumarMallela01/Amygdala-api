@@ -19,12 +19,15 @@ You are integrating **Amygdala Auth-as-a-Service** into this project.
 All request/response bodies are JSON (`Content-Type: application/json`), errors return `{ "error": "..." }`.
 
 ### Credentials & Sessions
-- `POST /v1/auth/signup` — Body: `{ email, password (min 8 chars), name?, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ otpRequired: true, signupOtpToken, maskedEmail, expiresInSeconds }` (when `require_signup_otp` is enabled; always required on Amygdala Console)
+- `POST /v1/auth/signup` — Body: `{ email, password (min 8 chars), name?, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ otpRequired: true, signupOtpToken, projectName, maskedEmail, expiresInSeconds, message }` (when `requireSignupOtp` is enabled; always required on Amygdala Console)
 - `POST /v1/auth/signup/verify-otp` — Body: `{ signupOtpToken, code }` (6 digits emailed server-side; activates account & returns `{ accessToken, refreshToken, expiresAt, user }`)
-- `POST /v1/auth/signup/resend-otp` — Body: `{ signupOtpToken }` (30s cooldown)
-- `POST /v1/auth/login` — Body: `{ email, password, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ mfaRequired: true, mfaToken }` (repeat sign-ins do NOT require email OTP unless the project explicitly enables `requireLoginOtp`)
+- `POST /v1/auth/signup/resend-otp` — Body: `{ signupOtpToken }` (30s cooldown; returns `{ projectName, maskedEmail, expiresInSeconds, message }`)
+- `POST /v1/auth/login` — Body: `{ email, password, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ otpRequired: true, otpToken, projectName, maskedEmail, expiresInSeconds, message }` (when `requireLoginOtp` is enabled) OR `{ mfaRequired: true, mfaToken }`
 - `POST /v1/auth/login/verify-otp` — Body: `{ otpToken, code }` (6 digits emailed server-side; never returned in API responses) -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ mfaRequired: true, mfaToken }`
-- `POST /v1/auth/login/resend-otp` — Body: `{ otpToken }` (30s cooldown)
+- `POST /v1/auth/login/resend-otp` — Body: `{ otpToken }` (30s cooldown; returns `{ projectName, maskedEmail, expiresInSeconds, message }`)
+- `POST /v1/auth/otp/request` — Body: `{ email, purpose?, ttlMinutes? (1..30) }` (standalone on-demand project OTP using `x-api-key`) -> `{ otpRequired: true, otpToken, projectName, purpose, maskedEmail, expiresInSeconds, message }` (NEVER returns plaintext OTP)
+- `POST /v1/auth/otp/verify` — Body: `{ otpToken, code }` (6 digits; strictly isolated to calling project) -> `{ verified: true, projectName, email, purpose, message }`
+- `POST /v1/auth/otp/resend` — Body: `{ otpToken }` (30s cooldown; returns `{ projectName, purpose, maskedEmail, expiresInSeconds, message }`)
 - `POST /v1/auth/refresh` — Body: `{ refreshToken }` -> rotates tokens & returns `{ accessToken, refreshToken }` (reuse of an old refresh token revokes the entire family!)
 - `POST /v1/auth/logout` — Body: `{ refreshToken }` -> revokes refresh token
 
@@ -66,9 +69,16 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 - `DELETE /v1/auth/projects/:id/sessions/:sessionId` (immediately revokes refresh tokens AND active access tokens carrying `sid`)
 - `POST /v1/auth/projects/:id/users/:userId/block` — Body: `{ reason?, scope? }` (blocks user & revokes all sessions)
 - `POST /v1/auth/projects/:id/users/:userId/unblock`
-- `PATCH /v1/auth/projects/:id/settings` — Body: `{ sessionTtlMinutes (1..525600), revokeExistingSessions? }` (configures absolute session auto-expiry from login time, minutes to days; past logins on the same device are automatically superseded as `expired`)
+- `PATCH /v1/auth/projects/:id/settings` — Body: `{ sessionTtlMinutes (1..525600), revokeExistingSessions?, requireLoginOtp?, requireSignupOtp? }` (configures absolute session auto-expiry and per-project Email OTP policies; past logins on the same device are automatically superseded as `expired`)
 - `GET /v1/auth/projects/:id/export.xlsx` (downloads multi-sheet Excel workbook: Overview, Users, Login Sessions, Past Users, Blocked Emails)
-- `GET /v1/auth/projects/:id/stats` (includes `totalUsers`, `blockedUsers`, `activeSessions`, `loginsToday`, `totalPastUsers`, `sessionTtlMinutes`)
+- `GET /v1/auth/projects/:id/stats` (includes `projectName`, `totalUsers`, `blockedUsers`, `activeSessions`, `loginsToday`, `totalPastUsers`, `sessionTtlMinutes`, `requireLoginOtp`, `requireSignupOtp`)
+
+### OTP & MFA Challenge Handling (REQUIRED)
+- Before asserting `data.accessToken` on `/signup` or `/login`, always check `data.otpRequired` and `data.mfaRequired`:
+  - If `data.otpRequired === true`: show a 6-digit Email OTP input naming `data.projectName` and `data.maskedEmail`, submit `{ signupOtpToken | otpToken, code }` to `/signup/verify-otp` or `/login/verify-otp`, and wire a **Resend Code** button to the matching `/resend-otp` endpoint.
+  - If `data.mfaRequired === true`: show a 6-digit TOTP Authenticator input and submit `{ code }` with `Authorization: Bearer <mfaToken>` to `POST /v1/auth/mfa/verify`.
+  - Never throw `"Login response did not include an access token."` when `otpRequired` or `mfaRequired` is returned.
+- For custom in-app verification (e.g., email confirmation, sensitive account actions), call `POST /v1/auth/otp/request`, display `data.projectName` + `data.maskedEmail`, and confirm via `POST /v1/auth/otp/verify`. All Amygdala emails are light-themed and display `projectName`.
 
 ### Blocked Users, Session Expiry & Live Revocation (REQUIRED)
 - If an account is blocked in Amygdala, `/signup`, `/login`, `/refresh`, `/mfa/verify`, and `/v1/auth/me` return **HTTP `403`**:
@@ -110,7 +120,7 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 1. First inspect this repository's framework, language, package manager, and existing auth/env setup.
 2. Add safe placeholders to `.env.example` (never echo the real `.env` value).
 3. Implement a clean, typed Amygdala auth client module (plus backend JWT verification middleware if this project has a server).
-4. Wire Signup, Login (with MFA challenge handling), Google/GitHub OAuth + callback hash parsing, Logout, Forgot/Reset Password, and protected route guards.
+4. Wire Signup and Login (handling `otpRequired` -> `/verify-otp` + `/resend-otp` showing `projectName`, AND `mfaRequired` -> `/mfa/verify`), optional standalone `/v1/auth/otp/*` verification, Google/GitHub OAuth + callback hash parsing, Logout, Forgot/Reset Password, and protected route guards.
 5. Handle `400`, `401`, `403`, `409`, `429`, and `503` responses with clear user-facing error messages.
 6. Run the project's build/type-check/tests to confirm everything compiles and works cleanly.
 ```
