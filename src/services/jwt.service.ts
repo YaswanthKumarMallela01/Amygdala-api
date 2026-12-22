@@ -2,12 +2,17 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { env } from '../config/env';
 
+export const MFA_TOKEN_TTL_SECONDS = 10 * 60; // 10 minutes
+
 export interface AccessTokenPayload {
   sub: string;
-  email: string;
+  email?: string;
   name?: string;
   mfa_verified?: boolean;
   sid?: string;
+  scope?: string;
+  purpose?: string;
+  clientId?: string | null;
 }
 
 export function signAccessToken(payload: AccessTokenPayload, maxLifetimeSeconds?: number): string {
@@ -23,11 +28,63 @@ export function signAccessToken(payload: AccessTokenPayload, maxLifetimeSeconds?
   });
 }
 
+export function signMfaChallengeToken(
+  userId: string,
+  clientId?: string | null
+): { mfaToken: string; expiresAt: string } {
+  const expiresAt = new Date(Date.now() + MFA_TOKEN_TTL_SECONDS * 1000).toISOString();
+  const mfaToken = jwt.sign(
+    {
+      sub: userId,
+      scope: 'mfa',
+      purpose: 'mfa_pending',
+      clientId: clientId || null,
+    },
+    env.JWT_PRIVATE_KEY,
+    {
+      algorithm: 'RS256',
+      expiresIn: MFA_TOKEN_TTL_SECONDS,
+      issuer: 'amygdala',
+    }
+  );
+  return { mfaToken, expiresAt };
+}
+
 export function verifyAccessToken(token: string): AccessTokenPayload & { iat: number; exp: number } {
   return jwt.verify(token, env.JWT_PUBLIC_KEY, {
     algorithms: ['RS256'],
     issuer: 'amygdala'
   }) as AccessTokenPayload & { iat: number; exp: number };
+}
+
+export function verifyMfaOrAccessToken(token: string): {
+  ok: true;
+  decoded: AccessTokenPayload & { iat: number; exp: number };
+} | {
+  ok: false;
+  code: 'MFA_TOKEN_EXPIRED' | 'MFA_TOKEN_INVALID';
+  error: string;
+} {
+  try {
+    const decoded = jwt.verify(token, env.JWT_PUBLIC_KEY, {
+      algorithms: ['RS256'],
+      issuer: 'amygdala',
+    }) as AccessTokenPayload & { iat: number; exp: number };
+    return { ok: true, decoded };
+  } catch (err: any) {
+    if (err?.name === 'TokenExpiredError') {
+      return {
+        ok: false,
+        code: 'MFA_TOKEN_EXPIRED',
+        error: 'Your MFA verification session expired. Please sign in again.',
+      };
+    }
+    return {
+      ok: false,
+      code: 'MFA_TOKEN_INVALID',
+      error: 'Invalid MFA verification token. Please sign in again.',
+    };
+  }
 }
 
 export function getJWKS(): { keys: any[] } {
