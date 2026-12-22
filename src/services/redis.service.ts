@@ -61,3 +61,39 @@ export async function deleteOAuthState(state: string): Promise<void> {
   await redis.del(`oauth_state:${state}`);
 }
 
+const REVOCATION_TTL_SECONDS = 20 * 60; // Exceeds 15m access token TTL
+
+export async function markSessionRevoked(familyId: string): Promise<void> {
+  try {
+    await redis.set(`revoked_session:${familyId}`, '1', 'EX', REVOCATION_TTL_SECONDS);
+  } catch (err) {
+    logger.warn({ err, familyId }, 'Could not cache revoked session in Redis (DB remains authoritative)');
+  }
+}
+
+export async function isSessionRevokedInRedis(familyId: string): Promise<boolean> {
+  try {
+    const val = await redis.get(`revoked_session:${familyId}`);
+    return val === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function markUserTokensRevoked(userId: string, revokedAtMs: number = Date.now()): Promise<void> {
+  try {
+    await redis.set(`revoked_user_after:${userId}`, String(revokedAtMs), 'EX', REVOCATION_TTL_SECONDS);
+  } catch (err) {
+    logger.warn({ err, userId }, 'Could not cache user token revocation in Redis (DB remains authoritative)');
+  }
+}
+
+export async function getUserTokensRevokedAfter(userId: string): Promise<number | null> {
+  try {
+    const val = await redis.get(`revoked_user_after:${userId}`);
+    return val ? parseInt(val, 10) : null;
+  } catch {
+    return null;
+  }
+}
+

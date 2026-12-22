@@ -1,6 +1,7 @@
 import { query } from '../db/client';
 import { generateRandomToken, hashToken } from '../utils/crypto';
 import { logger } from '../utils/logger';
+import { markSessionRevoked, markUserTokensRevoked } from './redis.service';
 import crypto from 'crypto';
 
 export async function createRefreshToken(userId: string, deviceInfo?: string): Promise<{ rawToken: string; familyId: string }> {
@@ -40,6 +41,7 @@ export async function rotateRefreshToken(rawToken: string): Promise<{ rawToken: 
       `UPDATE refresh_tokens SET revoked = true WHERE family_id = $1`,
       [tokenRecord.family_id]
     );
+    await markSessionRevoked(tokenRecord.family_id);
     throw new Error('Token reuse detected');
   }
 
@@ -68,17 +70,41 @@ export async function rotateRefreshToken(rawToken: string): Promise<{ rawToken: 
   return { rawToken: newRawToken, userId: tokenRecord.user_id, familyId: tokenRecord.family_id };
 }
 
-export async function revokeRefreshToken(rawToken: string): Promise<void> {
+export async function revokeRefreshToken(rawToken: string): Promise<string | null> {
   const tokenHash = hashToken(rawToken);
-  await query(
-    `UPDATE refresh_tokens SET revoked = true WHERE token_hash = $1`,
+  const result = await query(
+    `UPDATE refresh_tokens SET revoked = true WHERE token_hash = $1 RETURNING family_id`,
     [tokenHash]
   );
+  const familyId = result.rows[0]?.family_id || null;
+  if (familyId) {
+    await query(`UPDATE refresh_tokens SET revoked = true WHERE family_id = $1`, [familyId]);
+    await markSessionRevoked(familyId);
+  }
+  return familyId;
+}
+
+export async function revokeTokenFamily(familyId: string): Promise<void> {
+  await query(
+    `UPDATE refresh_tokens SET revoked = true WHERE family_id = $1`,
+    [familyId]
+  );
+  await markSessionRevoked(familyId);
 }
 
 export async function revokeAllUserTokens(userId: string): Promise<void> {
+  const revokedAt = new Date();
   await query(
     `UPDATE refresh_tokens SET revoked = true WHERE user_id = $1`,
     [userId]
   );
+  try {
+    await query(
+      `UPDATE users SET tokens_revoked_at = $1 WHERE id = $2`,
+      [revokedAt, userId]
+    );
+  } catch (err: any) {
+    if (err?.code !== '42703') throw err;
+  }
+  await markUserTokensRevoked(userId, revokedAt.getTime());
 }

@@ -1,11 +1,18 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../../middleware/validate';
-import { rotateRefreshToken } from '../../../services/token.service';
+import { rotateRefreshToken, revokeTokenFamily, revokeAllUserTokens } from '../../../services/token.service';
 import { signAccessToken } from '../../../services/jwt.service';
 import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
-import { setRefreshCookie } from '../../../utils/cookies';
+import { setRefreshCookie, clearRefreshCookie } from '../../../utils/cookies';
+import {
+  getUserOrEmailBlockStatus,
+  sendBlockedResponse,
+  SESSION_REVOKED_CODE,
+  SESSION_REVOKED_MESSAGE,
+} from '../../../services/block.service';
+import { isSessionRevokedInRedis } from '../../../services/redis.service';
 
 const router = Router();
 const bodySchema = z.object({
@@ -15,25 +22,59 @@ const bodySchema = z.object({
 router.post('/', validate(bodySchema), async (req, res) => {
   try {
     const { refreshToken } = req.body;
-    const { rawToken: newRawToken, userId } = await rotateRefreshToken(refreshToken);
-    
-    const result = await query('SELECT email, name FROM users WHERE id = $1', [userId]);
-    if (result.rows.length === 0) {
-        return res.status(401).json({ error: 'Invalid refresh token' });
+    const { rawToken: newRawToken, userId, familyId } = await rotateRefreshToken(refreshToken);
+
+    // Reject if the session family was revoked via Amygdala Projects dashboard
+    if (await isSessionRevokedInRedis(familyId)) {
+      await revokeTokenFamily(familyId);
+      clearRefreshCookie(req, res);
+      return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
     }
-    const { email, name } = result.rows[0];
-    
-    const accessToken = signAccessToken({ sub: userId, email, name: name || undefined });
-    
+    const sessCheck = await query(
+      'SELECT status FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
+      [familyId]
+    );
+    if (sessCheck.rows.length > 0 && sessCheck.rows[0].status === 'revoked') {
+      await revokeTokenFamily(familyId);
+      clearRefreshCookie(req, res);
+      return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
+    }
+
+    const result = await query('SELECT email, name, client_id FROM users WHERE id = $1', [userId]);
+    if (result.rows.length === 0) {
+      await revokeTokenFamily(familyId);
+      clearRefreshCookie(req, res);
+      return res.status(401).json({ error: 'Invalid refresh token' });
+    }
+    const { email, name, client_id: userClientId } = result.rows[0];
+
+    const blockStatus = await getUserOrEmailBlockStatus({
+      userId,
+      email,
+      clientId: req.apiClient?.id ?? userClientId ?? null,
+    });
+    if (blockStatus.blocked) {
+      await revokeAllUserTokens(userId);
+      clearRefreshCookie(req, res);
+      return sendBlockedResponse(res, blockStatus.reason);
+    }
+
+    await query(
+      "UPDATE tenant_login_sessions SET last_active_at = now() WHERE family_id = $1 AND status = 'active'",
+      [familyId]
+    );
+
+    const accessToken = signAccessToken({ sub: userId, email, name: name || undefined, sid: familyId });
+
     setRefreshCookie(req, res, newRawToken);
     res.json({ accessToken, refreshToken: newRawToken });
   } catch (err: any) {
     if (err.message === 'Token reuse detected') {
       logger.warn('Token reuse detected');
-      return res.status(401).json({ error: 'Token reuse detected, please login again' });
+      return res.status(401).json({ error: 'Token reuse detected, please login again', code: SESSION_REVOKED_CODE });
     }
     logger.error({ err }, 'Refresh token error');
-    res.status(401).json({ error: 'Invalid refresh token' });
+    res.status(401).json({ error: 'Invalid refresh token', code: SESSION_REVOKED_CODE });
   }
 });
 

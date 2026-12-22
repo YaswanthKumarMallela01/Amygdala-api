@@ -6,6 +6,10 @@ export interface User {
   password_hash: string | null;
   email_verified: boolean;
   mfa_secret: string | null;
+  is_blocked?: boolean;
+  blocked_at?: Date | null;
+  blocked_reason?: string | null;
+  tokens_revoked_at?: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -75,7 +79,7 @@ declare global {
   namespace Express {
     interface Request {
       apiClient?: ApiClient;
-      user?: { sub: string; email: string; name?: string; mfa_verified?: boolean };
+      user?: { sub: string; email: string; name?: string; mfa_verified?: boolean; sid?: string };
     }
   }
 }

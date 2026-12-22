@@ -8,6 +8,7 @@ import { createRefreshToken } from '../../../../services/token.service';
 import { query } from '../../../../db/client';
 import { logger } from '../../../../utils/logger';
 import { isDbUnavailableError } from '../../../../middleware/api-key';
+import { getUserOrEmailBlockStatus, sendBlockedOAuthRedirect } from '../../../../services/block.service';
 
 const router = Router();
 
@@ -92,6 +93,12 @@ router.get('/callback', async (req, res) => {
     const { codeVerifier, clientId, redirectUri } = stateData;
     
     const profile = await exchangeGoogleCode(String(code), codeVerifier);
+
+    // Block check BEFORE creating or issuing tokens for Google sign-in
+    const emailBlock = await getUserOrEmailBlockStatus({ email: profile.email, clientId: clientId || null });
+    if (emailBlock.blocked) {
+      return sendBlockedOAuthRedirect(res, redirectUri, emailBlock.reason);
+    }
     
     let userId: string;
     
@@ -110,16 +117,16 @@ router.get('/callback', async (req, res) => {
     if (existingIdentity.length > 0) {
       userId = existingIdentity[0].user_id;
       if (profile.name) {
-        await query('UPDATE users SET name = COALESCE(name, $1) WHERE id = $2', [profile.name, userId]);
+        await query("UPDATE users SET name = COALESCE(NULLIF(TRIM(name), ''), $1) WHERE id = $2", [profile.name, userId]);
       }
       const uRes = await query('SELECT name FROM users WHERE id = $1', [userId]);
       if (uRes.rows[0]?.name) userName = uRes.rows[0].name;
     } else {
       // Check if user with this email exists in this tenant pool
-      let userQuery = 'SELECT id, name FROM users WHERE email = $1 AND client_id IS NULL';
+      let userQuery = 'SELECT id, name FROM users WHERE LOWER(email) = LOWER($1) AND client_id IS NULL';
       let userParams: any[] = [profile.email];
       if (clientId) {
-        userQuery = 'SELECT id, name FROM users WHERE email = $1 AND client_id = $2';
+        userQuery = 'SELECT id, name FROM users WHERE LOWER(email) = LOWER($1) AND client_id = $2';
         userParams = [profile.email, clientId];
       }
 
@@ -127,7 +134,7 @@ router.get('/callback', async (req, res) => {
       
       if (existingUser.length > 0) {
         userId = existingUser[0].id;
-        if (profile.name && !existingUser[0].name) {
+        if (profile.name && (!existingUser[0].name || !String(existingUser[0].name).trim())) {
           await query('UPDATE users SET name = $1 WHERE id = $2', [profile.name, userId]);
         } else if (existingUser[0].name) {
           userName = existingUser[0].name;
@@ -146,18 +153,23 @@ router.get('/callback', async (req, res) => {
         [userId, 'google', profile.sub, clientId || null]
       );
     }
-    
-    const accessToken = signAccessToken({ sub: userId, email: profile.email, name: userName, mfa_verified: true });
+
+    const userBlock = await getUserOrEmailBlockStatus({ userId, email: profile.email, clientId: clientId || null });
+    if (userBlock.blocked) {
+      return sendBlockedOAuthRedirect(res, redirectUri, userBlock.reason);
+    }
+
     const deviceInfo = req.header('user-agent') || 'OAuth (Google)';
-    const { rawToken } = await createRefreshToken(userId, deviceInfo);
+    const { rawToken, familyId } = await createRefreshToken(userId, deviceInfo);
+    const accessToken = signAccessToken({ sub: userId, email: profile.email, name: userName, mfa_verified: true, sid: familyId });
 
     // Record login session in tenant_login_sessions if client_id is present
     if (clientId) {
       const ip = req.ip || req.connection?.remoteAddress || null;
       await query(
-        `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [clientId, userId, profile.email, userName || null, ip, deviceInfo]
+        `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [clientId, userId, profile.email, userName || null, ip, deviceInfo, familyId]
       );
     }
     

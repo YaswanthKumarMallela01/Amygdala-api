@@ -3454,6 +3454,9 @@
                   <option value="">No projects</option>
                 </select>
               </div>
+              <button class="btn-outline-project" id="btnExportProjectExcel" onclick="exportProjectExcel()" title="Download Users, Login Sessions, Past Users, and Blocked Emails as Excel (.xlsx)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;vertical-align:-2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export Excel (.xlsx)
+              </button>
               <button class="btn-create-key-primary" onclick="openCreateProjectModal()">+ Create New Project</button>
             </div>
           </div>
@@ -3513,6 +3516,7 @@
             <div class="tenant-stat-card">
               <div class="tenant-stat-val" id="tenantTotalUsers">—</div>
               <div class="tenant-stat-label">Active App Users</div>
+              <div style="font-size:11px;color:#f0b8a8;margin-top:4px;min-height:14px;" id="tenantBlockedSummary"></div>
             </div>
             <div class="tenant-stat-card">
               <div class="tenant-stat-val" id="tenantActiveSessions">—</div>
@@ -4792,6 +4796,31 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
 
       let res = await fetch(url, options);
 
+      // Immediately enforce blocked user or revoked session responses on Amygdala console too
+      if (res.status === 403) {
+        try {
+          const clone = await res.clone().json();
+          if (clone && clone.code === 'USER_BLOCKED_BY_AMYGDALA') {
+            signOut(clone.error || 'This user has been blocked by Amygdala.');
+            throw new Error(clone.error || 'This user has been blocked by Amygdala.');
+          }
+        } catch (e) {
+          if (e && e.message && e.message.includes('blocked by Amygdala')) throw e;
+        }
+      }
+
+      if (res.status === 401) {
+        try {
+          const clone = await res.clone().json();
+          if (clone && clone.code === 'SESSION_REVOKED') {
+            signOut(clone.error || 'Your session has been revoked by Amygdala. Please sign in again.');
+            throw new Error(clone.error || 'Session revoked');
+          }
+        } catch (e) {
+          if (e && e.message && e.message.includes('revoked')) throw e;
+        }
+      }
+
       if (res.status === 401 && session.refreshToken) {
         try {
           const refreshRes = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/refresh', {
@@ -4810,11 +4839,14 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
             options.headers['Authorization'] = 'Bearer ' + session.accessToken;
             res = await fetch(url, options);
           } else {
-            signOut('Session expired. Please sign in again.');
-            throw new Error('Session expired');
+            const msg = refreshData && refreshData.error
+              ? refreshData.error
+              : 'Session expired. Please sign in again.';
+            signOut(msg);
+            throw new Error(msg);
           }
         } catch (e) {
-          signOut('Session expired. Please sign in again.');
+          signOut((e && e.message) || 'Session expired. Please sign in again.');
           throw e;
         }
       }
@@ -5242,7 +5274,21 @@ export class AmygdalaClient {
 - GET /v1/auth/oauth/google?api_key=<KEY>&redirect_uri=<URL_ENCODED_CALLBACK> (PKCE S256)
 - GET /v1/auth/oauth/github?api_key=<KEY>&redirect_uri=<URL_ENCODED_CALLBACK>
 - GET /v1/auth/.well-known/jwks.json (public, RS256 JWKS)
-- GET /v1/auth/projects/:id/users | /sessions | /stats and DELETE /v1/auth/projects/:id/sessions/:sessionId
+- GET /v1/auth/projects/:id/users | /past-users | /sessions | /stats | /export.xlsx
+- DELETE /v1/auth/projects/:id/sessions/:sessionId (immediately revokes refresh tokens AND active access tokens carrying sid)
+- POST /v1/auth/projects/:id/users/:userId/block — { reason?, scope? } (blocks user & revokes all sessions)
+- POST /v1/auth/projects/:id/users/:userId/unblock (restores user access)
+
+## 2b. Blocked Users & Live Session Revocation (REQUIRED)
+- Blocked users receive HTTP 403 on signup, login, refresh, MFA verify, and /v1/auth/me:
+  { "error": "This user has been blocked by Amygdala.", "code": "USER_BLOCKED_BY_AMYGDALA", "blockedBy": "Amygdala", "reason": "..." }
+- On Google/GitHub OAuth, Amygdala redirects with #auth_error=This+user+has+been+blocked+by+Amygdala.&error_code=USER_BLOCKED_BY_AMYGDALA.
+- Revoked sessions receive HTTP 401 on /v1/auth/me and /v1/auth/refresh:
+  { "error": "Your session has been revoked by Amygdala. Please sign in again.", "code": "SESSION_REVOKED" }
+- Validate active sessions against GET /v1/auth/me on app load / window focus (not only local JWT decode).
+- On 403 USER_BLOCKED_BY_AMYGDALA: clear tokens, sign out, and prominently show "This user has been blocked by Amygdala." (plus reason if present).
+- On 401 SESSION_REVOKED: clear tokens and redirect to login noting the session was revoked by Amygdala.
+- Pass name on signup when available and display name from GET /v1/auth/me (populated automatically from Google/GitHub OAuth).
 
 ## 3. Dynamic OAuth Redirect Flow
 - Ensure your callback origin is in the API key's Allowed Origins list (or *).
@@ -6245,6 +6291,8 @@ export class AmygdalaClient {
         if (res && res.ok) {
           const data = await res.json();
           document.getElementById('tenantTotalUsers').textContent = data.totalUsers || 0;
+          const blkEl = document.getElementById('tenantBlockedSummary');
+          if (blkEl) blkEl.textContent = (data.blockedUsers || 0) > 0 ? (data.blockedUsers + ' blocked') : '';
           document.getElementById('tenantActiveSessions').textContent = data.activeSessions || 0;
           document.getElementById('tenantLoginsToday').textContent = data.loginsToday || 0;
           const pastTotalEl = document.getElementById('tenantTotalPastUsers');
@@ -6253,6 +6301,36 @@ export class AmygdalaClient {
       } catch (e) {
         console.warn('Could not load tenant stats:', e);
       }
+    }
+
+    function formatDeviceSummary(ua) {
+      if (!ua) return '—';
+      const s = String(ua);
+      let browser = 'Browser';
+      if (/Edg\//i.test(s)) browser = 'Edge';
+      else if (/OPR\//i.test(s) || /Opera/i.test(s)) browser = 'Opera';
+      else if (/Chrome\//i.test(s)) browser = 'Chrome';
+      else if (/Firefox\//i.test(s)) browser = 'Firefox';
+      else if (/Safari\//i.test(s) && !/Chrome\//i.test(s)) browser = 'Safari';
+      else if (/curl|python|postman|node/i.test(s)) return s.substring(0, 38);
+      else return s.substring(0, 38) + (s.length > 38 ? '…' : '');
+      let os = '';
+      if (/Windows/i.test(s)) os = 'Windows';
+      else if (/iPhone|iPad|iOS/i.test(s)) os = 'iOS';
+      else if (/Android/i.test(s)) os = 'Android';
+      else if (/Mac OS X|Macintosh/i.test(s)) os = 'macOS';
+      else if (/Linux/i.test(s)) os = 'Linux';
+      return os ? (browser + ' · ' + os) : browser;
+    }
+
+    function formatProvidersBadge(providers) {
+      const list = Array.isArray(providers) && providers.length > 0 ? providers : ['email'];
+      return list.map(p => {
+        const label = p === 'google' ? 'Google' : (p === 'github' ? 'GitHub' : 'Email');
+        const bg = p === 'google' ? 'rgba(62,142,126,0.18)' : (p === 'github' ? 'rgba(169,205,184,0.16)' : 'rgba(255,255,255,0.06)');
+        const fg = p === 'google' ? '#a9cdb8' : (p === 'github' ? '#e4eeea' : '#98a2a0');
+        return '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:' + bg + ';color:' + fg + ';border:1px solid rgba(255,255,255,0.08);margin-right:4px;">' + escapeHtml(label) + '</span>';
+      }).join('');
     }
 
     async function loadTenantUsers() {
@@ -6271,18 +6349,29 @@ export class AmygdalaClient {
           return;
         }
 
-        let html = '<div style="overflow-x: auto;"><table class="tenant-table"><thead><tr><th>Email</th><th>Name</th><th class="hide-mobile">User ID</th><th>Joined</th></tr></thead><tbody>';
+        let html = '<div style="overflow-x: auto;"><table class="tenant-table"><thead><tr><th>Name</th><th>Email</th><th class="hide-mobile">Provider</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>';
         users.forEach(u => {
           const joined = new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-          html += '<tr><td style="color: #e4eeea; font-weight: 600;">' + escapeHtml(u.email) + '</td>';
-          html += '<td>' + (u.name ? escapeHtml(u.name) : '<span style="color: var(--text-dim);">—</span>') + '</td>';
-          html += '<td class="mono hide-mobile" style="font-size: 11px;">' + escapeHtml(u.id).substring(0, 8) + '…</td>';
-          html += '<td>' + joined + '</td></tr>';
+          const isBlocked = !!u.is_blocked;
+          const statusBadge = isBlocked
+            ? '<span class="session-status revoked" title="' + escapeHtml(u.blocked_reason || 'Blocked by Amygdala') + '">blocked</span>'
+            : '<span class="session-status active">active</span>';
+          const actionBtn = isBlocked
+            ? '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;border-color:rgba(62,142,126,0.5);color:#a9cdb8;" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="unblockProjectUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
+            : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="blockProjectUser(this.dataset.userId, this.dataset.email)">Block</button>';
+          html += '<tr>';
+          html += '<td style="color: #e4eeea; font-weight: 600;">' + (u.name ? escapeHtml(u.name) : '<span style="color: var(--text-dim); font-weight:400;">—</span>') + '</td>';
+          html += '<td>' + escapeHtml(u.email) + '</td>';
+          html += '<td class="hide-mobile">' + formatProvidersBadge(u.oauth_providers) + '</td>';
+          html += '<td>' + statusBadge + '</td>';
+          html += '<td>' + joined + '</td>';
+          html += '<td>' + actionBtn + '</td>';
+          html += '</tr>';
         });
         html += '</tbody></table></div>';
         container.innerHTML = html;
       } catch (e) {
-        container.innerHTML = '<div class="tenant-empty-state"><div style="color:var(--danger);">Could not fetch users. Please ensure database migration 004 has run.</div></div>';
+        container.innerHTML = '<div class="tenant-empty-state"><div style="color:var(--danger);">Could not fetch users. Please ensure database migrations have run.</div></div>';
       }
     }
 
@@ -6302,23 +6391,42 @@ export class AmygdalaClient {
           return;
         }
 
-        let html = '<div style="overflow-x: auto;"><table class="tenant-table"><thead><tr><th>User</th><th>IP Address</th><th class="hide-mobile">Device</th><th>Logged In</th><th>Status</th><th></th></tr></thead><tbody>';
+        let html = '<div style="overflow-x: auto;"><table class="tenant-table"><thead><tr><th>User</th><th class="hide-mobile">Provider</th><th>IP Address</th><th class="hide-mobile">Device</th><th>Logged In</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
         sessions.forEach(s => {
           const loggedIn = new Date(s.logged_in_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-          const deviceShort = s.device_info ? escapeHtml(s.device_info).substring(0, 40) + (s.device_info.length > 40 ? '…' : '') : '—';
+          const devicePretty = escapeHtml(formatDeviceSummary(s.device_info));
+          const deviceTitle = s.device_info ? escapeHtml(s.device_info) : '';
+          const userLabel = s.user_name
+            ? '<div style="color:#e4eeea;font-weight:700;">' + escapeHtml(s.user_name) + '</div><div style="font-size:11.5px;color:var(--text-muted);">' + escapeHtml(s.user_email) + '</div>'
+            : '<div style="color:#e4eeea;font-weight:600;">' + escapeHtml(s.user_email) + '</div>';
+          const isBlocked = !!s.user_is_blocked;
+          const statusHtml = isBlocked
+            ? '<span class="session-status revoked" title="' + escapeHtml(s.user_blocked_reason || 'Blocked by Amygdala') + '">blocked</span>'
+            : '<span class="session-status ' + escapeHtml(s.status) + '">' + escapeHtml(s.status) + '</span>';
+          let actions = '<div style="display:flex;gap:6px;flex-wrap:wrap;">';
+          if (s.status === 'active' && !isBlocked) {
+            actions += '<button class="btn-revoke-session" data-session-id="' + escapeHtml(s.id) + '" onclick="revokeSession(this.dataset.sessionId)">Revoke</button>';
+          }
+          if (s.user_id) {
+            actions += isBlocked
+              ? '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;border-color:rgba(62,142,126,0.5);color:#a9cdb8;" data-user-id="' + escapeHtml(s.user_id) + '" data-email="' + escapeHtml(s.user_email) + '" onclick="unblockProjectUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
+              : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(s.user_id) + '" data-email="' + escapeHtml(s.user_email) + '" onclick="blockProjectUser(this.dataset.userId, this.dataset.email)">Block</button>';
+          }
+          actions += '</div>';
           html += '<tr>';
-          html += '<td style="color: #e4eeea; font-weight: 600;">' + escapeHtml(s.user_email) + (s.user_name ? '<br><span style="font-size:11px;color:var(--text-dim);">' + escapeHtml(s.user_name) + '</span>' : '') + '</td>';
-          html += '<td class="mono">' + (s.ip_address || '—') + '</td>';
-          html += '<td class="hide-mobile" style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + deviceShort + '</td>';
+          html += '<td>' + userLabel + '</td>';
+          html += '<td class="hide-mobile">' + formatProvidersBadge(s.oauth_providers) + '</td>';
+          html += '<td class="mono">' + escapeHtml(s.ip_address || '—') + '</td>';
+          html += '<td class="hide-mobile" style="font-size:11.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + deviceTitle + '">' + devicePretty + '</td>';
           html += '<td>' + loggedIn + '</td>';
-          html += '<td><span class="session-status ' + s.status + '">' + s.status + '</span></td>';
-          html += '<td>' + (s.status === 'active' ? '<button class="btn-revoke-session" onclick="revokeSession(\'' + s.id + '\')">Revoke</button>' : '') + '</td>';
+          html += '<td>' + statusHtml + '</td>';
+          html += '<td>' + actions + '</td>';
           html += '</tr>';
         });
         html += '</tbody></table></div>';
         container.innerHTML = html;
       } catch (e) {
-        container.innerHTML = '<div class="tenant-empty-state"><div style="color:var(--danger);">Could not fetch sessions. Please ensure database migration 004 has run.</div></div>';
+        container.innerHTML = '<div class="tenant-empty-state"><div style="color:var(--danger);">Could not fetch sessions. Please ensure database migrations have run.</div></div>';
       }
     }
 
@@ -6364,19 +6472,106 @@ export class AmygdalaClient {
     }
 
     async function revokeSession(sessionId) {
-      if (!tenantProjectId || !confirm('Revoke this session?')) return;
+      if (!tenantProjectId || !confirm('Revoke this session? The user will be signed out immediately.')) return;
       try {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/sessions/' + sessionId, {
           method: 'DELETE'
         });
+        const data = await res.json().catch(() => ({}));
         if (res.ok) {
+          showToast(data.message || 'Session revoked');
           loadTenantSessions();
           loadTenantStats();
         } else {
-          alert('Failed to revoke session');
+          alert(data.error || 'Failed to revoke session');
         }
       } catch (e) {
         alert('Error revoking session: ' + e.message);
+      }
+    }
+
+    async function blockProjectUser(userId, email) {
+      if (!tenantProjectId || !userId) return;
+      const reason = prompt('Block ' + (email || 'this user') + ' from signing in?\nOptional reason (shown to the user):', '');
+      if (reason === null) return;
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/users/' + userId + '/block', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: reason.trim() || undefined })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          showToast(data.message || 'User blocked by Amygdala');
+          loadTenantUsers();
+          loadTenantSessions();
+          loadTenantStats();
+        } else {
+          alert(data.error || 'Failed to block user');
+        }
+      } catch (e) {
+        alert('Error blocking user: ' + e.message);
+      }
+    }
+
+    async function unblockProjectUser(userId, email) {
+      if (!tenantProjectId || !userId) return;
+      if (!confirm('Unblock ' + (email || 'this user') + '? They will be allowed to sign in again.')) return;
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/users/' + userId + '/unblock', {
+          method: 'POST'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          showToast(data.message || 'User unblocked');
+          loadTenantUsers();
+          loadTenantSessions();
+          loadTenantStats();
+        } else {
+          alert(data.error || 'Failed to unblock user');
+        }
+      } catch (e) {
+        alert('Error unblocking user: ' + e.message);
+      }
+    }
+
+    async function exportProjectExcel() {
+      if (!tenantProjectId) {
+        alert('Select or create a project first.');
+        return;
+      }
+      const btn = document.getElementById('btnExportProjectExcel');
+      const prevHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Exporting...';
+      }
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/export.xlsx');
+        if (!res || !res.ok) {
+          const data = res ? await res.json().catch(() => ({})) : {};
+          throw new Error(data.error || 'Export failed');
+        }
+        const blob = await res.blob();
+        const disp = res.headers.get('Content-Disposition') || '';
+        const match = disp.match(/filename="([^"]+)"/i);
+        const filename = match ? match[1] : 'amygdala-project-export.xlsx';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported ' + filename);
+      } catch (e) {
+        alert('Error exporting Excel file: ' + e.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+        }
       }
     }
 

@@ -4,6 +4,7 @@ import { validate } from '../../../middleware/validate';
 import { query } from '../../../db/client';
 import { generateRandomToken, hashToken } from '../../../utils/crypto';
 import { sendPasswordResetEmail } from '../../../services/email.service';
+import { getUserOrEmailBlockStatus } from '../../../services/block.service';
 import { logger } from '../../../utils/logger';
 
 const router = Router();
@@ -21,28 +22,33 @@ router.post('/', validate(bodySchema), async (req, res) => {
 
     if (rows.length > 0) {
       const user = rows[0];
-      const token = generateRandomToken();
-      const tokenHash = hashToken(token);
+      const blockStatus = await getUserOrEmailBlockStatus({ userId: user.id, email, clientId });
+      if (blockStatus.blocked) {
+        logger.info({ clientId }, 'Skipped password reset email for blocked user');
+      } else {
+        const token = generateRandomToken();
+        const tokenHash = hashToken(token);
 
-      const expiresAt = new Date();
-      expiresAt.setMinutes(expiresAt.getMinutes() + 30);
+        const expiresAt = new Date();
+        expiresAt.setMinutes(expiresAt.getMinutes() + 30);
 
-      await query(
-        'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
-        [user.id, tokenHash, expiresAt]
-      );
+        await query(
+          'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
+          [user.id, tokenHash, expiresAt]
+        );
 
-      // Dispatch email asynchronously so clients get an instant response and
-      // cannot enumerate accounts via delivery timing differences.
-      void sendPasswordResetEmail(email, token, appName)
-        .then((result) => {
-          if (!result.delivered) {
-            logger.warn({ clientId, error: result.error }, 'Password reset email was not delivered');
-          }
-        })
-        .catch((err) => {
-          logger.error({ err, clientId }, 'Unhandled password reset email dispatch error');
-        });
+        // Dispatch email asynchronously so clients get an instant response and
+        // cannot enumerate accounts via delivery timing differences.
+        void sendPasswordResetEmail(email, token, appName)
+          .then((result) => {
+            if (!result.delivered) {
+              logger.warn({ clientId, error: result.error }, 'Password reset email was not delivered');
+            }
+          })
+          .catch((err) => {
+            logger.error({ err, clientId }, 'Unhandled password reset email dispatch error');
+          });
+      }
     }
 
     res.json({ message: 'If an account with that email exists, a password reset link has been sent.' });

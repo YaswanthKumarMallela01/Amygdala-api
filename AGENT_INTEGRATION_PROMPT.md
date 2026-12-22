@@ -56,11 +56,25 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 - Verify signatures locally using `jose` (Node.js/TypeScript) or `PyJWT` / `amygdala-auth` (Python) with JWKS caching.
 
 ### Project Tenant Management (requires developer `Authorization: Bearer <accessToken>` + `x-api-key`)
-- `GET /v1/auth/projects/:id/users`
+- `GET /v1/auth/projects/:id/users` (includes `name`, `oauth_providers`, `is_blocked`, `blocked_reason`, `last_login_at`)
 - `GET /v1/auth/projects/:id/past-users` (archived deleted accounts with retained email)
-- `GET /v1/auth/projects/:id/sessions`
-- `DELETE /v1/auth/projects/:id/sessions/:sessionId`
-- `GET /v1/auth/projects/:id/stats` (includes `totalPastUsers`)
+- `GET /v1/auth/projects/:id/sessions` (includes `user_name`, `oauth_providers`, `user_is_blocked`, `family_id`)
+- `DELETE /v1/auth/projects/:id/sessions/:sessionId` (immediately revokes refresh tokens AND active access tokens carrying `sid`)
+- `POST /v1/auth/projects/:id/users/:userId/block` — Body: `{ reason?, scope? }` (blocks user & revokes all sessions)
+- `POST /v1/auth/projects/:id/users/:userId/unblock`
+- `GET /v1/auth/projects/:id/export.xlsx` (downloads multi-sheet Excel workbook: Overview, Users, Login Sessions, Past Users, Blocked Emails)
+- `GET /v1/auth/projects/:id/stats` (includes `totalUsers`, `blockedUsers`, `activeSessions`, `loginsToday`, `totalPastUsers`)
+
+### Blocked Users & Live Session Revocation (REQUIRED)
+- If an account is blocked in Amygdala, `/signup`, `/login`, `/refresh`, `/mfa/verify`, and `/v1/auth/me` return **HTTP `403`**:
+  `{ "error": "This user has been blocked by Amygdala.", "code": "USER_BLOCKED_BY_AMYGDALA", "blockedBy": "Amygdala", "reason": "..." }`
+- On Google/GitHub OAuth, Amygdala redirects to `<redirect_uri>#auth_error=This+user+has+been+blocked+by+Amygdala.&error_code=USER_BLOCKED_BY_AMYGDALA`.
+- If a session is revoked in Amygdala Projects, `/v1/auth/me` and `/v1/auth/refresh` return **HTTP `401`**:
+  `{ "error": "Your session has been revoked by Amygdala. Please sign in again.", "code": "SESSION_REVOKED" }`
+- **Client requirement:** Validate active sessions via `GET /v1/auth/me` on app startup and window focus (not only local JWT decoding):
+  - On `403 USER_BLOCKED_BY_AMYGDALA`: immediately clear tokens, sign the user out, and show `"This user has been blocked by Amygdala."` (plus `reason` if provided).
+  - On `401 SESSION_REVOKED`: immediately clear tokens and redirect to login with a message that the session was revoked by Amygdala.
+- Always pass `name` on email signup when available and display `name` from `GET /v1/auth/me` (auto-populated from Google/GitHub OAuth).
 
 ## 3. Zero-Config Cloudflare Turnstile Bot Protection (Any Domain!)
 - Works on **ANY website domain automatically** without registering each domain separately in Cloudflare!
