@@ -1,7 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('amygdala_theme');
+        document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Amygdala - Auth-as-a-Service</title>
   <meta name="amygdala-turnstile-sitekey" content="">
@@ -4697,12 +4707,15 @@
             <h3 style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 16px;">General Preferences</h3>
             
             <div style="display: flex; flex-direction: column; gap: 16px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
                 <div>
-                  <div style="font-size: 14px; font-weight: 600; color: #e4eeea;">Dark Mode Architecture</div>
-                  <div style="font-size: 12px; color: var(--text-dim);">Pure black pitch theme with glass card elevations</div>
+                  <div id="settingsThemeTitle" style="font-size: 14px; font-weight: 600; color: #e4eeea;">Theme &amp; Appearance</div>
+                  <div id="settingsThemeDesc" style="font-size: 12px; color: var(--text-dim);">Clean light theme active (default for first-time visitors)</div>
                 </div>
-                <span class="badge-production">Active (Default)</span>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span id="settingsThemeBadge" class="badge-production">Light (Default)</span>
+                  <button type="button" id="settingsThemeBtn" class="btn-outline-project" style="padding: 5px 11px; font-size: 12px;" onclick="toggleTheme()">Switch to Dark</button>
+                </div>
               </div>
 
               <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
@@ -5719,12 +5732,20 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       const label = next === 'light' ? 'Dark' : 'Light';
       ['authThemeIcon', 'topbarThemeIcon'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = icon; });
       ['authThemeLabel', 'topbarThemeLabel'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = label; });
+      const sDesc = document.getElementById('settingsThemeDesc');
+      if (sDesc) sDesc.textContent = next === 'light'
+        ? 'Clean light theme active (default for first-time visitors)'
+        : 'Dark theme active (saved in this browser)';
+      const sBadge = document.getElementById('settingsThemeBadge');
+      if (sBadge) sBadge.textContent = next === 'light' ? 'Light (Default)' : 'Dark Active';
+      const sBtn = document.getElementById('settingsThemeBtn');
+      if (sBtn) sBtn.textContent = next === 'light' ? 'Switch to Dark' : 'Switch to Light';
     }
     function toggleTheme() {
       const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
       applyTheme(cur === 'light' ? 'dark' : 'light');
     }
-    try { applyTheme(localStorage.getItem('amygdala_theme') || 'dark'); } catch (e) { applyTheme('dark'); }
+    try { applyTheme(localStorage.getItem('amygdala_theme') === 'dark' ? 'dark' : 'light'); } catch (e) { applyTheme('light'); }
 
     // Authenticated API Fetch wrapper (uses same-origin /console/auth — no exposed client API key)
     async function fetchWithAuth(url, options = {}) {
