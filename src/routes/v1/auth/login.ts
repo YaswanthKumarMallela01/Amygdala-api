@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../../middleware/validate';
-import { turnstileConditional } from '../../../middleware/turnstile';
+import { turnstileRequired } from '../../../middleware/turnstile';
 import { verifyPassword } from '../../../services/password.service';
 import { signAccessToken } from '../../../services/jwt.service';
 import { createRefreshToken } from '../../../services/token.service';
@@ -21,7 +21,7 @@ const bodySchema = z.object({
   turnstileToken: z.string().optional(),
 });
 
-router.post('/', validate(bodySchema), turnstileConditional(), async (req, res) => {
+router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => {
   const email = req.body.email.trim();
   const password = req.body.password;
   const ip = req.ip || req.connection?.remoteAddress || '0.0.0.0';

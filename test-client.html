@@ -5734,10 +5734,14 @@ export class AmygdalaClient {
         return;
       }
 
+      if (!cfToken) {
+        showBanner('Please complete the human verification check (Cloudflare Turnstile) before continuing.', 'error');
+        return;
+      }
+
       if (currentAuthMode === 'login') {
         try {
-          const loginPayload = { email, password };
-          if (cfToken) loginPayload.turnstileToken = cfToken;
+          const loginPayload = { email, password, turnstileToken: cfToken };
           const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -5767,7 +5771,7 @@ export class AmygdalaClient {
           const res = await fetch(API_URL + CONSOLE_AUTH_PREFIX + '/signup', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password, name, turnstileToken: cfToken || 'test' })
+            body: JSON.stringify({ email, password, name, turnstileToken: cfToken })
           });
           const data = await res.json();
           if (!res.ok) {
