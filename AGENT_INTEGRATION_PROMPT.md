@@ -18,17 +18,27 @@ You are integrating **Amygdala Auth-as-a-Service** into this project.
 ## 2. Authentication Endpoints
 All request/response bodies are JSON (`Content-Type: application/json`), errors return `{ "error": "..." }`.
 
-### Credentials & Sessions
-- `POST /v1/auth/signup` — Body: `{ email, password (min 8 chars), name?, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ otpRequired: true, signupOtpToken, projectName, maskedEmail, expiresInSeconds, message }` (when `requireSignupOtp` is enabled; always required on Amygdala Console)
-- `POST /v1/auth/signup/verify-otp` — Body: `{ signupOtpToken, code }` (6 digits emailed server-side; activates account & returns `{ accessToken, refreshToken, expiresAt, user }`)
-- `POST /v1/auth/signup/resend-otp` — Body: `{ signupOtpToken }` (30s cooldown; returns `{ projectName, maskedEmail, expiresInSeconds, message }`)
-- `POST /v1/auth/login` — Body: `{ email, password, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ otpRequired: true, otpToken, projectName, maskedEmail, expiresInSeconds, message }` (when `requireLoginOtp` is enabled) OR `{ mfaRequired: true, mfaToken }`
-- `POST /v1/auth/login/verify-otp` — Body: `{ otpToken, code }` (6 digits emailed server-side; never returned in API responses) -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ mfaRequired: true, mfaToken }`
-- `POST /v1/auth/login/resend-otp` — Body: `{ otpToken }` (30s cooldown; returns `{ projectName, maskedEmail, expiresInSeconds, message }`)
-- `POST /v1/auth/otp/request` — Body: `{ email, purpose?, ttlMinutes? (1..30) }` (standalone on-demand project OTP using `x-api-key`) -> `{ otpRequired: true, otpToken, projectName, purpose, maskedEmail, expiresInSeconds, message }` (NEVER returns plaintext OTP)
+### Public Policy Config (`GET /config`)
+- `GET https://amygdala-api-37nt.onrender.com/config` (pass optional `x-api-key` header or `?api_key=<KEY>` to inspect your project's live flags):
+  `{ turnstileSiteKey, hostedTurnstileUrl, hostedTurnstileScript, appName, projectName?, emailOtpEnabled, signupOtpEnabled, loginOtpEnabled, mfaEnabled, turnstileRequiredOnSignup, turnstileRequiredOnLogin }`
+- Use these flags to adapt your UI automatically instead of hardcoding project policies.
+
+### Credentials & Sessions (Standardized Response Shapes)
+Every auth endpoint (`POST /v1/auth/signup`, `/login`, `/signup/verify-otp`, `/login/verify-otp`, `/mfa/verify`) returns exactly one of:
+1. **Email OTP challenge:** `{ otpRequired: true, otpToken | signupOtpToken, projectName, maskedEmail, expiresAt, expiresInSeconds, message }`
+2. **MFA challenge:** `{ mfaRequired: true, mfaToken, expiresAt }` *(never returned when project `requireMfa` is disabled)*
+3. **Authenticated session:** `{ accessToken, refreshToken, expiresAt, user }` *(always includes ISO-8601 `expiresAt`)*
+
+- `POST /v1/auth/signup` — Body: `{ email, password (min 8 chars), name?, turnstileToken }`
+- `POST /v1/auth/signup/verify-otp` — Body: `{ signupOtpToken, code }` (6 digits emailed server-side; activates account & returns session)
+- `POST /v1/auth/signup/resend-otp` — Body: `{ signupOtpToken }` (30s cooldown; returns `{ projectName, maskedEmail, expiresAt, expiresInSeconds, message }`)
+- `POST /v1/auth/login` — Body: `{ email, password, turnstileToken }`
+- `POST /v1/auth/login/verify-otp` — Body: `{ otpToken, code }` (6 digits emailed server-side; returns session OR `{ mfaRequired: true, mfaToken, expiresAt }`)
+- `POST /v1/auth/login/resend-otp` — Body: `{ otpToken }` (30s cooldown; returns `{ projectName, maskedEmail, expiresAt, expiresInSeconds, message }`)
+- `POST /v1/auth/otp/request` — Body: `{ email, purpose?, ttlMinutes? (1..30) }` (standalone on-demand project OTP using `x-api-key`) -> `{ otpRequired: true, otpToken, projectName, purpose, maskedEmail, expiresAt, expiresInSeconds, message }` (NEVER returns plaintext OTP)
 - `POST /v1/auth/otp/verify` — Body: `{ otpToken, code }` (6 digits; strictly isolated to calling project) -> `{ verified: true, projectName, email, purpose, message }`
-- `POST /v1/auth/otp/resend` — Body: `{ otpToken }` (30s cooldown; returns `{ projectName, purpose, maskedEmail, expiresInSeconds, message }`)
-- `POST /v1/auth/refresh` — Body: `{ refreshToken }` -> rotates tokens & returns `{ accessToken, refreshToken }` (reuse of an old refresh token revokes the entire family!)
+- `POST /v1/auth/otp/resend` — Body: `{ otpToken }` (30s cooldown; returns `{ projectName, purpose, maskedEmail, expiresAt, expiresInSeconds, message }`)
+- `POST /v1/auth/refresh` — Body: `{ refreshToken }` -> rotates tokens & returns `{ accessToken, refreshToken, expiresAt, user }` (reuse of an old refresh token revokes the entire family!)
 - `POST /v1/auth/logout` — Body: `{ refreshToken }` -> revokes refresh token
 
 ### Password Reset
@@ -40,10 +50,14 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 - `PATCH /v1/auth/me` — Body: `{ name }`
 - `DELETE /v1/auth/me` -> revokes active credentials & sessions, and **archives the user's email and metadata into Amygdala's Past Users archive** (`past_users`) so email data is retained in Amygdala.
 
-### TOTP MFA (requires `Authorization: Bearer <accessToken>` + `x-api-key`)
-- `POST /v1/auth/mfa/enroll` -> `{ qrCode, secret }`
-- `POST /v1/auth/mfa/verify` — Body: `{ code }` (6 digits; use `mfaToken` as Bearer during MFA login challenge)
-- `DELETE /v1/auth/mfa/enroll` -> disables MFA
+### TOTP MFA
+- `POST /v1/auth/mfa/enroll` (requires `Authorization: Bearer <accessToken>` + `x-api-key`) -> `{ qrCode, secret }`
+- `POST /v1/auth/mfa/verify` — Body: `{ code, mfaToken? }` (accepts `mfaToken` via `Authorization: Bearer <mfaToken>` OR `req.body.mfaToken` for login challenges; accepts `accessToken` when verifying enrollment; returns session `{ accessToken, refreshToken, expiresAt, user }` on login). Distinct errors:
+  - `401 MFA_TOKEN_EXPIRED` (challenge TTL expired — 10 minutes)
+  - `401 MFA_TOKEN_INVALID` (missing/bad signature/wrong project challenge token)
+  - `400 INVALID_MFA_CODE` (wrong 6-digit TOTP code)
+- `DELETE /v1/auth/mfa/enroll` (requires `Authorization: Bearer <accessToken>` + `x-api-key`) -> disables MFA
+- Project owners can disable MFA for a specific user via `POST /v1/auth/projects/:id/users/:userId/disable-mfa`.
 
 ### Multi-Tenant OAuth 2.1 (Google PKCE & GitHub)
 - Initiate by navigating the browser to:
@@ -69,15 +83,23 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 - `DELETE /v1/auth/projects/:id/sessions/:sessionId` (immediately revokes refresh tokens AND active access tokens carrying `sid`)
 - `POST /v1/auth/projects/:id/users/:userId/block` — Body: `{ reason?, scope? }` (blocks user & revokes all sessions)
 - `POST /v1/auth/projects/:id/users/:userId/unblock`
-- `PATCH /v1/auth/projects/:id/settings` — Body: `{ sessionTtlMinutes (1..525600), revokeExistingSessions?, requireLoginOtp?, requireSignupOtp? }` (configures absolute session auto-expiry and per-project Email OTP policies; past logins on the same device are automatically superseded as `expired`)
+- `PATCH /v1/auth/projects/:id/settings` — Body: `{ sessionTtlMinutes (1..525600), revokeExistingSessions?, requireLoginOtp?, requireSignupOtp?, requireMfa? }` (configures absolute session auto-expiry and per-project Email OTP / TOTP MFA policies; past logins on the same device are automatically superseded as `expired`)
+- `POST /v1/auth/projects/:id/users/:userId/disable-mfa` (clears TOTP MFA for a specific project user)
 - `GET /v1/auth/projects/:id/export.xlsx` (downloads multi-sheet Excel workbook: Overview, Users, Login Sessions, Past Users, Blocked Emails)
-- `GET /v1/auth/projects/:id/stats` (includes `projectName`, `totalUsers`, `blockedUsers`, `activeSessions`, `loginsToday`, `totalPastUsers`, `sessionTtlMinutes`, `requireLoginOtp`, `requireSignupOtp`)
+- `GET /v1/auth/projects/:id/stats` (includes `projectName`, `totalUsers`, `blockedUsers`, `activeSessions`, `loginsToday`, `totalPastUsers`, `sessionTtlMinutes`, `requireLoginOtp`, `requireSignupOtp`, `requireMfa`)
 
-### OTP & MFA Challenge Handling (REQUIRED)
-- Before asserting `data.accessToken` on `/signup` or `/login`, always check `data.otpRequired` and `data.mfaRequired`:
+### Stable Error Codes & OTP/MFA Challenge Handling (REQUIRED)
+- Before asserting `data.accessToken` on `/signup`, `/login`, or `/verify-otp`, always check `data.otpRequired` and `data.mfaRequired`:
   - If `data.otpRequired === true`: show a 6-digit Email OTP input naming `data.projectName` and `data.maskedEmail`, submit `{ signupOtpToken | otpToken, code }` to `/signup/verify-otp` or `/login/verify-otp`, and wire a **Resend Code** button to the matching `/resend-otp` endpoint.
-  - If `data.mfaRequired === true`: show a 6-digit TOTP Authenticator input and submit `{ code }` with `Authorization: Bearer <mfaToken>` to `POST /v1/auth/mfa/verify`.
+  - If `data.mfaRequired === true`: show a 6-digit TOTP Authenticator input and submit `{ code, mfaToken }` (or `Authorization: Bearer <mfaToken>`) to `POST /v1/auth/mfa/verify`.
   - Never throw `"Login response did not include an access token."` when `otpRequired` or `mfaRequired` is returned.
+- Handle stable error `code` values explicitly:
+  - `USER_BLOCKED_BY_AMYGDALA` (`403`, optional `reason`): sign out immediately and display `"This user has been blocked by Amygdala."`
+  - `SESSION_REVOKED` (`401`): distinct `error` messages for manual revoke, newer login replacement, and TTL expiry — clear tokens immediately (do NOT loop refreshes) and redirect to login.
+  - `TURNSTILE_REQUIRED` (`403`): missing `turnstileToken` — prompt/run Turnstile verification.
+  - `TURNSTILE_FAILED` (`403`): expired/duplicate/invalid `turnstileToken` — re-run verification to fetch a fresh token.
+  - `MFA_TOKEN_EXPIRED` / `MFA_TOKEN_INVALID` (`401`) and `INVALID_MFA_CODE` (`400`).
+- Always respect `expiresAt` (ISO-8601) returned in session and refresh responses.
 - For custom in-app verification (e.g., email confirmation, sensitive account actions), call `POST /v1/auth/otp/request`, display `data.projectName` + `data.maskedEmail`, and confirm via `POST /v1/auth/otp/verify`. All Amygdala emails are light-themed and display `projectName`.
 
 ### Blocked Users, Session Expiry & Live Revocation (REQUIRED)
@@ -106,7 +128,7 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
   ```
   (Or redirect mode for strict popup blockers: `window.AmygdalaTurnstile.verify({ apiKey, mode: 'redirect' })`, then call `window.AmygdalaTurnstile.consumeRedirectToken()` after returning.)
 - Ensure your site origin is included in your API key's Allowed Origins list (or `*`).
-- Pass the token as `turnstileToken` on **Signup** (always required) and conditionally on **Login** (required after 3 failed attempts).
+- Pass the token as `turnstileToken` on BOTH **Signup** and **Login** (`turnstileRequiredOnSignup: true`, `turnstileRequiredOnLogin: true` in `GET /config`). Missing tokens return `403 TURNSTILE_REQUIRED`; invalid/expired/duplicate tokens return `403 TURNSTILE_FAILED`.
 
 ## 4. Token Storage & Silent Refresh Pattern
 - Keep `accessToken` in memory (or short-lived state) whenever possible; avoid exposing tokens in URLs or logs.

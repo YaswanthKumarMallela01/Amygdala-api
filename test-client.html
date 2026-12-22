@@ -6237,17 +6237,22 @@ export class AmygdalaClient {
   x-api-key: <process.env.AMYGDALA_API_KEY>
 - If this project has a backend, proxy /v1/auth/* calls server-side so AMYGDALA_API_KEY never ships in browser bundles.
 
-## 2. Endpoints (JSON, errors return { "error": "..." })
-- POST /v1/auth/signup — { email, password (min 8), name?, turnstileToken } -> { accessToken, refreshToken, expiresAt, user } OR { otpRequired: true, signupOtpToken, projectName, maskedEmail, expiresInSeconds, message }
+## 2. Public Policy Config & Standardized Endpoints (JSON, errors return { "error": "...", "code": "..." })
+- GET /config (optional x-api-key or ?api_key=<KEY>) -> { turnstileSiteKey, hostedTurnstileUrl, hostedTurnstileScript, appName, projectName?, emailOtpEnabled, signupOtpEnabled, loginOtpEnabled, mfaEnabled, turnstileRequiredOnSignup, turnstileRequiredOnLogin }
+- Standardized response shapes across /signup, /login, /signup/verify-otp, /login/verify-otp, /mfa/verify:
+  1) Email OTP challenge: { otpRequired: true, otpToken | signupOtpToken, projectName, maskedEmail, expiresAt, expiresInSeconds, message }
+  2) MFA challenge: { mfaRequired: true, mfaToken, expiresAt } (never returned when project requireMfa is disabled)
+  3) Authenticated session: { accessToken, refreshToken, expiresAt, user } (ISO-8601 expiresAt)
+- POST /v1/auth/signup — { email, password (min 8), name?, turnstileToken } -> OTP challenge or session
 - POST /v1/auth/signup/verify-otp — { signupOtpToken, code } (6 digits emailed server-side; activates account & returns tokens)
 - POST /v1/auth/signup/resend-otp — { signupOtpToken } (30s cooldown; returns { projectName, maskedEmail, expiresInSeconds, message })
-- POST /v1/auth/login — { email, password, turnstileToken } -> { accessToken, refreshToken, expiresAt, user } OR { otpRequired: true, otpToken, projectName, maskedEmail, expiresInSeconds, message } OR { mfaRequired: true, mfaToken }
+- POST /v1/auth/login — { email, password, turnstileToken } -> OTP challenge, MFA challenge, or session
 - POST /v1/auth/login/verify-otp — { otpToken, code } (6 digits emailed server-side; completes login or returns { mfaRequired: true, mfaToken })
 - POST /v1/auth/login/resend-otp — { otpToken } (30s cooldown; returns { projectName, maskedEmail, expiresInSeconds, message })
 - POST /v1/auth/otp/request — { email, purpose?, ttlMinutes? (1..30) } (standalone project OTP via x-api-key; returns { otpRequired: true, otpToken, projectName, purpose, maskedEmail, expiresInSeconds, message }; NEVER returns OTP code)
 - POST /v1/auth/otp/verify — { otpToken, code } (6 digits; tenant-scoped to calling project; returns { verified: true, projectName, email, purpose, message })
 - POST /v1/auth/otp/resend — { otpToken } (30s cooldown; returns { projectName, purpose, maskedEmail, expiresInSeconds, message })
-- POST /v1/auth/refresh — { refreshToken } -> rotates and returns { accessToken, refreshToken } (reuse revokes the token family)
+- POST /v1/auth/refresh — { refreshToken } -> rotates and returns { accessToken, refreshToken, expiresAt, user } (reuse revokes the token family)
 - POST /v1/auth/logout — { refreshToken }
 - POST /v1/auth/forgot-password — { email }
 - POST /v1/auth/reset-password — { token, newPassword }
@@ -6255,7 +6260,7 @@ export class AmygdalaClient {
 - PATCH /v1/auth/me (Bearer + x-api-key) — { name }
 - DELETE /v1/auth/me (Bearer + x-api-key)
 - POST /v1/auth/mfa/enroll (Bearer + x-api-key) -> { qrCode, secret }
-- POST /v1/auth/mfa/verify (Bearer + x-api-key) — { code } (6 digits; use mfaToken during login challenge)
+- POST /v1/auth/mfa/verify (x-api-key) — { code, mfaToken? } (accepts mfaToken via Authorization: Bearer OR body; accepts accessToken for enrollment; returns session on login). Errors: MFA_TOKEN_EXPIRED (401), MFA_TOKEN_INVALID (401), INVALID_MFA_CODE (400).
 - DELETE /v1/auth/mfa/enroll (Bearer + x-api-key)
 - GET /v1/auth/oauth/google?api_key=<KEY>&redirect_uri=<URL_ENCODED_CALLBACK> (PKCE S256)
 - GET /v1/auth/oauth/github?api_key=<KEY>&redirect_uri=<URL_ENCODED_CALLBACK>
@@ -6264,7 +6269,8 @@ export class AmygdalaClient {
 - DELETE /v1/auth/projects/:id/sessions/:sessionId (immediately revokes refresh tokens AND active access tokens carrying sid)
 - POST /v1/auth/projects/:id/users/:userId/block — { reason?, scope? } (blocks user & revokes all sessions)
 - POST /v1/auth/projects/:id/users/:userId/unblock (restores user access)
-- PATCH /v1/auth/projects/:id/settings — { sessionTtlMinutes (1..525600), revokeExistingSessions?, requireLoginOtp?, requireSignupOtp? } (configures session auto-expiry and per-project Email OTP policies; older logins on the same device are superseded as expired)
+- PATCH /v1/auth/projects/:id/settings — { sessionTtlMinutes (1..525600), revokeExistingSessions?, requireLoginOtp?, requireSignupOtp?, requireMfa? } (configures session auto-expiry, Email OTP, and TOTP MFA policies)
+- POST /v1/auth/projects/:id/users/:userId/disable-mfa (clears TOTP MFA for a specific project user)
 - IMPORTANT (Client Auth Flow): Always check BOTH data.otpRequired and data.mfaRequired BEFORE expecting data.accessToken on /signup and /login!
   - If data.otpRequired === true: render a 6-digit Email OTP form displaying data.projectName & data.maskedEmail, then submit { signupOtpToken | otpToken, code } to /signup/verify-otp or /login/verify-otp (with a Resend button hitting the matching /resend-otp endpoint).
   - If data.mfaRequired === true: render a 6-digit TOTP Authenticator form and submit { code } with Authorization: Bearer <mfaToken> to POST /v1/auth/mfa/verify.
@@ -6301,7 +6307,7 @@ export class AmygdalaClient {
 - Call: const turnstileToken = await window.AmygdalaTurnstile.verify({ apiKey: YOUR_PUBLIC_KEY_OR_CONFIG });
   (Or redirect mode: AmygdalaTurnstile.verify({ apiKey, mode: 'redirect' }) and read AmygdalaTurnstile.consumeRedirectToken() on return.)
 - This opens https://amygdala-api-37nt.onrender.com/verify-bot on Amygdala's own Cloudflare-verified origin and returns a real Turnstile token via validated postMessage.
-- Turnstile is required on /signup and conditional after 3 failures on /login.
+- Turnstile is required on BOTH /signup and /login (turnstileRequiredOnSignup / turnstileRequiredOnLogin in GET /config). Errors return HTTP 403 with code TURNSTILE_REQUIRED (missing) or TURNSTILE_FAILED (expired/invalid/duplicate — re-run verification for a fresh token).
 
 ## 5b. Account Deletion Retention (Past Users)
 - DELETE /v1/auth/me revokes active credentials/sessions and archives the user's email & metadata into Amygdala's Past Users archive (GET /v1/auth/projects/:id/past-users).
