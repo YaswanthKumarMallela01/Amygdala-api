@@ -27,6 +27,7 @@ const projectSettingsSchema = z.object({
   revokeExistingSessions: z.boolean().optional(),
   requireLoginOtp: z.boolean().optional(),
   requireSignupOtp: z.boolean().optional(),
+  requireMfa: z.boolean().optional(),
 });
 
 const router = Router();
@@ -93,7 +94,7 @@ router.get('/', async (req, res) => {
     let projects: any[];
     try {
       const result = await query(
-        'SELECT id, name, description, environment, allowed_origins, session_ttl_minutes, COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
+        'SELECT id, name, description, environment, allowed_origins, session_ttl_minutes, COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, COALESCE(require_mfa, true) AS require_mfa, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
         [userId]
       );
       projects = result.rows.map((r) => ({
@@ -101,6 +102,7 @@ router.get('/', async (req, res) => {
         session_ttl_minutes: r.session_ttl_minutes || DEFAULT_SESSION_TTL_MINUTES,
         require_login_otp: !!r.require_login_otp,
         require_signup_otp: !!r.require_signup_otp,
+        require_mfa: r.require_mfa !== false,
       }));
     } catch (err) {
       if (!isMissingColumnError(err)) throw err;
@@ -115,6 +117,7 @@ router.get('/', async (req, res) => {
         session_ttl_minutes: DEFAULT_SESSION_TTL_MINUTES,
         require_login_otp: false,
         require_signup_otp: false,
+        require_mfa: true,
       }));
     }
 
@@ -431,6 +434,39 @@ router.post('/:id/users/:targetUserId/unblock', async (req, res) => {
   }
 });
 
+// POST /v1/auth/projects/:id/users/:targetUserId/disable-mfa - Disable/reset TOTP MFA for a specific user in this project
+router.post('/:id/users/:targetUserId/disable-mfa', async (req, res) => {
+  const projectId = req.params.id;
+  const targetUserId = req.params.targetUserId;
+  const ownerId = req.user?.sub;
+
+  if (!ownerId) return res.status(401).json({ error: 'Unauthorized' });
+  if (!UUID_REGEX.test(projectId) || !UUID_REGEX.test(targetUserId)) {
+    return res.status(400).json({ error: 'Invalid ID format' });
+  }
+
+  try {
+    const ownership = await query('SELECT id, name FROM api_clients WHERE id = $1 AND user_id = $2', [projectId, ownerId]);
+    if (ownership.rows.length === 0) return res.status(403).json({ error: 'Forbidden' });
+
+    const updated = await query(
+      'UPDATE users SET mfa_secret = NULL, updated_at = now() WHERE id = $1 AND client_id = $2 RETURNING id, email',
+      [targetUserId, projectId]
+    );
+    if (updated.rows.length === 0) return res.status(404).json({ error: 'User not found in this project' });
+
+    logger.info({ ownerId, projectId, targetUserId }, 'Project user TOTP MFA disabled by project owner');
+    res.json({
+      message: 'Authenticator (TOTP) MFA disabled for this user.',
+      mfaEnabled: false,
+      userId: targetUserId,
+    });
+  } catch (err) {
+    logger.error({ err }, 'Error disabling project user MFA');
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // PATCH /v1/auth/projects/:id/settings - Update per-project session auto-expiry policy (1 min to 365 days)
 router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) => {
   const projectId = req.params.id;
@@ -447,7 +483,7 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
     const ownership = await query('SELECT id, name FROM api_clients WHERE id = $1 AND user_id = $2', [projectId, userId]);
     if (ownership.rows.length === 0) return res.status(403).json({ error: 'Forbidden' });
 
-    const { sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp } = req.body;
+    const { sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp, requireMfa } = req.body;
     const updates: string[] = ['session_ttl_minutes = $1'];
     const params: any[] = [sessionTtlMinutes];
     if (typeof requireLoginOtp === 'boolean') {
@@ -458,6 +494,10 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
       params.push(requireSignupOtp);
       updates.push(`require_signup_otp = $${params.length}`);
     }
+    if (typeof requireMfa === 'boolean') {
+      params.push(requireMfa);
+      updates.push(`require_mfa = $${params.length}`);
+    }
     params.push(projectId, userId);
     await query(
       `UPDATE api_clients SET ${updates.join(', ')} WHERE id = $${params.length - 1} AND user_id = $${params.length}`,
@@ -467,7 +507,7 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
     let revokedCount = 0;
     if (revokeExistingSessions) {
       const activeRes = await query(
-        "UPDATE tenant_login_sessions SET status = 'revoked', last_active_at = now() WHERE client_id = $1 AND status = 'active' RETURNING user_id, family_id",
+        "UPDATE tenant_login_sessions SET status = 'revoked', revoke_reason = 'manual_revoked', last_active_at = now() WHERE client_id = $1 AND status = 'active' RETURNING user_id, family_id",
         [projectId]
       );
       revokedCount = activeRes.rows.length;
@@ -509,6 +549,7 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
       sessionTtlMinutes,
       requireLoginOtp: typeof requireLoginOtp === 'boolean' ? requireLoginOtp : undefined,
       requireSignupOtp: typeof requireSignupOtp === 'boolean' ? requireSignupOtp : undefined,
+      requireMfa: typeof requireMfa === 'boolean' ? requireMfa : undefined,
       label,
       revokedCount,
     });
@@ -611,8 +652,13 @@ router.delete('/:id/sessions/:sessionId', async (req, res) => {
     const session = sessRes.rows[0];
 
     await query(
-      'UPDATE tenant_login_sessions SET status = $1, last_active_at = now() WHERE id = $2 AND client_id = $3',
-      ['revoked', sessionId, projectId]
+      'UPDATE tenant_login_sessions SET status = $1, revoke_reason = $2, last_active_at = now() WHERE id = $3 AND client_id = $4',
+      ['revoked', 'manual_revoked', sessionId, projectId]
+    ).catch(() =>
+      query(
+        'UPDATE tenant_login_sessions SET status = $1, last_active_at = now() WHERE id = $2 AND client_id = $3',
+        ['revoked', sessionId, projectId]
+      )
     );
 
     if (session.family_id) {
@@ -706,14 +752,16 @@ router.get('/:id/stats', async (req, res) => {
 
     let requireLoginOtp = false;
     let requireSignupOtp = false;
+    let requireMfa = true;
     try {
       const flagRes = await query(
-        'SELECT COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp FROM api_clients WHERE id = $1',
+        'SELECT COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, COALESCE(require_mfa, true) AS require_mfa FROM api_clients WHERE id = $1',
         [projectId]
       );
       if (flagRes.rows.length > 0) {
         requireLoginOtp = !!flagRes.rows[0].require_login_otp;
         requireSignupOtp = !!flagRes.rows[0].require_signup_otp;
+        requireMfa = flagRes.rows[0].require_mfa !== false;
       }
     } catch (err) {
       if (!isMissingColumnError(err)) throw err;
@@ -754,6 +802,7 @@ router.get('/:id/stats', async (req, res) => {
       sessionTtlMinutes,
       requireLoginOtp,
       requireSignupOtp,
+      requireMfa,
     });
   } catch (err) {
     logger.error({ err }, 'Error fetching project stats');

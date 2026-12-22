@@ -1,0 +1,3 @@
+ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS require_mfa BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS require_signup_otp BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE tenant_login_sessions ADD COLUMN IF NOT EXISTS revoke_reason TEXT;

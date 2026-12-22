@@ -59,6 +59,8 @@ export interface ApiClient {
   allowed_origins: string[];
   session_ttl_minutes?: number;
   require_login_otp?: boolean;
+  require_signup_otp?: boolean;
+  require_mfa?: boolean;
   created_at: Date;
 }
 
@@ -82,6 +84,14 @@ declare global {
     interface Request {
       apiClient?: ApiClient;
       user?: { sub: string; email: string; name?: string; mfa_verified?: boolean; sid?: string };
+      userProfile?: {
+        id: string;
+        email: string;
+        name: string | null;
+        email_verified: boolean;
+        mfa_enabled: boolean;
+        created_at: Date | string;
+      };
     }
   }
 }

@@ -163,7 +163,8 @@ router.delete('/sessions/:sessionId', async (req, res) => {
     if (sessRes.rows.length === 0) return res.status(404).json({ error: 'Session not found' });
     const session = sessRes.rows[0];
 
-    await query("UPDATE tenant_login_sessions SET status = 'revoked', last_active_at = now() WHERE id = $1", [sessionId]);
+    await query("UPDATE tenant_login_sessions SET status = 'revoked', revoke_reason = 'manual_revoked', last_active_at = now() WHERE id = $1", [sessionId])
+      .catch(() => query("UPDATE tenant_login_sessions SET status = 'revoked', last_active_at = now() WHERE id = $1", [sessionId]));
     if (session.family_id) {
       await revokeTokenFamily(session.family_id);
     } else {
@@ -266,6 +267,24 @@ router.post('/users/:targetUserId/unblock', async (req, res) => {
     res.json({ message: 'Platform user unblocked successfully.', blocked: false });
   } catch (err) {
     logger.error({ err }, 'Error unblocking platform user');
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /admin/users/:targetUserId/disable-mfa - Disable/reset TOTP MFA for a platform user
+router.post('/users/:targetUserId/disable-mfa', async (req, res) => {
+  const targetUserId = req.params.targetUserId;
+  if (!UUID_REGEX.test(targetUserId)) return res.status(400).json({ error: 'Invalid user ID format' });
+  try {
+    const updated = await query(
+      'UPDATE users SET mfa_secret = NULL, updated_at = now() WHERE id = $1 AND client_id IS NULL RETURNING id',
+      [targetUserId]
+    );
+    if (updated.rows.length === 0) return res.status(404).json({ error: 'Platform user not found' });
+    logger.info({ ownerId: req.user?.sub, targetUserId }, 'Platform user TOTP MFA disabled by owner');
+    res.json({ message: 'Authenticator (TOTP) MFA disabled for this user.', mfaEnabled: false });
+  } catch (err) {
+    logger.error({ err }, 'Error disabling platform user MFA');
     res.status(500).json({ error: 'Internal server error' });
   }
 });

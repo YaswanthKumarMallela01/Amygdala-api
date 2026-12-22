@@ -4348,6 +4348,10 @@
                   Require Email OTP on sign-in
                 </label>
                 <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
+                  <input id="requireMfaCheckbox" type="checkbox" checked>
+                  Allow Authenticator (TOTP) MFA
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
                   <input id="revokeExistingOnPolicySave" type="checkbox">
                   Also revoke active sessions now
                 </label>
@@ -6963,6 +6967,8 @@ export class AmygdalaClient {
         const cb = document.getElementById(id);
         if (cb) cb.checked = false;
       });
+      const mfaResetCb = document.getElementById('requireMfaCheckbox');
+      if (mfaResetCb) mfaResetCb.checked = true;
 
       // Always return navigation to Dashboard (never leave previous account's active tab open)
       document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
@@ -7559,6 +7565,8 @@ export class AmygdalaClient {
           if (loginOtpCb && typeof data.requireLoginOtp === 'boolean') loginOtpCb.checked = data.requireLoginOtp;
           const signupOtpCb = document.getElementById('requireSignupOtpCheckbox');
           if (signupOtpCb && typeof data.requireSignupOtp === 'boolean') signupOtpCb.checked = data.requireSignupOtp;
+          const mfaCb = document.getElementById('requireMfaCheckbox');
+          if (mfaCb && typeof data.requireMfa === 'boolean') mfaCb.checked = data.requireMfa;
         }
       } catch (e) {
         /* suppressed internal error from browser console */
@@ -7642,6 +7650,7 @@ export class AmygdalaClient {
       const revokeExistingSessions = !!document.getElementById('revokeExistingOnPolicySave')?.checked;
       const requireLoginOtp = !!document.getElementById('requireLoginOtpCheckbox')?.checked;
       const requireSignupOtp = !!document.getElementById('requireSignupOtpCheckbox')?.checked;
+      const requireMfa = !!document.getElementById('requireMfaCheckbox')?.checked;
       const taskId = beginActivity('Saving project security policy...');
       const btn = document.getElementById('btnSaveSessionPolicy');
       if (btn) btn.disabled = true;
@@ -7649,7 +7658,7 @@ export class AmygdalaClient {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/settings', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp })
+          body: JSON.stringify({ sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp, requireMfa })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Could not save session policy');
@@ -7727,9 +7736,12 @@ export class AmygdalaClient {
           const statusBadge = isBlocked
             ? '<span class="session-status revoked" title="' + escapeHtml(u.blocked_reason || 'Blocked by Amygdala') + '">blocked</span>'
             : '<span class="session-status active">active</span>';
-          const actionBtn = isBlocked
+          const disableMfaBtn = u.mfa_enabled
+            ? '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="disableProjectUserMfa(this.dataset.userId, this.dataset.email)">Reset MFA</button>'
+            : '';
+          const actionBtn = '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + (isBlocked
             ? '<button class="btn-refresh-tenant btn-unblock" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="unblockProjectUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
-            : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="blockProjectUser(this.dataset.userId, this.dataset.email)">Block</button>';
+            : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="blockProjectUser(this.dataset.userId, this.dataset.email)">Block</button>') + disableMfaBtn + '</div>';
           html += '<tr>';
           html += '<td style="color: #e4eeea; font-weight: 600;">' + (u.name ? escapeHtml(u.name) : '<span style="color: var(--text-dim); font-weight:400;">—</span>') + '</td>';
           html += '<td>' + escapeHtml(u.email) + '</td>';
@@ -8058,6 +8070,7 @@ export class AmygdalaClient {
                 (isBlocked
                   ? '<button class="btn-refresh-tenant btn-unblock" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="unblockAdminUser(this.dataset.userId, this.dataset.email)">Unblock</button>'
                   : '<button class="btn-revoke-session" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="blockAdminUser(this.dataset.userId, this.dataset.email)">Block</button>') +
+                (u.mfa_enabled ? '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="disableAdminUserMfa(this.dataset.userId, this.dataset.email)">Reset MFA</button>' : '') +
                 '<button class="btn-refresh-tenant" style="padding:4px 10px;font-size:11px;" data-user-id="' + escapeHtml(u.id) + '" data-email="' + escapeHtml(u.email) + '" onclick="archiveAdminUser(this.dataset.userId, this.dataset.email)">Archive</button>' +
                 '</div>';
             }
@@ -8179,6 +8192,35 @@ export class AmygdalaClient {
         if (!res.ok) throw new Error(data.error || 'Block failed');
         endActivity(actId, data.message || 'Platform user blocked');
         loadAdminDashboard(false);
+      } catch (e) {
+        endActivity(actId, e.message, true);
+      }
+    }
+
+    async function disableProjectUserMfa(userId, email) {
+      if (!tenantProjectId) return;
+      if (!confirm('Disable Authenticator (TOTP) MFA for ' + (email || 'this user') + '?')) return;
+      const actId = beginActivity('Disabling user MFA...');
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/users/' + userId + '/disable-mfa', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not disable MFA');
+        endActivity(actId, data.message || 'MFA disabled');
+        loadTenantUsers(false);
+      } catch (e) {
+        endActivity(actId, e.message, true);
+      }
+    }
+
+    async function disableAdminUserMfa(userId, email) {
+      if (!confirm('Disable Authenticator (TOTP) MFA for platform user ' + (email || 'this user') + '?')) return;
+      const actId = beginActivity('Disabling platform user MFA...');
+      try {
+        const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/admin/users/' + userId + '/disable-mfa', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not disable MFA');
+        endActivity(actId, data.message || 'MFA disabled');
+        loadAdminUsers(false);
       } catch (e) {
         endActivity(actId, e.message, true);
       }

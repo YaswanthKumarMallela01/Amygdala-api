@@ -84,14 +84,59 @@ app.use('/console/auth', noStoreAuthHeaders, consoleAuthMiddleware, authRouter);
 // Health check (no API key required)
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
-// Public config for frontend (Turnstile sitekey, hosted verification helper, etc.)
-app.get('/config', (_req, res) => {
+// Public config for frontend (Turnstile sitekey, hosted verification helper, and per-project policy flags)
+app.get('/config', async (req, res) => {
   const baseUrl = env.APP_BASE_URL.replace(/\/$/, '');
+  const apiKey = String(
+    req.header('x-api-key') ||
+    req.query['x-api-key'] ||
+    req.query.apiKey ||
+    req.query.api_key ||
+    ''
+  ).trim();
+
+  // Safe defaults (console policy when no project API key is supplied)
+  let projectName: string | undefined;
+  let signupOtpEnabled = true;
+  let loginOtpEnabled = false;
+  let mfaEnabled = true;
+
+  if (apiKey) {
+    try {
+      const hash = hashToken(apiKey);
+      const clientRes = await query(
+        'SELECT name, COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, COALESCE(require_mfa, true) AS require_mfa FROM api_clients WHERE api_key_hash = $1 LIMIT 1',
+        [hash]
+      ).catch(async (err: any) => {
+        if (err?.code === '42703') {
+          return await query('SELECT name FROM api_clients WHERE api_key_hash = $1 LIMIT 1', [hash]);
+        }
+        throw err;
+      });
+      if (clientRes.rows.length > 0) {
+        const c = clientRes.rows[0];
+        projectName = c.name || undefined;
+        loginOtpEnabled = !!c.require_login_otp;
+        signupOtpEnabled = !!c.require_signup_otp;
+        mfaEnabled = c.require_mfa !== false;
+      }
+    } catch (err) {
+      logger.warn({ err }, 'Could not resolve project flags for GET /config');
+    }
+  }
+
   res.json({
     turnstileSiteKey: env.TURNSTILE_SITE_KEY,
     hostedTurnstileUrl: `${baseUrl}/verify-bot`,
     hostedTurnstileScript: `${baseUrl}/amygdala-turnstile.js`,
-    appName: 'Amygdala'
+    appName: 'Amygdala',
+    ...(projectName ? { projectName } : {}),
+    emailOtpEnabled: signupOtpEnabled || loginOtpEnabled,
+    signupOtpEnabled,
+    loginOtpEnabled,
+    mfaEnabled,
+    turnstileRequiredOnSignup: true,
+    turnstileRequiredOnLogin: true,
   });
 });
 
