@@ -308,6 +308,56 @@ async function deliverEmail(params: {
   return { delivered: false, error: errors.join('; ') || 'No email provider configured' };
 }
 
+function renderLightEmailLayout(params: {
+  title: string;
+  badgeText: string;
+  appName: string;
+  bodyHtml: string;
+  footerHtml: string;
+  maxWidth?: number;
+}): string {
+  const safeTitle = escapeHtml(params.title);
+  const safeBadge = escapeHtml(params.badgeText);
+  const safeApp = escapeHtml(params.appName);
+  const width = params.maxWidth || 500;
+
+  return `<!DOCTYPE html>
+<html lang="en" style="color-scheme:light only;">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
+  <title>${safeTitle}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f3f6f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f1e1b;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f3f6f5;padding:36px 16px;">
+    <tr><td align="center">
+      <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:${width}px;background-color:#ffffff;border:1px solid #dce4e1;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(15,30,27,0.05);">
+        <tr><td style="padding:22px 28px;background-color:#ffffff;border-bottom:1px solid #e6ecea;">
+          <table width="100%" border="0" cellspacing="0" cellpadding="0">
+            <tr>
+              <td align="left" valign="middle">
+                <span style="font-size:19px;font-weight:800;color:#0f1e1b;letter-spacing:-0.02em;">Amygdala</span>
+                <span style="font-size:10.5px;background-color:#e5f3ee;color:#165649;border:1px solid #b4dbce;padding:2px 9px;border-radius:999px;margin-left:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">${safeBadge}</span>
+              </td>
+              <td align="right" valign="middle" style="font-size:12px;font-weight:600;color:#4b5f5a;">${safeApp}</td>
+            </tr>
+          </table>
+        </td></tr>
+        <tr><td style="padding:28px;background-color:#ffffff;color:#0f1e1b;">
+          ${params.bodyHtml}
+          <p style="margin:22px 0 0 0;font-size:12px;line-height:1.6;color:#667974;border-top:1px solid #e6ecea;padding-top:16px;">
+            ${params.footerHtml}
+          </p>
+        </td></tr>
+      </table>
+      <p style="margin:14px 0 0 0;font-size:11px;color:#667974;">Sent by Amygdala Security for ${safeApp}</p>
+    </td></tr>
+  </table>
+</body></html>`;
+}
+
 export async function sendPasswordResetEmail(
   email: string,
   resetToken: string,
@@ -339,37 +389,26 @@ Best regards,
 The Amygdala Security Team
 ${baseUrl}`;
 
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Reset Your Password</title></head>
-<body style="margin:0;padding:0;background-color:#090b0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e4eeea;">
-  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#090b0d;padding:40px 16px;">
-    <tr><td align="center">
-      <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:540px;background-color:#121519;border:1px solid #263033;border-radius:14px;overflow:hidden;">
-        <tr><td style="padding:28px 32px 20px 32px;border-bottom:1px solid #1f2729;">
-          <span style="font-size:20px;font-weight:800;color:#e4eeea;">Amygdala</span>
-          <span style="font-size:11px;background:#123b36;color:#a9cdb8;border:1px solid #3e8e7e;padding:2px 8px;border-radius:999px;margin-left:8px;font-weight:700;text-transform:uppercase;">Security</span>
-        </td></tr>
-        <tr><td style="padding:32px;">
-          <h1 style="margin:0 0 14px 0;font-size:20px;font-weight:700;color:#e4eeea;">Password Reset Request</h1>
-          <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#98a2a0;">
-            We received a request to reset the password for your <strong style="color:#e4eeea;">${safeApp}</strong> account (<strong style="color:#e4eeea;">${safeEmail}</strong>).
-          </p>
-          <table border="0" cellspacing="0" cellpadding="0" style="margin:24px 0;">
-            <tr><td align="center" style="border-radius:10px;background:#2f7a6b;">
-              <a href="${safeResetUrl}" target="_blank" style="font-size:14px;font-weight:700;color:#f4f9f7;text-decoration:none;padding:12px 24px;border-radius:10px;display:inline-block;">Reset Password &rarr;</a>
-            </td></tr>
-          </table>
-          <p style="margin:22px 0 8px 0;font-size:11.5px;font-weight:600;text-transform:uppercase;color:#7e8a87;">Or use this single-use reset token:</p>
-          <div style="background-color:#090b0d;border:1px solid #263033;border-radius:8px;padding:12px 14px;font-family:'Courier New',Courier,monospace;font-size:13px;color:#a9cdb8;word-break:break-all;">${safeToken}</div>
-          <p style="margin:22px 0 0 0;font-size:12px;line-height:1.6;color:#7e8a87;border-top:1px solid #1f2729;padding-top:18px;">
-            This link is valid for <strong>30 minutes</strong> and can only be used once.
-          </p>
+  const html = renderLightEmailLayout({
+    title: `Reset your ${displayApp} password`,
+    badgeText: 'Security',
+    appName: displayApp,
+    maxWidth: 540,
+    bodyHtml: `
+      <h1 style="margin:0 0 12px 0;font-size:20px;font-weight:700;color:#0f1e1b;">Password Reset Request</h1>
+      <p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#4b5f5a;">
+        We received a request to reset the password for your <strong style="color:#0f1e1b;">${safeApp}</strong> account (<strong style="color:#0f1e1b;">${safeEmail}</strong>).
+      </p>
+      <table border="0" cellspacing="0" cellpadding="0" style="margin:22px 0;">
+        <tr><td align="center" style="border-radius:10px;background-color:#1f6b5c;">
+          <a href="${safeResetUrl}" target="_blank" style="font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:10px;display:inline-block;">Reset Password &rarr;</a>
         </td></tr>
       </table>
-    </td></tr>
-  </table>
-</body></html>`;
+      <p style="margin:20px 0 8px 0;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#667974;">Or use this single-use reset token:</p>
+      <div style="background-color:#f4f8f7;border:1px solid #cfe0da;border-radius:8px;padding:12px 14px;font-family:'Courier New',Courier,monospace;font-size:13px;color:#165649;word-break:break-all;">${safeToken}</div>
+    `,
+    footerHtml: `This link is valid for <strong style="color:#0f1e1b;">30 minutes</strong> and can only be used once. If you did not request a password reset for <strong style="color:#0f1e1b;">${safeApp}</strong>, you can safely ignore this email.`,
+  });
 
   return deliverEmail({ to: email, subject: `Reset your ${displayApp} password`, text, html, kind: 'Password reset', appName: displayApp });
 }
@@ -397,31 +436,20 @@ If you did not try to create an account, you can safely ignore this email.
 Best regards,
 The Amygdala Security Team`;
 
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Verify Your Email</title></head>
-<body style="margin:0;padding:0;background-color:#090b0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e4eeea;">
-  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#090b0d;padding:40px 16px;">
-    <tr><td align="center">
-      <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:480px;background-color:#121519;border:1px solid #263033;border-radius:14px;overflow:hidden;">
-        <tr><td style="padding:24px 28px;border-bottom:1px solid #1f2729;">
-          <span style="font-size:19px;font-weight:800;color:#e4eeea;">Amygdala</span>
-          <span style="font-size:11px;background:#123b36;color:#a9cdb8;border:1px solid #3e8e7e;padding:2px 8px;border-radius:999px;margin-left:8px;font-weight:700;text-transform:uppercase;">Verify Email</span>
-        </td></tr>
-        <tr><td style="padding:28px;">
-          <h1 style="margin:0 0 12px 0;font-size:19px;color:#e4eeea;">Welcome to ${safeApp}</h1>
-          <p style="margin:0 0 20px 0;font-size:13.5px;line-height:1.6;color:#98a2a0;">
-            Enter this one-time code to verify <strong style="color:#e4eeea;">${safeEmail}</strong> and activate your account:
-          </p>
-          <div style="background:#090b0d;border:1px solid #3e8e7e;border-radius:10px;padding:18px;text-align:center;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#e4eeea;">${safeCode}</div>
-          <p style="margin:20px 0 0 0;font-size:12px;line-height:1.5;color:#7e8a87;">
-            Expires in <strong>10 minutes</strong>. Single-use only. You will not need an email OTP again on normal sign-ins.
-          </p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body></html>`;
+  const html = renderLightEmailLayout({
+    title: `Verify your ${displayApp} account`,
+    badgeText: 'Verify Email',
+    appName: displayApp,
+    maxWidth: 480,
+    bodyHtml: `
+      <h1 style="margin:0 0 12px 0;font-size:19px;font-weight:700;color:#0f1e1b;">Welcome to ${safeApp}</h1>
+      <p style="margin:0 0 20px 0;font-size:13.5px;line-height:1.6;color:#4b5f5a;">
+        Enter this one-time code to verify <strong style="color:#0f1e1b;">${safeEmail}</strong> and activate your <strong style="color:#0f1e1b;">${safeApp}</strong> account:
+      </p>
+      <div style="background-color:#f4f8f7;border:1.5px solid #1f6b5c;border-radius:10px;padding:18px;text-align:center;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#0f1e1b;">${safeCode}</div>
+    `,
+    footerHtml: `Expires in <strong style="color:#0f1e1b;">10 minutes</strong>. Single-use only &mdash; do not share this code. You will not need an email OTP again on normal sign-ins unless ${safeApp} enables login OTP.`,
+  });
 
   return deliverEmail({ to: email, subject: `Verify your ${displayApp} account`, text, html, kind: 'Signup OTP', appName: displayApp });
 }
@@ -447,29 +475,73 @@ This code expires in 5 minutes and can only be used once. Do not share it with a
 Best regards,
 The Amygdala Security Team`;
 
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sign-In Verification Code</title></head>
-<body style="margin:0;padding:0;background-color:#090b0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e4eeea;">
-  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#090b0d;padding:40px 16px;">
-    <tr><td align="center">
-      <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:480px;background-color:#121519;border:1px solid #263033;border-radius:14px;overflow:hidden;">
-        <tr><td style="padding:24px 28px;border-bottom:1px solid #1f2729;">
-          <span style="font-size:19px;font-weight:800;color:#e4eeea;">Amygdala</span>
-          <span style="font-size:11px;background:#123b36;color:#a9cdb8;border:1px solid #3e8e7e;padding:2px 8px;border-radius:999px;margin-left:8px;font-weight:700;text-transform:uppercase;">Verification</span>
-        </td></tr>
-        <tr><td style="padding:28px;">
-          <h1 style="margin:0 0 12px 0;font-size:19px;color:#e4eeea;">Confirm your sign-in</h1>
-          <p style="margin:0 0 20px 0;font-size:13.5px;line-height:1.6;color:#98a2a0;">
-            Enter this one-time code to sign in to <strong style="color:#e4eeea;">${safeApp}</strong> (<strong style="color:#e4eeea;">${safeEmail}</strong>):
-          </p>
-          <div style="background:#090b0d;border:1px solid #3e8e7e;border-radius:10px;padding:18px;text-align:center;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#e4eeea;">${safeCode}</div>
-          <p style="margin:20px 0 0 0;font-size:12px;line-height:1.5;color:#7e8a87;">Expires in <strong>5 minutes</strong>. Single-use only.</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body></html>`;
+  const html = renderLightEmailLayout({
+    title: `Your ${displayApp} sign-in code`,
+    badgeText: 'Sign-In OTP',
+    appName: displayApp,
+    maxWidth: 480,
+    bodyHtml: `
+      <h1 style="margin:0 0 12px 0;font-size:19px;font-weight:700;color:#0f1e1b;">Confirm your sign-in to ${safeApp}</h1>
+      <p style="margin:0 0 20px 0;font-size:13.5px;line-height:1.6;color:#4b5f5a;">
+        Enter this one-time code to sign in to <strong style="color:#0f1e1b;">${safeApp}</strong> (<strong style="color:#0f1e1b;">${safeEmail}</strong>):
+      </p>
+      <div style="background-color:#f4f8f7;border:1.5px solid #1f6b5c;border-radius:10px;padding:18px;text-align:center;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#0f1e1b;">${safeCode}</div>
+    `,
+    footerHtml: `Expires in <strong style="color:#0f1e1b;">5 minutes</strong>. Single-use only &mdash; do not share this code with anyone.`,
+  });
 
   return deliverEmail({ to: email, subject: `Your ${displayApp} sign-in code`, text, html, kind: 'Login OTP', appName: displayApp });
+}
+
+export async function sendProjectOtpEmail(
+  email: string,
+  otpCode: string,
+  projectName: string,
+  purpose?: string,
+  ttlMinutes = 10
+): Promise<EmailDeliveryResult> {
+  const displayApp = (projectName || 'Amygdala').replace(/[\r\n]/g, ' ').trim() || 'Amygdala';
+  const cleanPurpose = (purpose || 'verification').replace(/[\r\n]/g, ' ').trim().slice(0, 60) || 'verification';
+  const safeApp = escapeHtml(displayApp);
+  const safePurpose = escapeHtml(cleanPurpose);
+  const safeEmail = escapeHtml(email);
+  const safeCode = escapeHtml(otpCode);
+  const safeTtl = Math.max(1, Math.min(30, Math.round(Number(ttlMinutes) || 10)));
+
+  const text = `Hello,
+
+${displayApp} requested a one-time verification code (${cleanPurpose}) for ${email}:
+
+${otpCode}
+
+This code expires in ${safeTtl} minute(s) and can only be used once. Do not share it with anyone.
+
+If you did not request this verification for ${displayApp}, you can safely ignore this email.
+
+Best regards,
+The Amygdala Security Team`;
+
+  const html = renderLightEmailLayout({
+    title: `${displayApp} verification code`,
+    badgeText: 'Verification',
+    appName: displayApp,
+    maxWidth: 480,
+    bodyHtml: `
+      <h1 style="margin:0 0 12px 0;font-size:19px;font-weight:700;color:#0f1e1b;">${safeApp} Verification Code</h1>
+      <p style="margin:0 0 20px 0;font-size:13.5px;line-height:1.6;color:#4b5f5a;">
+        <strong style="color:#0f1e1b;">${safeApp}</strong> requested a one-time code for <strong style="color:#0f1e1b;">${safePurpose}</strong> (<strong style="color:#0f1e1b;">${safeEmail}</strong>):
+      </p>
+      <div style="background-color:#f4f8f7;border:1.5px solid #1f6b5c;border-radius:10px;padding:18px;text-align:center;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#0f1e1b;">${safeCode}</div>
+    `,
+    footerHtml: `Expires in <strong style="color:#0f1e1b;">${safeTtl} minute(s)</strong>. Single-use only. If you did not request this code from <strong style="color:#0f1e1b;">${safeApp}</strong>, you can safely ignore this email.`,
+  });
+
+  return deliverEmail({
+    to: email,
+    subject: `${displayApp} verification code`,
+    text,
+    html,
+    kind: 'Project OTP',
+    appName: displayApp,
+  });
 }
