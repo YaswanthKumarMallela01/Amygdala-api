@@ -9,6 +9,7 @@ import { setRefreshCookie, clearRefreshCookie } from '../../../utils/cookies';
 import {
   getUserOrEmailBlockStatus,
   sendBlockedResponse,
+  getSessionRevokedMessage,
   SESSION_REVOKED_CODE,
   SESSION_REVOKED_MESSAGE,
 } from '../../../services/block.service';
@@ -33,7 +34,7 @@ router.post('/', validate(bodySchema), async (req, res) => {
     let sessRow: any = null;
     try {
       const sessCheck = await query(
-        'SELECT id, status, expires_at FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
+        'SELECT id, status, expires_at, revoke_reason FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
         [familyId]
       );
       sessRow = sessCheck.rows[0] || null;
@@ -52,16 +53,23 @@ router.post('/', validate(bodySchema), async (req, res) => {
     if (sessRow && sessRow.status === 'revoked') {
       await revokeTokenFamily(familyId);
       clearRefreshCookie(req, res);
-      return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
+      return res.status(401).json({
+        error: getSessionRevokedMessage(sessRow.status, sessRow.revoke_reason),
+        code: SESSION_REVOKED_CODE,
+      });
     }
     const effectiveExpiresAt = sessRow?.expires_at ? new Date(sessRow.expires_at) : expiresAt;
     if ((sessRow && sessRow.status === 'expired') || effectiveExpiresAt.getTime() <= Date.now()) {
       if (sessRow && sessRow.status === 'active') {
-        await query("UPDATE tenant_login_sessions SET status = 'expired' WHERE id = $1", [sessRow.id]);
+        await query("UPDATE tenant_login_sessions SET status = 'expired', revoke_reason = 'expired' WHERE id = $1", [sessRow.id])
+          .catch(() => query("UPDATE tenant_login_sessions SET status = 'expired' WHERE id = $1", [sessRow.id]));
       }
       await revokeTokenFamily(familyId);
       clearRefreshCookie(req, res);
-      return res.status(401).json({ error: 'Your session has expired. Please sign in again.', code: SESSION_REVOKED_CODE });
+      return res.status(401).json({
+        error: getSessionRevokedMessage('expired', sessRow?.revoke_reason || 'expired'),
+        code: SESSION_REVOKED_CODE,
+      });
     }
 
     const result = await query('SELECT email, name, client_id FROM users WHERE id = $1', [userId]);
@@ -95,7 +103,12 @@ router.post('/', validate(bodySchema), async (req, res) => {
     );
 
     setRefreshCookie(req, res, newRawToken);
-    res.json({ accessToken, refreshToken: newRawToken, expiresAt: effectiveExpiresAt.toISOString() });
+    res.json({
+      accessToken,
+      refreshToken: newRawToken,
+      expiresAt: effectiveExpiresAt.toISOString(),
+      user: { id: userId, email, name: name || null },
+    });
   } catch (err: any) {
     if (err.message === 'Token reuse detected') {
       logger.warn('Token reuse detected');

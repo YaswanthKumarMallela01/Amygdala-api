@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { validate } from '../../../middleware/validate';
 import { turnstileRequired } from '../../../middleware/turnstile';
 import { verifyPassword } from '../../../services/password.service';
-import { signAccessToken, verifyAccessToken } from '../../../services/jwt.service';
+import { signAccessToken, verifyAccessToken, signMfaChallengeToken } from '../../../services/jwt.service';
 import { createRefreshToken } from '../../../services/token.service';
 import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
@@ -31,10 +31,25 @@ const resendOtpSchema = z.object({
   otpToken: z.string().min(10),
 });
 
+async function isMfaEnabledForClient(req: any, clientId: string | null): Promise<boolean> {
+  if (!clientId) return true;
+  if (typeof req.apiClient?.require_mfa === 'boolean') return req.apiClient.require_mfa;
+  try {
+    const r = await query('SELECT COALESCE(require_mfa, true) AS require_mfa FROM api_clients WHERE id = $1', [clientId]);
+    return r.rows.length === 0 ? true : !!r.rows[0].require_mfa;
+  } catch (err: any) {
+    if (err?.code === '42703') return true;
+    throw err;
+  }
+}
+
 async function issueLoginResult(req: any, res: any, user: any, clientId: string | null) {
   if (user.mfa_secret) {
-    const mfaToken = jwt.sign({ sub: user.id, scope: 'mfa' }, env.JWT_PRIVATE_KEY, { algorithm: 'RS256', expiresIn: '5m' });
-    return res.json({ mfaRequired: true, mfaToken });
+    const projectAllowsMfa = await isMfaEnabledForClient(req, clientId);
+    if (projectAllowsMfa) {
+      const { mfaToken, expiresAt } = signMfaChallengeToken(user.id, clientId);
+      return res.json({ mfaRequired: true, mfaToken, expiresAt });
+    }
   }
 
   const sessionIp = req.ip || req.connection?.remoteAddress || null;
@@ -142,11 +157,13 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
       );
 
       // Never return the OTP code anywhere in the response
+      const otpExpiresAt = new Date(Date.now() + otp.expiresInSeconds * 1000).toISOString();
       return res.json({
         otpRequired: true,
         otpToken,
         projectName: appName,
         maskedEmail: otp.maskedEmail,
+        expiresAt: otpExpiresAt,
         expiresInSeconds: otp.expiresInSeconds,
         message: `A 6-digit verification code for ${appName} has been sent to ${otp.maskedEmail}.`,
       });
@@ -239,6 +256,7 @@ router.post('/resend-otp', validate(resendOtpSchema), async (req, res) => {
     res.json({
       projectName: appName,
       message: `A new verification code for ${appName} has been sent to ${resent.maskedEmail}.`,
+      expiresAt: resent.expiresInSeconds ? new Date(Date.now() + resent.expiresInSeconds * 1000).toISOString() : undefined,
       expiresInSeconds: resent.expiresInSeconds,
       maskedEmail: resent.maskedEmail,
     });

@@ -32,23 +32,23 @@ async function ensurePastUsersTable(): Promise<void> {
   `);
 }
 
-// GET /v1/auth/me
+// GET /v1/auth/me (lightweight: reuses profile row already fetched in authMiddleware)
 router.get('/', authMiddleware, async (req, res) => {
   try {
+    if (req.userProfile) {
+      return res.json(req.userProfile);
+    }
     const userId = req.user?.sub;
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
-
     const result = await query(
       'SELECT id, email, name, email_verified, (mfa_secret IS NOT NULL) AS mfa_enabled, created_at FROM users WHERE id = $1',
       [userId]
     );
-
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'User not found' });
     }
-
     res.json(result.rows[0]);
   } catch (err) {
     logger.error({ err }, 'Error fetching current user');

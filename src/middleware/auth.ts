@@ -5,6 +5,7 @@ import { isSessionRevokedInRedis, getUserTokensRevokedAfter } from '../services/
 import {
   getUserOrEmailBlockStatus,
   sendBlockedResponse,
+  getSessionRevokedMessage,
   SESSION_REVOKED_CODE,
   SESSION_REVOKED_MESSAGE,
 } from '../services/block.service';
@@ -14,7 +15,7 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
   const authHeader = req.header('Authorization');
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Invalid or expired token' });
+    return res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_REVOKED' });
   }
 
   const token = authHeader.split(' ')[1];
@@ -23,18 +24,24 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
   try {
     decoded = verifyAccessToken(token);
   } catch {
-    return res.status(401).json({ error: 'Invalid or expired token' });
+    return res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_REVOKED' });
+  }
+
+  // Reject pending challenge tokens (mfa_pending / login_otp / signup_otp / project_otp) on normal routes
+  if (decoded.scope || decoded.purpose === 'mfa_pending') {
+    return res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_REVOKED' });
   }
 
   try {
     const iatMs = typeof decoded.iat === 'number' ? decoded.iat * 1000 : 0;
 
-    // Authoritative DB check FIRST for existence & block status so blocked users
-    // always receive 403 USER_BLOCKED_BY_AMYGDALA instead of a generic 401.
+    // Single indexed PK query loads auth/block fields AND public profile fields for GET /v1/auth/me
     let userRow: any = null;
     try {
       const userRes = await query(
-        'SELECT id, email, client_id, is_blocked, blocked_reason, tokens_revoked_at FROM users WHERE id = $1',
+        `SELECT id, email, name, email_verified, (mfa_secret IS NOT NULL) AS mfa_enabled,
+                created_at, client_id, is_blocked, blocked_reason, tokens_revoked_at
+         FROM users WHERE id = $1`,
         [decoded.sub]
       );
       if (userRes.rows.length === 0) {
@@ -43,7 +50,10 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
       userRow = userRes.rows[0];
     } catch (err: any) {
       if (err?.code === '42703') {
-        const fallbackRes = await query('SELECT id, email, client_id FROM users WHERE id = $1', [decoded.sub]);
+        const fallbackRes = await query(
+          'SELECT id, email, name, email_verified, (mfa_secret IS NOT NULL) AS mfa_enabled, created_at, client_id FROM users WHERE id = $1',
+          [decoded.sub]
+        );
         if (fallbackRes.rows.length === 0) {
           return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
         }
@@ -81,12 +91,12 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
       }
     }
 
-    // Enforce session-level revocation & absolute expiry (when JWT carries sid = refresh token family_id)
+    // Enforce session-level revocation & absolute expiry with distinct messages
     if (decoded.sid) {
       let sessRow: any = null;
       try {
         const sessRes = await query(
-          'SELECT id, status, expires_at FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
+          'SELECT id, status, expires_at, revoke_reason FROM tenant_login_sessions WHERE family_id = $1 LIMIT 1',
           [decoded.sid]
         );
         sessRow = sessRes.rows[0] || null;
@@ -104,43 +114,58 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
 
       if (sessRow) {
         if (sessRow.status === 'revoked') {
-          return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
+          return res.status(401).json({
+            error: getSessionRevokedMessage(sessRow.status, sessRow.revoke_reason),
+            code: SESSION_REVOKED_CODE,
+          });
         }
         if (
           sessRow.status === 'expired' ||
           (sessRow.expires_at && new Date(sessRow.expires_at).getTime() <= Date.now())
         ) {
           if (sessRow.status === 'active') {
-            await query("UPDATE tenant_login_sessions SET status = 'expired' WHERE id = $1", [sessRow.id]);
+            await query(
+              "UPDATE tenant_login_sessions SET status = 'expired', revoke_reason = 'expired' WHERE id = $1",
+              [sessRow.id]
+            ).catch(() => query("UPDATE tenant_login_sessions SET status = 'expired' WHERE id = $1", [sessRow.id]));
             await query('UPDATE refresh_tokens SET revoked = true WHERE family_id = $1', [decoded.sid]);
           }
           return res.status(401).json({
-            error: 'Your session has expired. Please sign in again.',
+            error: getSessionRevokedMessage('expired', sessRow.revoke_reason || 'expired'),
             code: SESSION_REVOKED_CODE,
           });
         }
-      }
-
-      const rtRes = await query(
-        `SELECT COUNT(*)::int AS total,
-                COUNT(*) FILTER (WHERE revoked = false AND expires_at > now())::int AS active
-         FROM refresh_tokens
-         WHERE family_id = $1`,
-        [decoded.sid]
-      );
-      const total = rtRes.rows[0]?.total ?? 0;
-      const active = rtRes.rows[0]?.active ?? 0;
-      if (total > 0 && active === 0) {
-        return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
+      } else {
+        // Fallback check for sessions without a tenant_login_sessions record
+        const rtRes = await query(
+          `SELECT COUNT(*)::int AS total,
+                  COUNT(*) FILTER (WHERE revoked = false AND expires_at > now())::int AS active
+           FROM refresh_tokens
+           WHERE family_id = $1`,
+          [decoded.sid]
+        );
+        const total = rtRes.rows[0]?.total ?? 0;
+        const active = rtRes.rows[0]?.active ?? 0;
+        if (total > 0 && active === 0) {
+          return res.status(401).json({ error: SESSION_REVOKED_MESSAGE, code: SESSION_REVOKED_CODE });
+        }
       }
     }
 
     req.user = {
       sub: decoded.sub,
-      email: decoded.email,
-      name: decoded.name,
+      email: decoded.email || userRow.email,
+      name: decoded.name ?? userRow.name ?? undefined,
       mfa_verified: decoded.mfa_verified,
       sid: decoded.sid,
+    };
+    req.userProfile = {
+      id: userRow.id,
+      email: userRow.email,
+      name: userRow.name || null,
+      email_verified: !!userRow.email_verified,
+      mfa_enabled: !!userRow.mfa_enabled,
+      created_at: userRow.created_at,
     };
     next();
   } catch (error) {

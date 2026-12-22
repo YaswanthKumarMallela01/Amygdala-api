@@ -5,8 +5,16 @@ import { env } from '../config/env';
 
 export const USER_BLOCKED_MESSAGE = 'This user has been blocked by Amygdala.';
 export const USER_BLOCKED_CODE = 'USER_BLOCKED_BY_AMYGDALA';
-export const SESSION_REVOKED_MESSAGE = 'Your session has been revoked by Amygdala. Please sign in again.';
+export const SESSION_REVOKED_MESSAGE = 'Your session was revoked by Amygdala. Please sign in again.';
+export const SESSION_SUPERSEDED_MESSAGE = 'You signed in again on this device, replacing this session. Please sign in again.';
+export const SESSION_EXPIRED_MESSAGE = 'Your session has expired based on this project\'s session policy. Please sign in again.';
 export const SESSION_REVOKED_CODE = 'SESSION_REVOKED';
+
+export function getSessionRevokedMessage(status?: string | null, revokeReason?: string | null): string {
+  if (revokeReason === 'superseded') return SESSION_SUPERSEDED_MESSAGE;
+  if (revokeReason === 'expired' || status === 'expired') return SESSION_EXPIRED_MESSAGE;
+  return SESSION_REVOKED_MESSAGE;
+}
 
 export interface BlockStatus {
   blocked: boolean;

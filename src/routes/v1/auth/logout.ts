@@ -17,7 +17,7 @@ router.post('/', validate(bodySchema), async (req, res) => {
     const familyId = await revokeRefreshToken(refreshToken);
     if (familyId) {
       await query(
-        "UPDATE tenant_login_sessions SET status = 'revoked' WHERE family_id = $1",
+        "UPDATE tenant_login_sessions SET status = 'revoked', revoke_reason = 'manual_revoked' WHERE family_id = $1",
         [familyId]
       );
     }

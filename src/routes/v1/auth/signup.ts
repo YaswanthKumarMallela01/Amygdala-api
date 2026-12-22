@@ -91,11 +91,13 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
       );
 
       // Never return the OTP code anywhere in the response
+      const otpExpiresAt = new Date(Date.now() + otp.expiresInSeconds * 1000).toISOString();
       return res.json({
         otpRequired: true,
         signupOtpToken,
         projectName: appName,
         maskedEmail: otp.maskedEmail,
+        expiresAt: otpExpiresAt,
         expiresInSeconds: otp.expiresInSeconds,
         message: `A 6-digit verification code for ${appName} has been sent to ${otp.maskedEmail}.`,
       });
@@ -227,6 +229,7 @@ router.post('/resend-otp', validate(resendOtpSchema), async (req, res) => {
     res.json({
       projectName: appName,
       message: `A new verification code for ${appName} has been sent to ${resent.maskedEmail}.`,
+      expiresAt: resent.expiresInSeconds ? new Date(Date.now() + resent.expiresInSeconds * 1000).toISOString() : undefined,
       expiresInSeconds: resent.expiresInSeconds,
       maskedEmail: resent.maskedEmail,
     });

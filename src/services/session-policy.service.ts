@@ -31,7 +31,9 @@ export function formatSessionTtlLabel(minutes: number): string {
 
 export async function ensureSessionPolicySchema(): Promise<void> {
   await query('ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS session_ttl_minutes INTEGER NOT NULL DEFAULT 2880');
+  await query('ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS require_mfa BOOLEAN NOT NULL DEFAULT true');
   await query('ALTER TABLE tenant_login_sessions ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ');
+  await query('ALTER TABLE tenant_login_sessions ADD COLUMN IF NOT EXISTS revoke_reason TEXT');
 }
 
 export async function getClientSessionTtlMinutes(clientId?: string | null): Promise<number> {
@@ -69,7 +71,7 @@ export async function supersedePreviousDeviceSessions(params: {
 
     const res = await query(
       `UPDATE tenant_login_sessions
-       SET status = 'expired'
+       SET status = 'expired', revoke_reason = 'superseded'
        WHERE ${scopeClause}
          AND user_id = $${uidIdx}
          AND status = 'active'
@@ -107,7 +109,7 @@ export async function expireStaleSessions(clientId: string | null): Promise<numb
       const expiredRes = clientId
         ? await query(
             `UPDATE tenant_login_sessions
-             SET status = 'expired'
+             SET status = 'expired', revoke_reason = 'expired'
              WHERE client_id = $1
                AND status = 'active'
                AND COALESCE(expires_at, logged_in_at + make_interval(mins => $2)) <= now()
@@ -116,7 +118,7 @@ export async function expireStaleSessions(clientId: string | null): Promise<numb
           )
         : await query(
             `UPDATE tenant_login_sessions
-             SET status = 'expired'
+             SET status = 'expired', revoke_reason = 'expired'
              WHERE client_id IS NULL
                AND status = 'active'
                AND COALESCE(expires_at, logged_in_at + make_interval(mins => $1)) <= now()
@@ -146,7 +148,7 @@ export async function expireStaleSessions(clientId: string | null): Promise<numb
          WHERE ${scopeClause} AND status = 'active'
        )
        UPDATE tenant_login_sessions s
-       SET status = 'expired'
+       SET status = 'expired', revoke_reason = 'superseded'
        FROM ranked r
        WHERE s.id = r.id AND r.rn > 1
        RETURNING s.id, s.family_id`,

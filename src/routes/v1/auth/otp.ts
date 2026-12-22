@@ -76,12 +76,14 @@ router.post('/request', validate(requestOtpSchema), async (req, res) => {
     );
 
     // Never return the plaintext OTP code in API responses
+    const expiresAt = new Date(Date.now() + otp.expiresInSeconds * 1000).toISOString();
     res.json({
       otpRequired: true,
       otpToken,
       projectName,
       purpose,
       maskedEmail: otp.maskedEmail,
+      expiresAt,
       expiresInSeconds: otp.expiresInSeconds,
       message: `A 6-digit verification code for ${projectName} has been sent to ${otp.maskedEmail}.`,
     });
@@ -171,6 +173,7 @@ router.post('/resend', validate(resendOtpSchema), async (req, res) => {
       projectName,
       purpose: resent.purpose,
       maskedEmail: resent.maskedEmail,
+      expiresAt: resent.expiresInSeconds ? new Date(Date.now() + resent.expiresInSeconds * 1000).toISOString() : undefined,
       expiresInSeconds: resent.expiresInSeconds,
       message: `A new verification code for ${projectName} has been sent to ${resent.maskedEmail}.`,
     });

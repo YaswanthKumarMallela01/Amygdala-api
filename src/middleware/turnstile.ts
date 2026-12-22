@@ -7,10 +7,15 @@ function getTrimmedTurnstileToken(body: any): string {
   return typeof body?.turnstileToken === 'string' ? body.turnstileToken.trim() : '';
 }
 
-function sendTurnstileFailure(res: Response, message: string, errorCodes: string[]) {
+function sendTurnstileFailure(
+  res: Response,
+  message: string,
+  errorCodes: string[],
+  code: 'TURNSTILE_REQUIRED' | 'TURNSTILE_FAILED'
+) {
   return res.status(403).json({
     error: message,
-    code: errorCodes[0] || 'turnstile-failed',
+    code,
     errorCodes,
   });
 }
@@ -24,7 +29,7 @@ export function turnstileRequired() {
     if (!turnstileToken) {
       const errorCodes = ['missing-input-response'];
       logger.warn({ path: routePath, clientId, hasToken: false, errorCodes }, 'Turnstile token missing');
-      return sendTurnstileFailure(res, formatTurnstileErrorMessage(errorCodes), errorCodes);
+      return sendTurnstileFailure(res, formatTurnstileErrorMessage(errorCodes), errorCodes, 'TURNSTILE_REQUIRED');
     }
 
     try {
@@ -42,7 +47,7 @@ export function turnstileRequired() {
           },
           'Turnstile verification rejected request'
         );
-        return sendTurnstileFailure(res, result.message, result.errorCodes);
+        return sendTurnstileFailure(res, result.message, result.errorCodes, 'TURNSTILE_FAILED');
       }
       next();
     } catch (error) {
@@ -70,7 +75,7 @@ export function turnstileConditional() {
             { path: routePath, clientId, hasToken: false, attempts, errorCodes },
             'Conditional Turnstile token missing'
           );
-          return sendTurnstileFailure(res, formatTurnstileErrorMessage(errorCodes), errorCodes);
+          return sendTurnstileFailure(res, formatTurnstileErrorMessage(errorCodes), errorCodes, 'TURNSTILE_REQUIRED');
         }
         const result = await verifyTurnstileTokenDetailed(turnstileToken);
         if (!result.success) {
@@ -87,7 +92,7 @@ export function turnstileConditional() {
             },
             'Conditional Turnstile verification rejected request'
           );
-          return sendTurnstileFailure(res, result.message, result.errorCodes);
+          return sendTurnstileFailure(res, result.message, result.errorCodes, 'TURNSTILE_FAILED');
         }
       }
       next();
