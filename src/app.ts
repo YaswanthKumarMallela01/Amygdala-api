@@ -686,6 +686,10 @@ app.get('/reset-password', (_req, res) => {
     .msg { margin-top: 14px; font-size: 13px; line-height: 1.45; min-height: 18px; }
     .msg.ok { color: #a9cdb8; }
     .msg.err { color: #f0b8a8; }
+    .pw-wrap { position: relative; margin-bottom: 14px; }
+    .pw-wrap input { margin-bottom: 0; padding-right: 40px; }
+    .pw-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #98a2a0; cursor: pointer; width: auto; padding: 4px; display: inline-flex; align-items: center; }
+    .pw-toggle:hover { color: #e4eeea; background: transparent; }
   </style>
 </head>
 <body>
@@ -697,14 +701,27 @@ app.get('/reset-password', (_req, res) => {
       <label for="tokenInput">Reset Token</label>
       <input id="tokenInput" type="text" placeholder="Paste single-use reset token" required>
       <label for="pwInput">New Password</label>
-      <input id="pwInput" type="password" placeholder="At least 8 characters" minlength="8" required>
+      <div class="pw-wrap">
+        <input id="pwInput" type="password" placeholder="At least 8 characters" minlength="8" required>
+        <button type="button" class="pw-toggle" onclick="toggleResetPw('pwInput', this)" aria-label="Show password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
       <label for="pwConfirm">Confirm Password</label>
-      <input id="pwConfirm" type="password" placeholder="Re-enter new password" minlength="8" required>
+      <div class="pw-wrap">
+        <input id="pwConfirm" type="password" placeholder="Re-enter new password" minlength="8" required>
+        <button type="button" class="pw-toggle" onclick="toggleResetPw('pwConfirm', this)" aria-label="Show password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
       <button id="submitBtn" type="submit">Update Password</button>
     </form>
     <div id="statusMsg" class="msg"></div>
   </div>
   <script>
+    function toggleResetPw(id, btn) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var show = el.type === 'password';
+      el.type = show ? 'text' : 'password';
+      if (btn) btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    }
     var params = new URLSearchParams(window.location.search);
     var tokenInput = document.getElementById('tokenInput');
     var initialToken = params.get('token') || '';

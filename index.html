@@ -247,6 +247,10 @@
         max-width: 100%;
       }
     }
+    .pw-wrap { position: relative; }
+    .pw-wrap input { padding-right: 42px; width: 100%; }
+    .pw-eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; padding: 4px; }
+    .pw-eye:hover { color: #f8fafc; }
   </style>
 </head>
 <body>
@@ -600,7 +604,7 @@
             <label>Email</label>
             <input type="email" id="su-email" required placeholder="you@example.com" autocomplete="email" />
             <label>Password</label>
-            <input type="password" id="su-pass" required placeholder="Min 8 characters" minlength="8" autocomplete="new-password" />
+            <div class="pw-wrap"><input type="password" id="su-pass" required placeholder="Min 8 characters" minlength="8" autocomplete="new-password" /><button type="button" class="pw-eye" onclick="togglePw('su-pass', this)" aria-label="Show password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
             <div class="turnstile-wrap" id="su-turnstile"></div>
             <button class="btn btn-primary" type="submit" id="su-btn">Sign Up</button>
           </form>
@@ -662,7 +666,7 @@
                 <label>Email</label>
                 <input type="email" id="li-email" required placeholder="you@example.com" autocomplete="email" />
                 <label>Password</label>
-                <input type="password" id="li-pass" required placeholder="Password" autocomplete="current-password" />
+                <div class="pw-wrap"><input type="password" id="li-pass" required placeholder="Password" autocomplete="current-password" /><button type="button" class="pw-eye" onclick="togglePw('li-pass', this)" aria-label="Show password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
                 <div class="turnstile-wrap ${showTurnstile ? '' : 'hidden'}" id="li-turnstile"></div>
               `}
               <button class="btn btn-primary" type="submit" id="li-btn">${mfaPending ? 'Verify' : 'Log In'}</button>
@@ -892,7 +896,7 @@
             <label>Reset Token</label>
             <input type="text" id="rp-token" required value="${token}" placeholder="Paste token from email" />
             <label>New Password</label>
-            <input type="password" id="rp-pass" required placeholder="Min 8 characters" minlength="8" />
+            <div class="pw-wrap"><input type="password" id="rp-pass" required placeholder="Min 8 characters" minlength="8" /><button type="button" class="pw-eye" onclick="togglePw('rp-pass', this)" aria-label="Show password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
             <button class="btn btn-primary" type="submit" id="rp-btn">Reset Password</button>
           </form>
           <p class="form-footer"><a class="link" onclick="navigate('login')">&larr; Back to login</a></p>
@@ -984,6 +988,17 @@
         e.stopPropagation();
       }
     }, true);
-  </script>
+  
+function togglePw(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const show = el.type === 'password';
+  el.type = show ? 'text' : 'password';
+  if (btn) {
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    btn.innerHTML = show ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  }
+}
+</script>
 </body>
 </html>
