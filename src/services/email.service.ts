@@ -270,3 +270,128 @@ ${baseUrl}`;
   );
   return { delivered: false, error: resendErrorMsg };
 }
+
+/**
+ * Sends a single-use 6-digit login OTP strictly via email (never logged or returned to clients).
+ */
+export async function sendLoginOtpEmail(
+  email: string,
+  otpCode: string,
+  appName?: string
+): Promise<EmailDeliveryResult> {
+  const displayApp = (appName || 'Amygdala').replace(/[\r\n]/g, ' ').trim() || 'Amygdala';
+  const safeApp = escapeHtml(displayApp);
+  const safeEmail = escapeHtml(email);
+  const safeCode = escapeHtml(otpCode);
+  const subject = `Your ${displayApp} sign-in code`;
+
+  const text = `Hello,
+
+Use this one-time verification code to finish signing in to your ${displayApp} account:
+
+${otpCode}
+
+This code expires in 5 minutes and can only be used once. Do not share it with anyone.
+
+If you did not try to sign in, please reset your password immediately.
+
+Best regards,
+The Amygdala Security Team`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sign-In Verification Code</title></head>
+<body style="margin:0;padding:0;background-color:#090b0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e4eeea;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#090b0d;padding:40px 16px;">
+    <tr><td align="center">
+      <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:480px;background-color:#121519;border:1px solid #263033;border-radius:14px;overflow:hidden;">
+        <tr><td style="padding:24px 28px;border-bottom:1px solid #1f2729;">
+          <span style="font-size:19px;font-weight:800;color:#e4eeea;">Amygdala</span>
+          <span style="font-size:11px;background:#123b36;color:#a9cdb8;border:1px solid #3e8e7e;padding:2px 8px;border-radius:999px;margin-left:8px;font-weight:700;text-transform:uppercase;">Verification</span>
+        </td></tr>
+        <tr><td style="padding:28px;">
+          <h1 style="margin:0 0 12px 0;font-size:19px;color:#e4eeea;">Confirm your sign-in</h1>
+          <p style="margin:0 0 20px 0;font-size:13.5px;line-height:1.6;color:#98a2a0;">
+            Enter this one-time code to sign in to <strong style="color:#e4eeea;">${safeApp}</strong> (<strong style="color:#e4eeea;">${safeEmail}</strong>):
+          </p>
+          <div style="background:#090b0d;border:1px solid #3e8e7e;border-radius:10px;padding:18px;text-align:center;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#e4eeea;">
+            ${safeCode}
+          </div>
+          <p style="margin:20px 0 0 0;font-size:12px;line-height:1.5;color:#7e8a87;">
+            Expires in <strong>5 minutes</strong>. Single-use only. If you did not attempt to sign in, ignore this email and change your password.
+          </p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+
+  const smtpUser = (env.SMTP_USER || process.env.SMTP_USER || '').trim();
+  const smtpPass = (env.SMTP_PASS || process.env.SMTP_PASS || '').trim();
+  let resendErrorMsg: string | undefined;
+
+  if (env.RESEND_API_KEY) {
+    try {
+      const fromAddress = resolveResendFromAddress();
+      const result = await withTimeout(
+        resend.emails.send({
+          from: fromAddress,
+          reply_to: smtpUser || undefined,
+          to: email,
+          subject,
+          text,
+          html,
+          headers: { 'Auto-Submitted': 'auto-generated' },
+        }),
+        RESEND_TIMEOUT_MS,
+        'Resend API'
+      );
+      if (result.error) {
+        resendErrorMsg = result.error.message || 'Resend API rejected OTP email';
+        logger.warn({ err: result.error, fromAddress }, 'Resend API rejected login OTP email');
+      } else {
+        logger.info({ provider: 'resend', id: result.data?.id }, 'Login OTP email sent via Resend');
+        return { delivered: true, provider: 'resend' };
+      }
+    } catch (err: any) {
+      resendErrorMsg = err?.message || 'Resend API failed';
+      logger.warn({ err }, 'Resend API error sending login OTP email');
+    }
+  }
+
+  if (smtpUser && smtpPass) {
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+      greetingTimeout: SMTP_GREETING_TIMEOUT_MS,
+      socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+    try {
+      await withTimeout(
+        transporter.sendMail({
+          from: `"Amygdala Security" <${smtpUser}>`,
+          replyTo: smtpUser,
+          to: email,
+          subject,
+          text,
+          html,
+          headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' },
+        }),
+        SMTP_SOCKET_TIMEOUT_MS + 2000,
+        'Gmail SMTP'
+      );
+      logger.info({ provider: 'smtp' }, 'Login OTP email sent via Gmail SMTP');
+      return { delivered: true, provider: 'smtp' };
+    } catch (smtpErr: any) {
+      logger.error({ err: smtpErr, resendError: resendErrorMsg }, 'Login OTP delivery failed on both Resend and SMTP');
+      return { delivered: false, error: smtpErr?.message || 'SMTP failed' };
+    } finally {
+      try { transporter.close(); } catch {}
+    }
+  }
+
+  return { delivered: false, error: resendErrorMsg || 'No email provider configured' };
+}

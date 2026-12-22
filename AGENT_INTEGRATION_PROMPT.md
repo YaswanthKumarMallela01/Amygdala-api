@@ -20,7 +20,9 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 
 ### Credentials & Sessions
 - `POST /v1/auth/signup` — Body: `{ email, password (min 8 chars), name?, turnstileToken }` -> `{ accessToken, refreshToken, user }`
-- `POST /v1/auth/login` — Body: `{ email, password, turnstileToken? }` -> `{ accessToken, refreshToken, user }` OR `{ mfaRequired: true, mfaToken }`
+- `POST /v1/auth/login` — Body: `{ email, password, turnstileToken }` -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ otpRequired: true, otpToken, maskedEmail, expiresInSeconds }` (when Email OTP is enabled for the project) OR `{ mfaRequired: true, mfaToken }`
+- `POST /v1/auth/login/verify-otp` — Body: `{ otpToken, code }` (6 digits emailed server-side; never returned in API responses) -> `{ accessToken, refreshToken, expiresAt, user }` OR `{ mfaRequired: true, mfaToken }`
+- `POST /v1/auth/login/resend-otp` — Body: `{ otpToken }` (30s cooldown)
 - `POST /v1/auth/refresh` — Body: `{ refreshToken }` -> rotates tokens & returns `{ accessToken, refreshToken }` (reuse of an old refresh token revokes the entire family!)
 - `POST /v1/auth/logout` — Body: `{ refreshToken }` -> revokes refresh token
 

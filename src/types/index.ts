@@ -57,6 +57,8 @@ export interface ApiClient {
   user_id: string;
   api_key_hash: string;
   allowed_origins: string[];
+  session_ttl_minutes?: number;
+  require_login_otp?: boolean;
   created_at: Date;
 }
 

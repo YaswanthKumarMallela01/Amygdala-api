@@ -52,7 +52,7 @@ export async function getClientSessionTtlMinutes(clientId?: string | null): Prom
  * as expired (superseded by the new login) and revokes their refresh token families.
  */
 export async function supersedePreviousDeviceSessions(params: {
-  clientId: string;
+  clientId: string | null;
   userId: string;
   deviceInfo?: string | null;
   excludeSessionId?: string;
@@ -60,28 +60,23 @@ export async function supersedePreviousDeviceSessions(params: {
   const { clientId, userId, deviceInfo, excludeSessionId } = params;
   const normalizedDevice = (deviceInfo || '').trim();
   try {
-    const res = excludeSessionId
-      ? await query(
-          `UPDATE tenant_login_sessions
-           SET status = 'expired'
-           WHERE client_id = $1
-             AND user_id = $2
-             AND status = 'active'
-             AND COALESCE(TRIM(device_info), '') = $3
-             AND id <> $4
-           RETURNING id, family_id`,
-          [clientId, userId, normalizedDevice, excludeSessionId]
-        )
-      : await query(
-          `UPDATE tenant_login_sessions
-           SET status = 'expired'
-           WHERE client_id = $1
-             AND user_id = $2
-             AND status = 'active'
-             AND COALESCE(TRIM(device_info), '') = $3
-           RETURNING id, family_id`,
-          [clientId, userId, normalizedDevice]
-        );
+    const scopeClause = clientId ? 'client_id = $1' : 'client_id IS NULL';
+    const baseParams: any[] = clientId ? [clientId, userId, normalizedDevice] : [userId, normalizedDevice];
+    const uidIdx = clientId ? 2 : 1;
+    const devIdx = clientId ? 3 : 2;
+    const exClause = excludeSessionId ? ` AND id <> $${devIdx + 1}` : '';
+    if (excludeSessionId) baseParams.push(excludeSessionId);
+
+    const res = await query(
+      `UPDATE tenant_login_sessions
+       SET status = 'expired'
+       WHERE ${scopeClause}
+         AND user_id = $${uidIdx}
+         AND status = 'active'
+         AND COALESCE(TRIM(device_info), '') = $${devIdx}${exClause}
+       RETURNING id, family_id`,
+      baseParams
+    );
 
     const familyIds: string[] = res.rows.map((r: any) => r.family_id).filter(Boolean);
     for (const fam of familyIds) {
@@ -97,26 +92,37 @@ export async function supersedePreviousDeviceSessions(params: {
 }
 
 /**
- * Sweeps a project (or all projects) to:
+ * Sweeps a project (or platform pool when clientId is null) to:
  * 1) Expire any active session whose expires_at (or logged_in_at + session_ttl_minutes) has passed.
  * 2) Collapse duplicate older active sessions for the same (user_id, device_info), keeping only the newest login active.
  */
-export async function expireStaleSessions(clientId: string): Promise<number> {
+export async function expireStaleSessions(clientId: string | null): Promise<number> {
   try {
     const ttlMinutes = await getClientSessionTtlMinutes(clientId);
+    const scopeClause = clientId ? 'client_id = $1' : 'client_id IS NULL';
     let totalExpired = 0;
 
     // 1. Time-based expiry
     try {
-      const expiredRes = await query(
-        `UPDATE tenant_login_sessions
-         SET status = 'expired'
-         WHERE client_id = $1
-           AND status = 'active'
-           AND COALESCE(expires_at, logged_in_at + make_interval(mins => $2)) <= now()
-         RETURNING id, family_id`,
-        [clientId, ttlMinutes]
-      );
+      const expiredRes = clientId
+        ? await query(
+            `UPDATE tenant_login_sessions
+             SET status = 'expired'
+             WHERE client_id = $1
+               AND status = 'active'
+               AND COALESCE(expires_at, logged_in_at + make_interval(mins => $2)) <= now()
+             RETURNING id, family_id`,
+            [clientId, ttlMinutes]
+          )
+        : await query(
+            `UPDATE tenant_login_sessions
+             SET status = 'expired'
+             WHERE client_id IS NULL
+               AND status = 'active'
+               AND COALESCE(expires_at, logged_in_at + make_interval(mins => $1)) <= now()
+             RETURNING id, family_id`,
+            [ttlMinutes]
+          );
       totalExpired += expiredRes.rows.length;
       for (const row of expiredRes.rows) {
         if (row.family_id) {
@@ -137,14 +143,14 @@ export async function expireStaleSessions(clientId: string): Promise<number> {
                   ORDER BY logged_in_at DESC, id DESC
                 ) AS rn
          FROM tenant_login_sessions
-         WHERE client_id = $1 AND status = 'active'
+         WHERE ${scopeClause} AND status = 'active'
        )
        UPDATE tenant_login_sessions s
        SET status = 'expired'
        FROM ranked r
        WHERE s.id = r.id AND r.rn > 1
        RETURNING s.id, s.family_id`,
-      [clientId]
+      clientId ? [clientId] : []
     );
     totalExpired += dupeRes.rows.length;
     for (const row of dupeRes.rows) {
@@ -163,7 +169,7 @@ export async function expireStaleSessions(clientId: string): Promise<number> {
 }
 
 export async function createTenantLoginSession(params: {
-  clientId: string;
+  clientId: string | null;
   userId: string;
   userEmail: string;
   userName?: string | null;
@@ -182,15 +188,17 @@ export async function createTenantLoginSession(params: {
     await query(
       `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id, expires_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [clientId, userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId, expiresAt]
+      [clientId || null, userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId, expiresAt]
     );
   } catch (err) {
     if (!isMissingSchemaError(err)) throw err;
-    await query(
-      `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [clientId, userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId]
-    );
+    if (clientId) {
+      await query(
+        `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [clientId, userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId]
+      );
+    }
   }
 
   return expiresAt;

@@ -20,9 +20,12 @@ import {
   DEFAULT_SESSION_TTL_MINUTES,
 } from '../../../services/session-policy.service';
 
+import { ensureOtpSchema } from '../../../services/otp.service';
+
 const projectSettingsSchema = z.object({
   sessionTtlMinutes: z.coerce.number().int().min(MIN_SESSION_TTL_MINUTES).max(MAX_SESSION_TTL_MINUTES),
   revokeExistingSessions: z.boolean().optional(),
+  requireLoginOtp: z.boolean().optional(),
 });
 
 const router = Router();
@@ -433,15 +436,23 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
 
   try {
     await ensureSessionPolicySchema();
+    await ensureOtpSchema();
 
     const ownership = await query('SELECT id, name FROM api_clients WHERE id = $1 AND user_id = $2', [projectId, userId]);
     if (ownership.rows.length === 0) return res.status(403).json({ error: 'Forbidden' });
 
-    const { sessionTtlMinutes, revokeExistingSessions } = req.body;
-    await query(
-      'UPDATE api_clients SET session_ttl_minutes = $1 WHERE id = $2 AND user_id = $3',
-      [sessionTtlMinutes, projectId, userId]
-    );
+    const { sessionTtlMinutes, revokeExistingSessions, requireLoginOtp } = req.body;
+    if (typeof requireLoginOtp === 'boolean') {
+      await query(
+        'UPDATE api_clients SET session_ttl_minutes = $1, require_login_otp = $2 WHERE id = $3 AND user_id = $4',
+        [sessionTtlMinutes, requireLoginOtp, projectId, userId]
+      );
+    } else {
+      await query(
+        'UPDATE api_clients SET session_ttl_minutes = $1 WHERE id = $2 AND user_id = $3',
+        [sessionTtlMinutes, projectId, userId]
+      );
+    }
 
     let revokedCount = 0;
     if (revokeExistingSessions) {
