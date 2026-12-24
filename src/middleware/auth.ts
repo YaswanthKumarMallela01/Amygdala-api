@@ -9,6 +9,7 @@ import {
   SESSION_REVOKED_CODE,
   SESSION_REVOKED_MESSAGE,
 } from '../services/block.service';
+import { getProjectCustomFields, getMissingRequiredFields, parseCustomDataObject } from '../services/custom-fields.service';
 import { logger } from '../utils/logger';
 
 export const authMiddleware: RequestHandler = async (req: Request, res: Response, next: NextFunction) => {
@@ -40,7 +41,8 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
     try {
       const userRes = await query(
         `SELECT id, email, name, email_verified, (mfa_secret IS NOT NULL) AS mfa_enabled,
-                created_at, client_id, is_blocked, blocked_reason, tokens_revoked_at
+                created_at, client_id, is_blocked, blocked_reason, tokens_revoked_at,
+                COALESCE(custom_data, '{}'::jsonb) AS custom_data
          FROM users WHERE id = $1`,
         [decoded.sub]
       );
@@ -159,6 +161,9 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
       mfa_verified: decoded.mfa_verified,
       sid: decoded.sid,
     };
+    const projectDefs = getProjectCustomFields(req.apiClient?.custom_fields);
+    const customData = parseCustomDataObject(userRow.custom_data);
+    const missingRequiredFields = projectDefs.length > 0 ? getMissingRequiredFields(projectDefs, customData) : [];
     req.userProfile = {
       id: userRow.id,
       email: userRow.email,
@@ -166,6 +171,9 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
       email_verified: !!userRow.email_verified,
       mfa_enabled: !!userRow.mfa_enabled,
       created_at: userRow.created_at,
+      customData,
+      missingRequiredFields,
+      profileComplete: missingRequiredFields.length === 0,
     };
     next();
   } catch (error) {

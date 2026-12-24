@@ -5,12 +5,22 @@ import { validate } from '../../../middleware/validate';
 import { query } from '../../../db/client';
 import { revokeAllUserTokens } from '../../../services/token.service';
 import { clearRefreshCookie } from '../../../utils/cookies';
+import {
+  ensureCustomFieldsSchema,
+  getClientCustomFields,
+  getProjectCustomFields,
+  validateAndMergeCustomData,
+  parseCustomDataObject,
+} from '../../../services/custom-fields.service';
 import { logger } from '../../../utils/logger';
 
 const router = Router();
 
 const updateProfileSchema = z.object({
   name: z.string().min(1).max(100).optional(),
+  customData: z.record(z.string(), z.any()).optional(),
+  custom_data: z.record(z.string(), z.any()).optional(),
+  customFields: z.record(z.string(), z.any()).optional(),
 });
 
 async function ensurePastUsersTable(): Promise<void> {
@@ -56,7 +66,7 @@ router.get('/', authMiddleware, async (req, res) => {
   }
 });
 
-// PATCH /v1/auth/me - Update profile name
+// PATCH /v1/auth/me - Update profile name and/or project custom columns (merged without data loss)
 router.patch('/', authMiddleware, validate(updateProfileSchema), async (req, res) => {
   try {
     const userId = req.user?.sub;
@@ -65,6 +75,52 @@ router.patch('/', authMiddleware, validate(updateProfileSchema), async (req, res
     }
 
     const { name } = req.body;
+    const submittedCustom = req.body.customData ?? req.body.custom_data ?? req.body.customFields;
+
+    if (submittedCustom !== undefined) {
+      await ensureCustomFieldsSchema();
+      const currentRes = await query(
+        "SELECT name, client_id, COALESCE(custom_data, '{}'::jsonb) AS custom_data FROM users WHERE id = $1",
+        [userId]
+      );
+      if (currentRes.rows.length === 0) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      const cur = currentRes.rows[0];
+      const defs = req.apiClient?.custom_fields
+        ? getProjectCustomFields(req.apiClient.custom_fields)
+        : await getClientCustomFields(req.apiClient?.id ?? cur.client_id ?? null);
+
+      const merged = validateAndMergeCustomData({
+        defs,
+        existing: parseCustomDataObject(cur.custom_data),
+        submitted: submittedCustom,
+        requireAll: false,
+      });
+      if (!merged.ok) {
+        return res.status(400).json({
+          error: merged.error,
+          code: merged.code,
+          field: merged.field,
+          missingFields: merged.missingFields,
+        });
+      }
+
+      const nextName = name !== undefined ? (name || null) : (cur.name || null);
+      await query(
+        'UPDATE users SET name = $1, custom_data = $2::jsonb, updated_at = now() WHERE id = $3',
+        [nextName, JSON.stringify(merged.data), userId]
+      );
+
+      return res.json({
+        message: 'Profile updated successfully',
+        name: nextName,
+        customData: merged.data,
+        missingRequiredFields: merged.missingRequired,
+        profileComplete: merged.missingRequired.length === 0,
+      });
+    }
+
     await query(
       'UPDATE users SET name = $1, updated_at = now() WHERE id = $2',
       [name || null, userId]
@@ -85,9 +141,10 @@ router.delete('/', authMiddleware, async (req, res) => {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    // Fetch active user record and linked OAuth providers before removing credentials
+    // Fetch active user record (including custom_data) and linked OAuth providers before removing credentials
+    await ensureCustomFieldsSchema();
     const userResult = await query(
-      'SELECT id, email, name, email_verified, (mfa_secret IS NOT NULL) AS had_mfa, client_id, created_at FROM users WHERE id = $1',
+      "SELECT id, email, name, email_verified, (mfa_secret IS NOT NULL) AS had_mfa, client_id, COALESCE(custom_data, '{}'::jsonb) AS custom_data, created_at FROM users WHERE id = $1",
       [userId]
     );
 
@@ -109,12 +166,13 @@ router.delete('/', authMiddleware, async (req, res) => {
 
     // Guarantee past_users exists and retain email metadata permanently in Amygdala
     await ensurePastUsersTable();
+    await query('ALTER TABLE past_users ADD COLUMN IF NOT EXISTS custom_data JSONB NOT NULL DEFAULT \'{}\'::jsonb');
     await query(
       `INSERT INTO past_users (
          original_user_id, client_id, email, name, email_verified, had_mfa,
-         oauth_providers, original_created_at, deletion_reason, deleted_from_origin
+         oauth_providers, original_created_at, deletion_reason, deleted_from_origin, custom_data
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)`,
       [
         user.id,
         user.client_id || req.apiClient?.id || null,
@@ -126,6 +184,7 @@ router.delete('/', authMiddleware, async (req, res) => {
         user.created_at || null,
         reason,
         origin,
+        JSON.stringify(parseCustomDataObject(user.custom_data)),
       ]
     );
 

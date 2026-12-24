@@ -10,6 +10,7 @@ import { logger } from '../../../../utils/logger';
 import { isDbUnavailableError } from '../../../../middleware/api-key';
 import { getUserOrEmailBlockStatus, sendBlockedOAuthRedirect } from '../../../../services/block.service';
 import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../../services/session-policy.service';
+import { getOAuthProfileGapHash } from '../../../../services/custom-fields.service';
 
 const router = Router();
 
@@ -184,7 +185,8 @@ router.get('/callback', async (req, res) => {
     // Redirect back to client's redirect_uri or Amygdala internal callback
     const targetRedirect = redirectUri || `${env.APP_BASE_URL}/auth/callback`;
     const separator = targetRedirect.includes('#') ? '&' : '#';
-    res.redirect(`${targetRedirect}${separator}access_token=${encodeURIComponent(accessToken)}&refresh_token=${encodeURIComponent(rawToken)}`);
+    const gapHash = await getOAuthProfileGapHash(clientId || null, userId);
+    res.redirect(`${targetRedirect}${separator}access_token=${encodeURIComponent(accessToken)}&refresh_token=${encodeURIComponent(rawToken)}${gapHash}`);
   } catch (err) {
     logger.error({ err }, 'Google OAuth callback error');
     return sendOAuthError(req, res, err, 'Google sign-in failed. Please try again.');

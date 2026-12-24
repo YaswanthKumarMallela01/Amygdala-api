@@ -61,6 +61,7 @@ export interface ApiClient {
   require_login_otp?: boolean;
   require_signup_otp?: boolean;
   require_mfa?: boolean;
+  custom_fields?: any[];
   created_at: Date;
 }
 
@@ -91,6 +92,9 @@ declare global {
         email_verified: boolean;
         mfa_enabled: boolean;
         created_at: Date | string;
+        customData?: Record<string, any>;
+        missingRequiredFields?: string[];
+        profileComplete?: boolean;
       };
     }
   }

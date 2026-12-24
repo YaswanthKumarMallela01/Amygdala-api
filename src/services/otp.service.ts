@@ -26,6 +26,7 @@ export async function ensurePendingSignupsSchema(): Promise<void> {
     )
   `);
   await query('ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS require_signup_otp BOOLEAN NOT NULL DEFAULT false');
+  await query("ALTER TABLE pending_signups ADD COLUMN IF NOT EXISTS custom_data JSONB NOT NULL DEFAULT '{}'::jsonb");
 }
 
 export async function ensureOtpSchema(): Promise<void> {
@@ -214,10 +215,11 @@ export async function createAndSendPendingSignupOtp(params: {
   name: string | null;
   passwordHash: string;
   clientId: string | null;
+  customData?: Record<string, any>;
   appName?: string;
 }): Promise<{ pendingId: string; maskedEmail: string; expiresInSeconds: number; delivered: boolean; error?: string }> {
   await ensurePendingSignupsSchema();
-  const { email, name, passwordHash, clientId, appName } = params;
+  const { email, name, passwordHash, clientId, customData, appName } = params;
 
   // Invalidate prior pending signups for this email + tenant
   if (clientId) {
@@ -231,10 +233,10 @@ export async function createAndSendPendingSignupOtp(params: {
   const expiresAt = new Date(Date.now() + SIGNUP_OTP_TTL_SECONDS * 1000);
 
   const inserted = await query(
-    `INSERT INTO pending_signups (email, name, password_hash, client_id, code_hash, expires_at, last_sent_at)
-     VALUES ($1, $2, $3, $4, $5, $6, now())
+    `INSERT INTO pending_signups (email, name, password_hash, client_id, custom_data, code_hash, expires_at, last_sent_at)
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, now())
      RETURNING id`,
-    [email, name, passwordHash, clientId || null, codeHash, expiresAt]
+    [email, name, passwordHash, clientId || null, JSON.stringify(customData || {}), codeHash, expiresAt]
   );
 
   const pendingId: string = inserted.rows[0].id;
@@ -262,7 +264,7 @@ export async function verifyPendingSignupOtp(params: {
   ok: boolean;
   status?: number;
   error?: string;
-  signup?: { email: string; name: string | null; passwordHash: string; clientId: string | null };
+  signup?: { email: string; name: string | null; passwordHash: string; clientId: string | null; customData: Record<string, any> };
 }> {
   await ensurePendingSignupsSchema();
   const cleanCode = String(params.code || '').trim();
@@ -271,7 +273,7 @@ export async function verifyPendingSignupOtp(params: {
   }
 
   const res = await query(
-    'SELECT id, email, name, password_hash, client_id, code_hash, attempts, verified, expires_at FROM pending_signups WHERE id = $1',
+    "SELECT id, email, name, password_hash, client_id, COALESCE(custom_data, '{}'::jsonb) AS custom_data, code_hash, attempts, verified, expires_at FROM pending_signups WHERE id = $1",
     [params.pendingId]
   );
   if (res.rows.length === 0) {
@@ -313,6 +315,7 @@ export async function verifyPendingSignupOtp(params: {
       name: row.name || null,
       passwordHash: row.password_hash,
       clientId: row.client_id || null,
+      customData: row.custom_data && typeof row.custom_data === 'object' ? row.custom_data : {},
     },
   };
 }

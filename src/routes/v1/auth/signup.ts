@@ -13,6 +13,11 @@ import { setRefreshCookie } from '../../../utils/cookies';
 import { getUserOrEmailBlockStatus, sendBlockedResponse } from '../../../services/block.service';
 import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../services/session-policy.service';
 import { createAndSendPendingSignupOtp, verifyPendingSignupOtp, resendPendingSignupOtp } from '../../../services/otp.service';
+import {
+  ensureCustomFieldsSchema,
+  getProjectCustomFields,
+  validateAndMergeCustomData,
+} from '../../../services/custom-fields.service';
 
 const router = Router();
 const bodySchema = z.object({
@@ -20,6 +25,9 @@ const bodySchema = z.object({
   password: z.string().min(8),
   name: z.string().optional(),
   turnstileToken: z.string(),
+  customData: z.record(z.string(), z.any()).optional(),
+  custom_data: z.record(z.string(), z.any()).optional(),
+  customFields: z.record(z.string(), z.any()).optional(),
 });
 
 const verifyOtpSchema = z.object({
@@ -56,6 +64,23 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
       return res.status(409).json({ error: 'Email already exists' });
     }
 
+    // Validate optional/required per-project custom columns (100% no-op for projects with no custom fields like Dogear)
+    const projectDefs = isConsoleSignup ? [] : getProjectCustomFields(req.apiClient?.custom_fields);
+    const submittedCustom = req.body.customData ?? req.body.custom_data ?? req.body.customFields;
+    const customCheck = validateAndMergeCustomData({
+      defs: projectDefs,
+      submitted: submittedCustom,
+      requireAll: projectDefs.length > 0,
+    });
+    if (!customCheck.ok) {
+      return res.status(400).json({
+        error: customCheck.error,
+        code: customCheck.code,
+        field: customCheck.field,
+        missingFields: customCheck.missingFields,
+      });
+    }
+
     const hashedPassword = await hashPassword(password);
 
     // Require Email OTP verification on first-time signup on Amygdala Console always,
@@ -68,6 +93,7 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
         name,
         passwordHash: hashedPassword,
         clientId,
+        customData: customCheck.data,
         appName,
       });
 
@@ -103,10 +129,19 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
       });
     }
 
-    const result = await query(
-      'INSERT INTO users (email, password_hash, name, client_id) VALUES ($1, $2, $3, $4) RETURNING id, email, name',
-      [email, hashedPassword, name, clientId]
-    );
+    let result;
+    if (projectDefs.length > 0) {
+      await ensureCustomFieldsSchema();
+      result = await query(
+        'INSERT INTO users (email, password_hash, name, client_id, custom_data) VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING id, email, name, custom_data',
+        [email, hashedPassword, name, clientId, JSON.stringify(customCheck.data)]
+      );
+    } else {
+      result = await query(
+        'INSERT INTO users (email, password_hash, name, client_id) VALUES ($1, $2, $3, $4) RETURNING id, email, name',
+        [email, hashedPassword, name, clientId]
+      );
+    }
     const user = result.rows[0];
 
     logger.info({ userId: user.id }, 'User signup successful');
@@ -131,7 +166,17 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
     });
 
     setRefreshCookie(req, res, refreshToken);
-    res.json({ accessToken, refreshToken, expiresAt: expiresAt.toISOString(), user: { id: user.id, email: user.email, name: user.name || null } });
+    res.json({
+      accessToken,
+      refreshToken,
+      expiresAt: expiresAt.toISOString(),
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name || null,
+        ...(projectDefs.length > 0 ? { customData: customCheck.data, missingRequiredFields: [], profileComplete: true } : {}),
+      },
+    });
   } catch (err) {
     logger.error({ err }, 'Signup error');
     res.status(500).json({ error: 'Internal server error' });
@@ -157,7 +202,7 @@ router.post('/verify-otp', validate(verifyOtpSchema), async (req, res) => {
       return res.status(verified.status || 401).json({ error: verified.error || 'Invalid verification code.' });
     }
 
-    const { email, name, passwordHash, clientId } = verified.signup;
+    const { email, name, passwordHash, clientId, customData } = verified.signup;
 
     const blockStatus = await getUserOrEmailBlockStatus({ email, clientId });
     if (blockStatus.blocked) {
@@ -171,9 +216,10 @@ router.post('/verify-otp', validate(verifyOtpSchema), async (req, res) => {
       return res.status(409).json({ error: 'Email already exists' });
     }
 
+    await ensureCustomFieldsSchema();
     const result = await query(
-      'INSERT INTO users (email, password_hash, name, email_verified, client_id) VALUES ($1, $2, $3, true, $4) RETURNING id, email, name',
-      [email, passwordHash, name, clientId]
+      'INSERT INTO users (email, password_hash, name, email_verified, client_id, custom_data) VALUES ($1, $2, $3, true, $4, $5::jsonb) RETURNING id, email, name, custom_data',
+      [email, passwordHash, name, clientId, JSON.stringify(customData || {})]
     );
     const user = result.rows[0];
     logger.info({ userId: user.id, clientId }, 'First-time user verified via email OTP and created');
@@ -198,7 +244,18 @@ router.post('/verify-otp', validate(verifyOtpSchema), async (req, res) => {
     });
 
     setRefreshCookie(req, res, refreshToken);
-    res.json({ accessToken, refreshToken, expiresAt: expiresAt.toISOString(), user: { id: user.id, email: user.email, name: user.name || null } });
+    const hasCustom = customData && Object.keys(customData).length > 0;
+    res.json({
+      accessToken,
+      refreshToken,
+      expiresAt: expiresAt.toISOString(),
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name || null,
+        ...(hasCustom ? { customData, missingRequiredFields: [], profileComplete: true } : {}),
+      },
+    });
   } catch (err) {
     logger.error({ err }, 'Signup OTP verify error');
     res.status(500).json({ error: 'Internal server error' });

@@ -8,6 +8,7 @@ import { apiKeyMiddleware, consoleAuthMiddleware } from './middleware/api-key';
 import { createRateLimiter } from './middleware/rate-limit';
 import { query } from './db/client';
 import { hashToken } from './utils/crypto';
+import { getProjectCustomFields } from './services/custom-fields.service';
 import authRouter from './routes/v1/auth';
 
 import { env } from './config/env';
@@ -100,12 +101,13 @@ app.get('/config', async (req, res) => {
   let signupOtpEnabled = true;
   let loginOtpEnabled = false;
   let mfaEnabled = true;
+  let customFields: any[] = [];
 
   if (apiKey) {
     try {
       const hash = hashToken(apiKey);
       const clientRes = await query(
-        'SELECT name, COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, COALESCE(require_mfa, true) AS require_mfa FROM api_clients WHERE api_key_hash = $1 LIMIT 1',
+        'SELECT name, COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, COALESCE(require_mfa, true) AS require_mfa, custom_fields FROM api_clients WHERE api_key_hash = $1 LIMIT 1',
         [hash]
       ).catch(async (err: any) => {
         if (err?.code === '42703') {
@@ -119,6 +121,7 @@ app.get('/config', async (req, res) => {
         loginOtpEnabled = !!c.require_login_otp;
         signupOtpEnabled = !!c.require_signup_otp;
         mfaEnabled = c.require_mfa !== false;
+        customFields = getProjectCustomFields(c.custom_fields);
       }
     } catch (err) {
       logger.warn({ err }, 'Could not resolve project flags for GET /config');
@@ -137,6 +140,7 @@ app.get('/config', async (req, res) => {
     mfaEnabled,
     turnstileRequiredOnSignup: true,
     turnstileRequiredOnLogin: true,
+    customFields,
   });
 });
 

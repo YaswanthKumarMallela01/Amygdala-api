@@ -21,6 +21,20 @@ import {
 } from '../../../services/session-policy.service';
 
 import { ensureOtpSchema, ensurePendingSignupsSchema } from '../../../services/otp.service';
+import {
+  ensureCustomFieldsSchema,
+  normalizeCustomFields,
+  getProjectCustomFields,
+  parseCustomDataObject,
+} from '../../../services/custom-fields.service';
+
+const customFieldSchema = z.object({
+  key: z.string().trim().max(60).optional(),
+  label: z.string().trim().min(1).max(80),
+  type: z.enum(['text', 'number', 'phone', 'email', 'date', 'select']).default('text'),
+  required: z.boolean().default(false),
+  options: z.union([z.array(z.string()), z.string()]).optional(),
+});
 
 const projectSettingsSchema = z.object({
   sessionTtlMinutes: z.coerce.number().int().min(MIN_SESSION_TTL_MINUTES).max(MAX_SESSION_TTL_MINUTES),
@@ -28,6 +42,7 @@ const projectSettingsSchema = z.object({
   requireLoginOtp: z.boolean().optional(),
   requireSignupOtp: z.boolean().optional(),
   requireMfa: z.boolean().optional(),
+  customFields: z.array(customFieldSchema).max(30).optional(),
 });
 
 const router = Router();
@@ -36,7 +51,8 @@ const createProjectSchema = z.object({
   name: z.string().trim().min(1).max(60),
   description: z.string().trim().max(300).optional(),
   environment: z.enum(['production', 'staging', 'development']).default('production'),
-  allowedOrigins: z.array(z.string().trim().min(1)).default(['*'])
+  allowedOrigins: z.array(z.string().trim().min(1)).default(['*']),
+  customFields: z.array(customFieldSchema).max(30).optional(),
 });
 
 const blockUserSchema = z.object({
@@ -94,7 +110,7 @@ router.get('/', async (req, res) => {
     let projects: any[];
     try {
       const result = await query(
-        'SELECT id, name, description, environment, allowed_origins, session_ttl_minutes, COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, COALESCE(require_mfa, true) AS require_mfa, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
+        'SELECT id, name, description, environment, allowed_origins, session_ttl_minutes, COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, COALESCE(require_mfa, true) AS require_mfa, COALESCE(custom_fields, \'[]\'::jsonb) AS custom_fields, created_at FROM api_clients WHERE user_id = $1 ORDER BY created_at DESC',
         [userId]
       );
       projects = result.rows.map((r) => ({
@@ -103,6 +119,7 @@ router.get('/', async (req, res) => {
         require_login_otp: !!r.require_login_otp,
         require_signup_otp: !!r.require_signup_otp,
         require_mfa: r.require_mfa !== false,
+        custom_fields: getProjectCustomFields(r.custom_fields),
       }));
     } catch (err) {
       if (!isMissingColumnError(err)) throw err;
@@ -118,6 +135,7 @@ router.get('/', async (req, res) => {
         require_login_otp: false,
         require_signup_otp: false,
         require_mfa: true,
+        custom_fields: [],
       }));
     }
 
@@ -151,20 +169,25 @@ router.post('/', validate(createProjectSchema), async (req, res) => {
       }
     }
 
-    const { name, description, environment, allowedOrigins } = req.body;
+    const { name, description, environment, allowedOrigins, customFields } = req.body;
+    const normalizedCustomFields = normalizeCustomFields(customFields);
     const sanitizedOrigins = Array.isArray(allowedOrigins) && allowedOrigins.length > 0 ? allowedOrigins : ['*'];
     const rawApiKey = generateRandomToken();
     const apiKeyHash = hashToken(rawApiKey);
 
+    await ensureCustomFieldsSchema();
     let project: any;
     try {
       const insertResult = await query(
-        `INSERT INTO api_clients (name, description, environment, api_key_hash, allowed_origins, user_id)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id, name, description, environment, allowed_origins, created_at`,
-        [name, description || null, environment || 'production', apiKeyHash, sanitizedOrigins, userId]
+        `INSERT INTO api_clients (name, description, environment, api_key_hash, allowed_origins, user_id, custom_fields)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+         RETURNING id, name, description, environment, allowed_origins, custom_fields, created_at`,
+        [name, description || null, environment || 'production', apiKeyHash, sanitizedOrigins, userId, JSON.stringify(normalizedCustomFields)]
       );
-      project = insertResult.rows[0];
+      project = {
+        ...insertResult.rows[0],
+        custom_fields: getProjectCustomFields(insertResult.rows[0].custom_fields),
+      };
     } catch (err) {
       if (!isMissingColumnError(err)) throw err;
       const insertResult = await query(
@@ -176,7 +199,8 @@ router.post('/', validate(createProjectSchema), async (req, res) => {
       project = {
         ...insertResult.rows[0],
         description: description || null,
-        environment: environment || 'production'
+        environment: environment || 'production',
+        custom_fields: normalizedCustomFields,
       };
     }
 
@@ -231,6 +255,7 @@ router.get('/:id/users', async (req, res) => {
               COALESCE(u.is_blocked, false) AS is_blocked,
               u.blocked_at,
               u.blocked_reason,
+              COALESCE(u.custom_data, '{}'::jsonb) AS custom_data,
               u.created_at,
               ARRAY(
                 SELECT DISTINCT oi.provider
@@ -479,11 +504,13 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
     await ensureSessionPolicySchema();
     await ensureOtpSchema();
     await ensurePendingSignupsSchema();
+    await ensureCustomFieldsSchema();
 
     const ownership = await query('SELECT id, name FROM api_clients WHERE id = $1 AND user_id = $2', [projectId, userId]);
     if (ownership.rows.length === 0) return res.status(403).json({ error: 'Forbidden' });
 
-    const { sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp, requireMfa } = req.body;
+    const { sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp, requireMfa, customFields } = req.body;
+    const normalizedCustomFields = Array.isArray(customFields) ? normalizeCustomFields(customFields) : undefined;
     const updates: string[] = ['session_ttl_minutes = $1'];
     const params: any[] = [sessionTtlMinutes];
     if (typeof requireLoginOtp === 'boolean') {
@@ -497,6 +524,10 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
     if (typeof requireMfa === 'boolean') {
       params.push(requireMfa);
       updates.push(`require_mfa = $${params.length}`);
+    }
+    if (normalizedCustomFields !== undefined) {
+      params.push(JSON.stringify(normalizedCustomFields));
+      updates.push(`custom_fields = $${params.length}::jsonb`);
     }
     params.push(projectId, userId);
     await query(
@@ -550,6 +581,7 @@ router.patch('/:id/settings', validate(projectSettingsSchema), async (req, res) 
       requireLoginOtp: typeof requireLoginOtp === 'boolean' ? requireLoginOtp : undefined,
       requireSignupOtp: typeof requireSignupOtp === 'boolean' ? requireSignupOtp : undefined,
       requireMfa: typeof requireMfa === 'boolean' ? requireMfa : undefined,
+      customFields: normalizedCustomFields,
       label,
       revokedCount,
     });
@@ -710,7 +742,8 @@ router.get('/:id/past-users', async (req, res) => {
     try {
       const result = await query(
         `SELECT id, original_user_id, email, name, email_verified, had_mfa,
-                oauth_providers, original_created_at, deleted_at, deletion_reason, deleted_from_origin
+                oauth_providers, original_created_at, deleted_at, deletion_reason, deleted_from_origin,
+                COALESCE(custom_data, '{}'::jsonb) AS custom_data
          FROM past_users
          WHERE client_id = $1
          ORDER BY deleted_at DESC
@@ -753,15 +786,17 @@ router.get('/:id/stats', async (req, res) => {
     let requireLoginOtp = false;
     let requireSignupOtp = false;
     let requireMfa = true;
+    let customFields: any[] = [];
     try {
       const flagRes = await query(
-        'SELECT COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, COALESCE(require_mfa, true) AS require_mfa FROM api_clients WHERE id = $1',
+        "SELECT COALESCE(require_login_otp, false) AS require_login_otp, COALESCE(require_signup_otp, false) AS require_signup_otp, COALESCE(require_mfa, true) AS require_mfa, COALESCE(custom_fields, '[]'::jsonb) AS custom_fields FROM api_clients WHERE id = $1",
         [projectId]
       );
       if (flagRes.rows.length > 0) {
         requireLoginOtp = !!flagRes.rows[0].require_login_otp;
         requireSignupOtp = !!flagRes.rows[0].require_signup_otp;
         requireMfa = flagRes.rows[0].require_mfa !== false;
+        customFields = getProjectCustomFields(flagRes.rows[0].custom_fields);
       }
     } catch (err) {
       if (!isMissingColumnError(err)) throw err;
@@ -803,6 +838,7 @@ router.get('/:id/stats', async (req, res) => {
       requireLoginOtp,
       requireSignupOtp,
       requireMfa,
+      customFields,
     });
   } catch (err) {
     logger.error({ err }, 'Error fetching project stats');
@@ -826,7 +862,7 @@ router.get('/:id/export.xlsx', async (req, res) => {
     let project: any;
     try {
       const ownRes = await query(
-        'SELECT id, name, description, environment, allowed_origins, created_at FROM api_clients WHERE id = $1 AND user_id = $2',
+        "SELECT id, name, description, environment, allowed_origins, COALESCE(custom_fields, '[]'::jsonb) AS custom_fields, created_at FROM api_clients WHERE id = $1 AND user_id = $2",
         [projectId, userId]
       );
       if (ownRes.rows.length === 0) return res.status(403).json({ error: 'Forbidden' });
@@ -858,6 +894,7 @@ router.get('/:id/export.xlsx', async (req, res) => {
                 COALESCE(u.is_blocked, false) AS is_blocked,
                 u.blocked_at,
                 u.blocked_reason,
+                COALESCE(u.custom_data, '{}'::jsonb) AS custom_data,
                 u.created_at,
                 ARRAY(SELECT DISTINCT oi.provider FROM oauth_identities oi WHERE oi.user_id = u.id ORDER BY oi.provider) AS oauth_providers,
                 (SELECT MAX(s.logged_in_at) FROM tenant_login_sessions s WHERE s.user_id = u.id AND s.client_id = $1) AS last_login_at,
@@ -914,7 +951,8 @@ router.get('/:id/export.xlsx', async (req, res) => {
     try {
       const pRes = await query(
         `SELECT original_user_id, email, name, email_verified, had_mfa, oauth_providers,
-                original_created_at, deleted_at, deletion_reason, deleted_from_origin
+                original_created_at, deleted_at, deletion_reason, deleted_from_origin,
+                COALESCE(custom_data, '{}'::jsonb) AS custom_data
          FROM past_users
          WHERE client_id = $1
          ORDER BY deleted_at DESC`,
@@ -963,6 +1001,13 @@ router.get('/:id/export.xlsx', async (req, res) => {
     ]);
     styleExcelHeader(overview);
 
+    const customFieldDefs = getProjectCustomFields(project.custom_fields);
+    const customExcelCols = customFieldDefs.map((f) => ({
+      header: f.label,
+      key: `cf_${f.key}`,
+      width: 24,
+    }));
+
     const usersSheet = workbook.addWorksheet('Users');
     usersSheet.columns = [
       { header: 'Name', key: 'name', width: 24 },
@@ -976,12 +1021,18 @@ router.get('/:id/export.xlsx', async (req, res) => {
       { header: 'Total Logins', key: 'totalLogins', width: 13 },
       { header: 'Last Login', key: 'lastLogin', width: 22 },
       { header: 'Joined At', key: 'joinedAt', width: 22 },
+      ...customExcelCols,
       { header: 'User ID', key: 'id', width: 38 },
     ];
     usersRows.forEach((u) => {
       const providers = Array.isArray(u.oauth_providers) && u.oauth_providers.length > 0
         ? u.oauth_providers.join(', ')
         : 'email/password';
+      const cd = parseCustomDataObject(u.custom_data);
+      const cfValues: Record<string, any> = {};
+      customFieldDefs.forEach((f) => {
+        cfValues[`cf_${f.key}`] = cd[f.key] ?? '';
+      });
       usersSheet.addRow({
         name: u.name || '',
         email: u.email,
@@ -994,6 +1045,7 @@ router.get('/:id/export.xlsx', async (req, res) => {
         totalLogins: u.total_logins ?? 0,
         lastLogin: formatIso(u.last_login_at),
         joinedAt: formatIso(u.created_at),
+        ...cfValues,
         id: u.id,
       });
     });
@@ -1046,9 +1098,15 @@ router.get('/:id/export.xlsx', async (req, res) => {
       { header: 'Deleted At', key: 'deletedAt', width: 22 },
       { header: 'Deletion Reason', key: 'reason', width: 24 },
       { header: 'Origin', key: 'origin', width: 30 },
+      ...customExcelCols,
       { header: 'Original User ID', key: 'origId', width: 38 },
     ];
     pastRows.forEach((u) => {
+      const cd = parseCustomDataObject(u.custom_data);
+      const cfValues: Record<string, any> = {};
+      customFieldDefs.forEach((f) => {
+        cfValues[`cf_${f.key}`] = cd[f.key] ?? '';
+      });
       pastSheet.addRow({
         name: u.name || '',
         email: u.email,
@@ -1059,6 +1117,7 @@ router.get('/:id/export.xlsx', async (req, res) => {
         deletedAt: formatIso(u.deleted_at),
         reason: u.deletion_reason || '',
         origin: u.deleted_from_origin || '',
+        ...cfValues,
         origId: u.original_user_id || '',
       });
     });

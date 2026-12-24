@@ -3609,6 +3609,44 @@
       border-color: #cbdcd6 !important;
       color: #1b3832 !important;
     }
+    .cf-builder-box {
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cf-preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cf-preset-btn {
+      background: #141a1d;
+      border: 1px solid rgba(169, 205, 184, 0.28);
+      color: #cfe0da;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cf-preset-btn:hover { border-color: #3e8e7e; color: #ffffff; }
+    .cf-chip-list { display: flex; flex-direction: column; gap: 6px; }
+    .cf-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(62, 142, 126, 0.1);
+      border: 1px solid rgba(62, 142, 126, 0.28);
+      font-size: 12px;
+      color: #e4eeea;
+    }
+    html[data-theme="light"] .cf-builder-box {
+      background: #f8fbfa !important;
+      border-color: #d6e2de !important;
+    }
     html[data-theme="light"] .cf-preset-btn:hover {
       background: #e5f3ee !important;
       border-color: #1f6b5c !important;
@@ -4443,6 +4481,36 @@
                 <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(10080, 'days')">7 days</button>
                 <button type="button" class="ttl-preset-btn" onclick="applyTtlPreset(43200, 'days')">30 days</button>
               </div>
+              <div class="cf-builder-box" style="margin-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                  <div style="font-size: 12.5px; font-weight: 700; color: var(--text);">Custom User Profile Columns (Issue #10)</div>
+                  <span style="font-size: 11px; color: var(--text-dim);">Automatically included in the AI Agent Integration Prompt &amp; Excel export</span>
+                </div>
+                <div class="cf-preset-row">
+                  <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('edit', 'Registration Number', 'text', true)">+ Registration No.</button>
+                  <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('edit', 'Phone Number', 'phone', true)">+ Phone</button>
+                  <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('edit', 'College', 'text', false)">+ College</button>
+                  <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('edit', 'Role', 'select', true, 'Student,Developer,Admin')">+ Role</button>
+                  <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('edit', 'Date of Birth', 'date', false)">+ DOB</button>
+                </div>
+                <div style="display: grid; grid-template-columns: 1.4fr 0.9fr auto auto; gap: 6px; align-items: center;">
+                  <input type="text" id="cfEditLabel" class="glass-input" style="padding: 7px 10px; font-size: 12px;" placeholder="Column label (e.g. Branch)">
+                  <select id="cfEditType" class="glass-input" style="padding: 7px 8px; font-size: 12px;" onchange="toggleCfOptions('edit')">
+                    <option value="text">Text</option>
+                    <option value="number">Number</option>
+                    <option value="phone">Phone</option>
+                    <option value="email">Email</option>
+                    <option value="date">Date</option>
+                    <option value="select">Select</option>
+                  </select>
+                  <label style="font-size: 11px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
+                    <input type="checkbox" id="cfEditReq" checked> Req
+                  </label>
+                  <button type="button" class="btn-outline-project" style="padding: 6px 10px; font-size: 11.5px;" onclick="addCustomFieldFromInput('edit')">+ Add</button>
+                </div>
+                <input type="text" id="cfEditOptions" class="glass-input" style="display: none; padding: 7px 10px; font-size: 12px;" placeholder="Comma-separated select options">
+                <div id="cfEditList" class="cf-chip-list"></div>
+              </div>
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <input id="sessionTtlValue" type="number" min="1" max="525600" value="2" style="width: 96px; background: #090b0d; border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; color: #e4eeea; font-size: 13px;">
                 <select id="sessionTtlUnit" style="background: #090b0d; border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; color: #e4eeea; font-size: 13px;">
@@ -4957,7 +5025,7 @@ Content-Type: application/json</div>
             <div class="agent-prompt-callout">
               <div class="agent-prompt-header">
                 <div>
-                  <div style="font-size: 18px; font-weight: 800; color: #e4eeea;">🤖 AI Agent Integration Prompt</div>
+                  <div style="font-size: 18px; font-weight: 800; color: #e4eeea; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span>🤖 AI Agent Integration Prompt</span><span id="agentPromptProjectBadge" class="badge-production" style="font-size: 11px;">All Projects</span></div>
                   <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; max-width: 680px; line-height: 1.5;">
                     Add <code style="color: #3e8e7e;">AMYGDALA_API_KEY</code> to your other project's <code>.env</code> file, copy this single prompt, and paste it into Cursor, Claude Code, GitHub Copilot, ChatGPT, or Antigravity to scaffold a complete Amygdala auth integration in one shot.
                   </p>
@@ -5611,6 +5679,35 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       <div class="input-wrap">
         <label style="font-size: 12px; font-weight: 600; color: #a9cdb8; display: block; margin-bottom: 6px;">Default Allowed Origins (comma separated or * for all)</label>
         <input type="text" id="projectOriginsInput" class="glass-input" style="padding-left: 14px;" placeholder="http://localhost:3000, https://myapp.com" value="*">
+      </div>
+
+      <div class="cf-builder-box">
+        <div style="font-size: 12px; font-weight: 700; color: var(--text);">Custom User Profile Columns (optional)</div>
+        <div style="font-size: 11.5px; color: var(--text-dim);">Pick presets or add custom fields this project should collect (e.g. Registration Number, Phone Number). Leave empty for default auth only.</div>
+        <div class="cf-preset-row">
+          <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('create', 'Registration Number', 'text', true)">+ Registration No.</button>
+          <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('create', 'Phone Number', 'phone', true)">+ Phone</button>
+          <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('create', 'College', 'text', false)">+ College</button>
+          <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('create', 'Role', 'select', true, 'Student,Developer,Admin')">+ Role</button>
+          <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('create', 'Organization', 'text', false)">+ Organization</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 1.4fr 0.9fr auto auto; gap: 6px; align-items: center;">
+          <input type="text" id="cfCreateLabel" class="glass-input" style="padding: 7px 10px; font-size: 12px;" placeholder="Column label (e.g. Roll No)">
+          <select id="cfCreateType" class="glass-input" style="padding: 7px 8px; font-size: 12px;" onchange="toggleCfOptions('create')">
+            <option value="text">Text</option>
+            <option value="number">Number</option>
+            <option value="phone">Phone</option>
+            <option value="email">Email</option>
+            <option value="date">Date</option>
+            <option value="select">Select</option>
+          </select>
+          <label style="font-size: 11px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
+            <input type="checkbox" id="cfCreateReq" checked> Req
+          </label>
+          <button type="button" class="btn-outline-project" style="padding: 6px 10px; font-size: 11.5px;" onclick="addCustomFieldFromInput('create')">+ Add</button>
+        </div>
+        <input type="text" id="cfCreateOptions" class="glass-input" style="display: none; padding: 7px 10px; font-size: 12px;" placeholder="Comma-separated select options (e.g. A, B, C)">
+        <div id="cfCreateList" class="cf-chip-list"></div>
       </div>
 
       <button class="btn-submit" onclick="submitCreateProject()">Create Project &amp; Generate Key &rarr;</button>
@@ -6481,10 +6578,116 @@ export class AmygdalaClient {
 5. Handle 400, 401, 403, 409, 429, and 503 responses gracefully.
 6. Run build/type-check/tests to verify everything works cleanly.`;
 
+    // Issue #10: Per-project Custom User Profile Columns State & Helpers
+    let createProjectCustomFields = [];
+    let activeProjectCustomFields = [];
+
+    function cfSlugify(raw) {
+      return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').replace(/^(\d)/, 'f_$1').slice(0, 50);
+    }
+
+    function toggleCfOptions(mode) {
+      const typeEl = document.getElementById(mode === 'create' ? 'cfCreateType' : 'cfEditType');
+      const optEl = document.getElementById(mode === 'create' ? 'cfCreateOptions' : 'cfEditOptions');
+      if (optEl) optEl.style.display = (typeEl && typeEl.value === 'select') ? 'block' : 'none';
+    }
+
+    function renderCustomFieldsList(mode) {
+      const list = mode === 'create' ? createProjectCustomFields : activeProjectCustomFields;
+      const el = document.getElementById(mode === 'create' ? 'cfCreateList' : 'cfEditList');
+      if (!el) return;
+      if (!list.length) {
+        el.innerHTML = '<div style="font-size:11px;color:var(--text-dim);">No custom columns configured (standard email/name only).</div>';
+        return;
+      }
+      el.innerHTML = list.map((f, idx) => {
+        const opts = f.type === 'select' && f.options && f.options.length ? ' [' + escapeHtml(f.options.join(', ')) + ']' : '';
+        return '<div class="cf-chip"><div><strong>' + escapeHtml(f.label) + '</strong> <code style="font-size:10.5px;">' + escapeHtml(f.key) + '</code> &middot; ' + escapeHtml(f.type) + opts + (f.required ? ' <span class="badge-production" style="font-size:9.5px;padding:1px 6px;">required</span>' : '') + '</div><button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:13px;font-weight:700;" data-cf-mode="' + mode + '" data-cf-idx="' + idx + '" onclick="removeCustomField(this.dataset.cfMode, Number(this.dataset.cfIdx))" title="Remove">&times;</button></div>';
+      }).join('');
+    }
+
+    function addCustomFieldPreset(mode, label, type, required, optionsCsv) {
+      const list = mode === 'create' ? createProjectCustomFields : activeProjectCustomFields;
+      const key = cfSlugify(label);
+      if (!key || list.some(f => f.key === key)) return;
+      const entry = { key, label, type, required: !!required };
+      if (type === 'select' && optionsCsv) entry.options = optionsCsv.split(',').map(x => x.trim()).filter(Boolean);
+      list.push(entry);
+      renderCustomFieldsList(mode);
+      if (mode === 'edit') ensureAgentPromptLoaded();
+    }
+
+    function addCustomFieldFromInput(mode) {
+      const labelEl = document.getElementById(mode === 'create' ? 'cfCreateLabel' : 'cfEditLabel');
+      const typeEl = document.getElementById(mode === 'create' ? 'cfCreateType' : 'cfEditType');
+      const reqEl = document.getElementById(mode === 'create' ? 'cfCreateReq' : 'cfEditReq');
+      const optEl = document.getElementById(mode === 'create' ? 'cfCreateOptions' : 'cfEditOptions');
+      const label = (labelEl?.value || '').trim();
+      const key = cfSlugify(label);
+      if (!label || !key) return;
+      const list = mode === 'create' ? createProjectCustomFields : activeProjectCustomFields;
+      if (list.some(f => f.key === key)) { showToast('Column already exists: ' + key, true); return; }
+      const type = typeEl?.value || 'text';
+      const entry = { key, label, type, required: !!reqEl?.checked };
+      if (type === 'select') {
+        entry.options = (optEl?.value || '').split(',').map(x => x.trim()).filter(Boolean);
+      }
+      list.push(entry);
+      if (labelEl) labelEl.value = '';
+      if (optEl) optEl.value = '';
+      renderCustomFieldsList(mode);
+      if (mode === 'edit') ensureAgentPromptLoaded();
+    }
+
+    function removeCustomField(mode, idx) {
+      const list = mode === 'create' ? createProjectCustomFields : activeProjectCustomFields;
+      list.splice(idx, 1);
+      renderCustomFieldsList(mode);
+      if (mode === 'edit') ensureAgentPromptLoaded();
+    }
+
+    function getActiveAgentPrompt() {
+      const proj = (typeof allProjects !== 'undefined' && Array.isArray(allProjects))
+        ? allProjects.find(p => p.id === (tenantProjectId || selectedProjectId))
+        : null;
+      const fields = Array.isArray(activeProjectCustomFields) ? activeProjectCustomFields : [];
+      if (!fields.length) {
+        return AGENT_INTEGRATION_PROMPT;
+      }
+      const pName = proj ? proj.name : 'this project';
+      const sampleObj = {};
+      const lines = fields.map(f => {
+        const opts = f.type === 'select' && f.options && f.options.length ? ' (options: ' + f.options.join(' | ') + ')' : '';
+        sampleObj[f.key] = f.type === 'number' ? 123 : (f.type === 'date' ? '2004-01-15' : (f.type === 'email' ? 'user@example.com' : (f.type === 'phone' ? '+91 9876543210' : (f.options && f.options[0] ? f.options[0] : 'value'))));
+        return '- ' + f.key + ' ("' + f.label + '") — type: ' + f.type + opts + ', ' + (f.required ? 'REQUIRED' : 'optional');
+      });
+      const requiredList = fields.filter(f => f.required).map(f => f.key);
+      const customSection = '\n\n## 8. Custom User Profile Columns for ' + pName + ' (REQUIRED)\n' +
+        'This project stores the following custom user columns in Amygdala without data loss:\n' +
+        lines.join('\n') + '\n\n' +
+        '- On email signup (POST /v1/auth/signup), include customData:\n' +
+        JSON.stringify({ customData: sampleObj }, null, 2) + '\n' +
+        '- Missing required fields return HTTP 400 with code CUSTOM_FIELDS_REQUIRED and missingFields.\n' +
+        '- On GET /v1/auth/me, Amygdala returns customData, missingRequiredFields, and profileComplete.\n' +
+        '- GOOGLE / GITHUB OAUTH FOLLOW-UP STEP (CRITICAL): OAuth only returns basic identity (email, name). Right after OAuth sign-in, check #profile_incomplete=true&missing_fields=... in the redirect hash OR call GET /v1/auth/me and check profileComplete === false. ' +
+        (requiredList.length ? 'If any required field (' + requiredList.join(', ') + ') is missing, ' : 'If any configured field is missing, ') +
+        'redirect the user to a profile-completion step/page asking for the remaining details, then submit PATCH /v1/auth/me with { customData: { ... } } so zero data is lost.';
+      return AGENT_INTEGRATION_PROMPT + customSection;
+    }
+
     function ensureAgentPromptLoaded() {
       const box = document.getElementById('agentPromptBox');
-      if (box && box.textContent !== AGENT_INTEGRATION_PROMPT) {
-        box.textContent = AGENT_INTEGRATION_PROMPT;
+      const proj = (typeof allProjects !== 'undefined' && Array.isArray(allProjects))
+        ? allProjects.find(p => p.id === (tenantProjectId || selectedProjectId))
+        : null;
+      const badge = document.getElementById('agentPromptProjectBadge');
+      if (badge) {
+        const cfCount = activeProjectCustomFields.length;
+        badge.textContent = proj ? (proj.name + (cfCount ? ' · ' + cfCount + ' custom field' + (cfCount === 1 ? '' : 's') : '')) : 'Standard Template';
+      }
+      const promptText = getActiveAgentPrompt();
+      if (box && box.textContent !== promptText) {
+        box.textContent = promptText;
       }
     }
 
@@ -6554,9 +6757,9 @@ export class AmygdalaClient {
         }, 2200);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(AGENT_INTEGRATION_PROMPT).then(markCopied).catch(() => fallbackCopy(AGENT_INTEGRATION_PROMPT, markCopied));
+        const activePrompt = getActiveAgentPrompt(); navigator.clipboard.writeText(activePrompt).then(markCopied).catch(() => fallbackCopy(activePrompt, markCopied));
       } else {
-        fallbackCopy(AGENT_INTEGRATION_PROMPT, markCopied);
+        fallbackCopy(getActiveAgentPrompt(), markCopied);
       }
     }
 
@@ -7132,6 +7335,11 @@ export class AmygdalaClient {
       });
       const mfaResetCb = document.getElementById('requireMfaCheckbox');
       if (mfaResetCb) mfaResetCb.checked = true;
+      createProjectCustomFields = [];
+      activeProjectCustomFields = [];
+      renderCustomFieldsList('create');
+      renderCustomFieldsList('edit');
+      ensureAgentPromptLoaded();
 
       // Always return navigation to Dashboard (never leave previous account's active tab open)
       document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
@@ -7426,7 +7634,7 @@ export class AmygdalaClient {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, description: description || undefined, environment, allowedOrigins })
+          body: JSON.stringify({ name, description: description || undefined, environment, allowedOrigins, customFields: createProjectCustomFields })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to create project');
@@ -7434,7 +7642,7 @@ export class AmygdalaClient {
         closeCreateProjectModal();
         document.getElementById('projectNameInput').value = '';
         document.getElementById('projectDescInput').value = '';
-        document.getElementById('projectOriginsInput').value = '*';
+        document.getElementById('projectOriginsInput').value = '*'; createProjectCustomFields = []; renderCustomFieldsList('create');
 
         const created = data.project || data.key;
         if (created && created.id) {
@@ -7730,6 +7938,9 @@ export class AmygdalaClient {
           if (signupOtpCb && typeof data.requireSignupOtp === 'boolean') signupOtpCb.checked = data.requireSignupOtp;
           const mfaCb = document.getElementById('requireMfaCheckbox');
           if (mfaCb && typeof data.requireMfa === 'boolean') mfaCb.checked = data.requireMfa;
+          activeProjectCustomFields = Array.isArray(data.customFields) ? data.customFields.slice() : [];
+          renderCustomFieldsList('edit');
+          ensureAgentPromptLoaded();
         }
       } catch (e) {
         /* suppressed internal error from browser console */
@@ -7821,7 +8032,7 @@ export class AmygdalaClient {
         const res = await fetchWithAuth(API_URL + CONSOLE_AUTH_PREFIX + '/projects/' + tenantProjectId + '/settings', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp, requireMfa })
+          body: JSON.stringify({ sessionTtlMinutes, revokeExistingSessions, requireLoginOtp, requireSignupOtp, requireMfa, customFields: activeProjectCustomFields })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Could not save session policy');
@@ -7892,7 +8103,8 @@ export class AmygdalaClient {
           return;
         }
 
-        let html = '<div style="overflow-x: auto;"><table class="tenant-table"><thead><tr><th>Name</th><th>Email</th><th class="hide-mobile">Provider</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>';
+        const cfCols = Array.isArray(activeProjectCustomFields) ? activeProjectCustomFields : [];
+        let html = '<div style="overflow-x: auto;"><table class="tenant-table"><thead><tr><th>Name</th><th>Email</th><th class="hide-mobile">Provider</th>' + cfCols.map(f => '<th class="hide-mobile">' + escapeHtml(f.label) + '</th>').join('') + '<th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>';
         users.forEach(u => {
           const joined = new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
           const isBlocked = !!u.is_blocked;
@@ -7909,6 +8121,11 @@ export class AmygdalaClient {
           html += '<td style="color: #e4eeea; font-weight: 600;">' + (u.name ? escapeHtml(u.name) : '<span style="color: var(--text-dim); font-weight:400;">—</span>') + '</td>';
           html += '<td>' + escapeHtml(u.email) + '</td>';
           html += '<td class="hide-mobile">' + formatProvidersBadge(u.oauth_providers) + '</td>';
+          const uCustom = (u.custom_data && typeof u.custom_data === 'object') ? u.custom_data : {};
+          cfCols.forEach(f => {
+            const val = uCustom[f.key];
+            html += '<td class="hide-mobile">' + (val !== undefined && val !== null && String(val) !== '' ? escapeHtml(String(val)) : '<span style="color:var(--text-dim);">—</span>') + '</td>';
+          });
           html += '<td>' + statusBadge + '</td>';
           html += '<td>' + joined + '</td>';
           html += '<td>' + actionBtn + '</td>';

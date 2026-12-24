@@ -20,7 +20,7 @@ All request/response bodies are JSON (`Content-Type: application/json`), errors 
 
 ### Public Policy Config (`GET /config`)
 - `GET https://amygdala-api-37nt.onrender.com/config` (pass optional `x-api-key` header or `?api_key=<KEY>` to inspect your project's live flags):
-  `{ turnstileSiteKey, hostedTurnstileUrl, hostedTurnstileScript, appName, projectName?, emailOtpEnabled, signupOtpEnabled, loginOtpEnabled, mfaEnabled, turnstileRequiredOnSignup, turnstileRequiredOnLogin }`
+  `{ turnstileSiteKey, hostedTurnstileUrl, hostedTurnstileScript, appName, projectName?, emailOtpEnabled, signupOtpEnabled, loginOtpEnabled, mfaEnabled, turnstileRequiredOnSignup, turnstileRequiredOnLogin, customFields }`
 - Use these flags to adapt your UI automatically instead of hardcoding project policies.
 
 ### Credentials & Sessions (Standardized Response Shapes)
@@ -45,10 +45,12 @@ Every auth endpoint (`POST /v1/auth/signup`, `/login`, `/signup/verify-otp`, `/l
 - `POST /v1/auth/forgot-password` — Body: `{ email }` -> generic success message
 - `POST /v1/auth/reset-password` — Body: `{ token, newPassword }`
 
-### Profile (requires `Authorization: Bearer <accessToken>` + `x-api-key`)
-- `GET /v1/auth/me` -> `{ id, email, name, email_verified, mfa_enabled, created_at }`
-- `PATCH /v1/auth/me` — Body: `{ name }`
-- `DELETE /v1/auth/me` -> revokes active credentials & sessions, and **archives the user's email and metadata into Amygdala's Past Users archive** (`past_users`) so email data is retained in Amygdala.
+### Profile & Custom Project Columns (requires `Authorization: Bearer <accessToken>` + `x-api-key`)
+- `GET /v1/auth/me` -> `{ id, email, name, email_verified, mfa_enabled, created_at, customData, missingRequiredFields, profileComplete }`
+- `PATCH /v1/auth/me` — Body: `{ name?, customData? }` (merges custom profile columns safely without wiping previously saved values)
+- `DELETE /v1/auth/me` -> revokes active credentials & sessions, and **archives the user's email, metadata, and `customData` into Amygdala's Past Users archive** (`past_users`).
+- On `POST /v1/auth/signup`, include `customData: { <key>: <value> }` when the project defines custom profile fields (missing required fields return `400 CUSTOM_FIELDS_REQUIRED`).
+- **Google / GitHub OAuth Follow-Up Step (if project has required custom columns):** Because OAuth only returns basic identity (`email`, `name`), check `#profile_incomplete=true&missing_fields=...` in the OAuth redirect hash OR `GET /v1/auth/me` (`profileComplete === false` / `missingRequiredFields`). Redirect the user to a profile-completion page collecting the missing required fields, then submit `PATCH /v1/auth/me` with `{ customData: { ... } }` so no data is lost.
 
 ### TOTP MFA
 - `POST /v1/auth/mfa/enroll` (requires `Authorization: Bearer <accessToken>` + `x-api-key`) -> `{ qrCode, secret }`
