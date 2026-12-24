@@ -17,19 +17,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^[+\d()\-\s]{5,25}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-let schemaReady = false;
-
+// Schema is managed exclusively by SQL migrations (see 016_phase5_consolidate_schema.sql).
 export async function ensureCustomFieldsSchema(): Promise<void> {
-  if (schemaReady) return;
-  try {
-    await query("ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS custom_fields JSONB NOT NULL DEFAULT '[]'::jsonb");
-    await query("ALTER TABLE users ADD COLUMN IF NOT EXISTS custom_data JSONB NOT NULL DEFAULT '{}'::jsonb");
-    await query("ALTER TABLE pending_signups ADD COLUMN IF NOT EXISTS custom_data JSONB NOT NULL DEFAULT '{}'::jsonb");
-    await query("ALTER TABLE past_users ADD COLUMN IF NOT EXISTS custom_data JSONB NOT NULL DEFAULT '{}'::jsonb");
-    schemaReady = true;
-  } catch (err) {
-    logger.warn({ err }, 'Could not auto-ensure custom_fields schema');
-  }
+  return;
 }
 
 export function slugifyFieldKey(raw: string): string {

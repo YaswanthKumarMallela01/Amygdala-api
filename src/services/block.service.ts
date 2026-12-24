@@ -134,25 +134,7 @@ export function sendBlockedOAuthRedirect(res: Response, redirectUri?: string | n
   );
 }
 
+// Schema is managed exclusively by SQL migrations (see 016_phase5_consolidate_schema.sql).
 export async function ensureBlockingSchema(): Promise<void> {
-  await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT false');
-  await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked_at TIMESTAMPTZ');
-  await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked_reason TEXT');
-  await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS tokens_revoked_at TIMESTAMPTZ');
-  await query(`
-    CREATE TABLE IF NOT EXISTS blocked_emails (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      email TEXT NOT NULL,
-      client_id UUID REFERENCES api_clients(id) ON DELETE CASCADE,
-      scope TEXT NOT NULL DEFAULT 'tenant' CHECK (scope IN ('tenant', 'global')),
-      reason TEXT,
-      blocked_by UUID REFERENCES users(id) ON DELETE SET NULL,
-      blocked_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
-  await query(`
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_blocked_emails_unique
-    ON blocked_emails (LOWER(email), COALESCE(client_id, '00000000-0000-0000-0000-000000000000'), scope)
-  `);
-  await query('ALTER TABLE tenant_login_sessions ADD COLUMN IF NOT EXISTS family_id UUID');
+  return;
 }

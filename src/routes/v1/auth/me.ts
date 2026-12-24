@@ -23,24 +23,7 @@ const updateProfileSchema = z.object({
   customFields: z.record(z.string(), z.any()).optional(),
 });
 
-async function ensurePastUsersTable(): Promise<void> {
-  await query(`
-    CREATE TABLE IF NOT EXISTS past_users (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      original_user_id UUID NOT NULL,
-      client_id UUID REFERENCES api_clients(id) ON DELETE SET NULL,
-      email TEXT NOT NULL,
-      name TEXT,
-      email_verified BOOLEAN NOT NULL DEFAULT false,
-      had_mfa BOOLEAN NOT NULL DEFAULT false,
-      oauth_providers TEXT[] NOT NULL DEFAULT '{}',
-      original_created_at TIMESTAMPTZ,
-      deleted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      deletion_reason TEXT NOT NULL DEFAULT 'user_requested',
-      deleted_from_origin TEXT
-    )
-  `);
-}
+// past_users table is managed by SQL migrations (016_phase5_consolidate_schema.sql)
 
 // GET /v1/auth/me (lightweight: reuses profile row already fetched in authMiddleware)
 router.get('/', authMiddleware, async (req, res) => {
@@ -164,9 +147,7 @@ router.delete('/', authMiddleware, async (req, res) => {
         ? req.body.reason.trim().slice(0, 200)
         : 'user_requested';
 
-    // Guarantee past_users exists and retain email metadata permanently in Amygdala
-    await ensurePastUsersTable();
-    await query('ALTER TABLE past_users ADD COLUMN IF NOT EXISTS custom_data JSONB NOT NULL DEFAULT \'{}\'::jsonb');
+    // Retain email metadata permanently in past_users (schema managed by migrations)
     await query(
       `INSERT INTO past_users (
          original_user_id, client_id, email, name, email_verified, had_mfa,

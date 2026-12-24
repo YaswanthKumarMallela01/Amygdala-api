@@ -29,11 +29,9 @@ export function formatSessionTtlLabel(minutes: number): string {
   return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
 }
 
+// Schema is managed exclusively by SQL migrations (see 016_phase5_consolidate_schema.sql).
 export async function ensureSessionPolicySchema(): Promise<void> {
-  await query('ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS session_ttl_minutes INTEGER NOT NULL DEFAULT 2880');
-  await query('ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS require_mfa BOOLEAN NOT NULL DEFAULT true');
-  await query('ALTER TABLE tenant_login_sessions ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ');
-  await query('ALTER TABLE tenant_login_sessions ADD COLUMN IF NOT EXISTS revoke_reason TEXT');
+  return;
 }
 
 export async function getClientSessionTtlMinutes(clientId?: string | null): Promise<number> {
@@ -193,21 +191,6 @@ export async function createTenantLoginSession(params: {
       [clientId || null, userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId, expiresAt]
     );
   } catch (err: any) {
-    // Self-heal if migration 010 (DROP NOT NULL on client_id) had not run yet in Docker
-    if (err?.code === '23502' && !clientId) {
-      try {
-        await query('ALTER TABLE tenant_login_sessions ALTER COLUMN client_id DROP NOT NULL');
-        await query(
-          `INSERT INTO tenant_login_sessions (client_id, user_id, user_email, user_name, ip_address, device_info, family_id, expires_at)
-           VALUES (NULL, $1, $2, $3, $4, $5, $6, $7)`,
-          [userId, userEmail, userName || null, ipAddress || null, deviceInfo || null, familyId, expiresAt]
-        );
-        return expiresAt;
-      } catch (retryErr) {
-        logger.warn({ err: retryErr, userId }, 'Could not record platform session after self-heal retry');
-        return expiresAt;
-      }
-    }
     if (!isMissingSchemaError(err)) {
       logger.warn({ err, clientId, userId }, 'Could not record login session; allowing sign-in to proceed');
       return expiresAt;

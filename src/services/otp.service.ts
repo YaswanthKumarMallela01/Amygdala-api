@@ -9,42 +9,13 @@ export const SIGNUP_OTP_TTL_SECONDS = 600; // 10 minutes
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_RESEND_COOLDOWN_SECONDS = 30;
 
+// Schema is managed exclusively by SQL migrations (see 016_phase5_consolidate_schema.sql).
 export async function ensurePendingSignupsSchema(): Promise<void> {
-  await query(`
-    CREATE TABLE IF NOT EXISTS pending_signups (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      email TEXT NOT NULL,
-      name TEXT,
-      password_hash TEXT NOT NULL,
-      client_id UUID REFERENCES api_clients(id) ON DELETE CASCADE,
-      code_hash TEXT NOT NULL,
-      attempts INTEGER NOT NULL DEFAULT 0,
-      verified BOOLEAN NOT NULL DEFAULT false,
-      expires_at TIMESTAMPTZ NOT NULL,
-      last_sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
-  await query('ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS require_signup_otp BOOLEAN NOT NULL DEFAULT false');
-  await query("ALTER TABLE pending_signups ADD COLUMN IF NOT EXISTS custom_data JSONB NOT NULL DEFAULT '{}'::jsonb");
+  return;
 }
 
 export async function ensureOtpSchema(): Promise<void> {
-  await query(`
-    CREATE TABLE IF NOT EXISTS login_otp_codes (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      client_id UUID REFERENCES api_clients(id) ON DELETE CASCADE,
-      code_hash TEXT NOT NULL,
-      attempts INTEGER NOT NULL DEFAULT 0,
-      used BOOLEAN NOT NULL DEFAULT false,
-      expires_at TIMESTAMPTZ NOT NULL,
-      last_sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
-  await query('ALTER TABLE api_clients ADD COLUMN IF NOT EXISTS require_login_otp BOOLEAN NOT NULL DEFAULT false');
-  await query('ALTER TABLE tenant_login_sessions ALTER COLUMN client_id DROP NOT NULL');
+  return;
 }
 
 export function generateOtpCode(): string {
@@ -405,21 +376,9 @@ export async function resendPendingSignupOtp(params: {
   return { ok: true, expiresInSeconds: SIGNUP_OTP_TTL_SECONDS, maskedEmail: maskEmail(row.email) };
 }
 
+// Schema is managed exclusively by SQL migrations (see 016_phase5_consolidate_schema.sql).
 export async function ensureProjectOtpSchema(): Promise<void> {
-  await query(`
-    CREATE TABLE IF NOT EXISTS project_otp_challenges (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      client_id UUID REFERENCES api_clients(id) ON DELETE CASCADE,
-      email TEXT NOT NULL,
-      purpose TEXT NOT NULL DEFAULT 'verification',
-      code_hash TEXT NOT NULL,
-      attempts INTEGER NOT NULL DEFAULT 0,
-      used BOOLEAN NOT NULL DEFAULT false,
-      expires_at TIMESTAMPTZ NOT NULL,
-      last_sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
+  return;
 }
 
 export async function createAndSendProjectOtp(params: {

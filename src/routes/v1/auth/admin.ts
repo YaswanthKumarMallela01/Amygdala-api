@@ -317,22 +317,7 @@ router.delete('/users/:targetUserId', async (req, res) => {
     const oauthRes = await query('SELECT DISTINCT provider FROM oauth_identities WHERE user_id = $1', [targetUserId]);
     const providers = oauthRes.rows.map((r: any) => String(r.provider));
 
-    await query(`
-      CREATE TABLE IF NOT EXISTS past_users (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        original_user_id UUID NOT NULL,
-        client_id UUID REFERENCES api_clients(id) ON DELETE SET NULL,
-        email TEXT NOT NULL,
-        name TEXT,
-        email_verified BOOLEAN NOT NULL DEFAULT false,
-        had_mfa BOOLEAN NOT NULL DEFAULT false,
-        oauth_providers TEXT[] NOT NULL DEFAULT '{}',
-        original_created_at TIMESTAMPTZ,
-        deleted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-        deletion_reason TEXT NOT NULL DEFAULT 'user_requested',
-        deleted_from_origin TEXT
-      )
-    `);
+    // past_users table is managed by SQL migrations (016_phase5_consolidate_schema.sql)
     await query(
       `INSERT INTO past_users (
          original_user_id, client_id, email, name, email_verified, had_mfa,
