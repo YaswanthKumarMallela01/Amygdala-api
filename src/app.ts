@@ -6,7 +6,9 @@ import fs from 'fs';
 import { logger } from './utils/logger';
 import { apiKeyMiddleware, consoleAuthMiddleware } from './middleware/api-key';
 import { createRateLimiter } from './middleware/rate-limit';
+import { requestIdMiddleware } from './middleware/request-id';
 import { query } from './db/client';
+import { redis } from './services/redis.service';
 import { hashToken } from './utils/crypto';
 import { getProjectCustomFields } from './services/custom-fields.service';
 import authRouter from './routes/v1/auth';
@@ -49,8 +51,12 @@ app.use(helmet({
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
 }));
 app.use(express.json());
+app.use(requestIdMiddleware);
 app.use(pinoHttp({
   logger,
+  genReqId(req) {
+    return (req as any).requestId || (req as any).id;
+  },
   redact: ['req.headers.authorization', 'req.headers["x-api-key"]', 'req.headers.cookie'],
   serializers: {
     req(req) {
@@ -82,8 +88,38 @@ app.use('/v1/auth', noStoreAuthHeaders, apiKeyMiddleware, authRouter);
 // Keyless same-origin middleware for the built-in developer console (resolves MASTER_API_KEY server-side if configured)
 app.use('/console/auth', noStoreAuthHeaders, consoleAuthMiddleware, authRouter);
 
-// Health check (no API key required)
+// Health check (liveness — no API key required)
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+// Readiness check (verifies Postgres and Redis connectivity with short timeout)
+app.get('/ready', async (_req, res) => {
+  const withTimeout = <T,>(promise: Promise<T>, ms: number = 2000): Promise<T> =>
+    Promise.race([
+      promise,
+      new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
+    ]);
+
+  let dbOk = false;
+  let redisOk = false;
+  try {
+    await withTimeout(query('SELECT 1'));
+    dbOk = true;
+  } catch (err) {
+    logger.warn({ err }, 'Readiness check failed for Postgres');
+  }
+  try {
+    const pong = await withTimeout(redis.ping());
+    redisOk = pong === 'PONG';
+  } catch (err) {
+    logger.warn({ err }, 'Readiness check failed for Redis');
+  }
+
+  const ready = dbOk && redisOk;
+  return res.status(ready ? 200 : 503).json({
+    status: ready ? 'ready' : 'degraded',
+    checks: { postgres: dbOk ? 'ok' : 'error', redis: redisOk ? 'ok' : 'error' },
+  });
+});
 
 // Public config for frontend (Turnstile sitekey, hosted verification helper, and per-project policy flags)
 app.get('/config', async (req, res) => {

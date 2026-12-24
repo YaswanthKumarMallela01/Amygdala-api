@@ -10,6 +10,7 @@ import {
   decryptMfaSecret,
   hashRecoveryCode,
 } from '../../../../services/mfa-crypto.service';
+import { recordAuditEvent } from '../../../../services/audit.service';
 import { logger } from '../../../../utils/logger';
 
 const router = Router();
@@ -115,6 +116,15 @@ router.post('/', authMiddleware, async (req, res) => {
         consumeRecoveryCode: false,
       });
       if (!reauthed) {
+        await recordAuditEvent({
+          req,
+          eventType: 'mfa.replace_denied',
+          actorUserId: req.user.sub,
+          targetUserId: req.user.sub,
+          clientId: req.apiClient?.id ?? null,
+          outcome: 'blocked',
+          metadata: { reason: 'reauth_required' },
+        });
         return res.status(403).json({
           error: 'Recent re-authentication is required to replace MFA. Please confirm your password, current authenticator code, or sign in again.',
           code: 'REAUTH_REQUIRED',
@@ -130,6 +140,14 @@ router.post('/', authMiddleware, async (req, res) => {
       'UPDATE users SET mfa_pending_secret = $1, updated_at = now() WHERE id = $2',
       [encryptedPending, req.user.sub]
     );
+    await recordAuditEvent({
+      req,
+      eventType: 'mfa.enroll_started',
+      actorUserId: req.user.sub,
+      targetUserId: req.user.sub,
+      clientId: req.apiClient?.id ?? null,
+      outcome: 'success',
+    });
 
     const uri = authenticator.keyuri(req.user.email, 'Amygdala', secret);
     const qrCode = await QRCode.toDataURL(uri);
@@ -185,6 +203,14 @@ router.delete('/', authMiddleware, async (req, res) => {
       [req.user.sub]
     );
     await query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [req.user.sub]);
+    await recordAuditEvent({
+      req,
+      eventType: 'mfa.disabled',
+      actorUserId: req.user.sub,
+      targetUserId: req.user.sub,
+      clientId: req.apiClient?.id ?? null,
+      outcome: 'success',
+    });
 
     return res.json({ message: 'MFA disabled successfully', mfaEnabled: false });
   } catch (err) {

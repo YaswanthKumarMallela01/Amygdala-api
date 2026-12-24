@@ -3,6 +3,7 @@ import { z } from 'zod';
 import ExcelJS from 'exceljs';
 import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
+import { recordAuditEvent } from '../../../services/audit.service';
 import { authMiddleware } from '../../../middleware/auth';
 import { validate } from '../../../middleware/validate';
 import { generateRandomToken, hashToken } from '../../../utils/crypto';
@@ -487,6 +488,14 @@ router.post('/:id/users/:targetUserId/disable-mfa', async (req, res) => {
     );
     if (updated.rows.length === 0) return res.status(404).json({ error: 'User not found in this project' });
     await query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [targetUserId]).catch(() => {});
+    await recordAuditEvent({
+      req,
+      eventType: 'project.user_mfa_disabled',
+      actorUserId: ownerId ?? null,
+      targetUserId,
+      clientId: projectId,
+      outcome: 'success',
+    });
 
     logger.info({ ownerId, projectId, targetUserId }, 'Project user TOTP MFA disabled by project owner');
     res.json({

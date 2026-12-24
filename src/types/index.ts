@@ -83,6 +83,7 @@ export interface TenantLoginSession {
 declare global {
   namespace Express {
     interface Request {
+      requestId?: string;
       apiClient?: ApiClient;
       user?: { sub: string; email: string; name?: string; mfa_verified?: boolean; sid?: string; iat?: number };
       userProfile?: {

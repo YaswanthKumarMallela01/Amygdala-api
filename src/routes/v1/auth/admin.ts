@@ -5,6 +5,7 @@ import { authMiddleware } from '../../../middleware/auth';
 import { validate } from '../../../middleware/validate';
 import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
+import { recordAuditEvent } from '../../../services/audit.service';
 import { getUserKeyQuota, UUID_REGEX, isMissingColumnError } from '../../../utils/key-quota';
 import { revokeTokenFamily, revokeAllUserTokens } from '../../../services/token.service';
 import { ensureBlockingSchema } from '../../../services/block.service';
@@ -289,6 +290,14 @@ router.post('/users/:targetUserId/disable-mfa', async (req, res) => {
     );
     if (updated.rows.length === 0) return res.status(404).json({ error: 'Platform user not found' });
     await query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [targetUserId]).catch(() => {});
+    await recordAuditEvent({
+      req,
+      eventType: 'admin.user_mfa_disabled',
+      actorUserId: req.user?.sub ?? null,
+      targetUserId,
+      clientId: null,
+      outcome: 'success',
+    });
     logger.info({ ownerId: req.user?.sub, targetUserId }, 'Platform user TOTP MFA disabled by owner');
     res.json({ message: 'Authenticator (TOTP) MFA disabled for this user.', mfaEnabled: false });
   } catch (err) {

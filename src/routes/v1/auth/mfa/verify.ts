@@ -17,6 +17,7 @@ import {
   generateRecoveryCodes,
   hashRecoveryCode,
 } from '../../../../services/mfa-crypto.service';
+import { recordAuditEvent } from '../../../../services/audit.service';
 
 const router = Router();
 const MAX_MFA_ATTEMPTS_PER_ACCOUNT = 5;
@@ -88,6 +89,14 @@ router.post('/', validate(bodySchema), async (req, res) => {
     // Per-account MFA attempt limit (protects against distributed IP brute force)
     const attempts = await getMfaAttempts(userId);
     if (attempts >= MAX_MFA_ATTEMPTS_PER_ACCOUNT) {
+      await recordAuditEvent({
+        req,
+        eventType: 'mfa.verify_locked',
+        actorUserId: userId,
+        targetUserId: userId,
+        clientId: req.apiClient?.id ?? decoded.clientId ?? null,
+        outcome: 'blocked',
+      });
       return res.status(429).json({
         error: 'Too many failed MFA attempts for this account. Please wait 15 minutes and try again.',
         code: 'MFA_LOCKED',
@@ -166,6 +175,14 @@ router.post('/', validate(bodySchema), async (req, res) => {
             [userId, hash]
           );
         }
+        await recordAuditEvent({
+          req,
+          eventType: 'mfa.enabled',
+          actorUserId: userId,
+          targetUserId: userId,
+          clientId: effectiveClientId,
+          outcome: 'success',
+        });
         return res.json({
           message: 'MFA enabled successfully',
           mfaEnabled: true,
@@ -292,6 +309,14 @@ router.post('/', validate(bodySchema), async (req, res) => {
     });
 
     setRefreshCookie(req, res, rawToken);
+    await recordAuditEvent({
+      req,
+      eventType: usedRecoveryCode ? 'mfa.recovery_code_used' : 'mfa.verify_succeeded',
+      actorUserId: userId,
+      targetUserId: userId,
+      clientId: effectiveClientId,
+      outcome: 'success',
+    });
     return res.json({
       accessToken,
       refreshToken: rawToken,
