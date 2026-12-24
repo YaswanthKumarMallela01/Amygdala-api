@@ -15,6 +15,7 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string(),
   JWT_PRIVATE_KEY: z.string().transform(v => v.replace(/\\n/g, '\n')),
   JWT_PUBLIC_KEY: z.string().transform(v => v.replace(/\\n/g, '\n')),
+  JWT_PREVIOUS_PUBLIC_KEYS: z.string().optional(),
   REDIS_URL: z.string(),
   APP_BASE_URL: z.string().url(),
   PORT: z.coerce.number().default(3000),

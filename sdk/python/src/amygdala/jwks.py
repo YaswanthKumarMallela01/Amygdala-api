@@ -85,12 +85,9 @@ class JWKSCache:
             if kid in keys:
                 return keys[kid]
 
-        # Amygdala signs access tokens with a single active RSA key (kid may be omitted in JWT header)
-        if not kid:
-            if len(keys) == 1:
-                return next(iter(keys.values()))
-            if "amygdala-key-1" in keys:
-                return keys["amygdala-key-1"]
+        # Tokens without kid only succeed if JWKS publishes exactly one active key
+        if not kid and len(keys) == 1:
+            return next(iter(keys.values()))
 
         raise AmygdalaTokenError(f"No matching JWKS signing key found for kid='{kid}'.")
 

@@ -38,6 +38,71 @@ function getHeaderTyp(token: string): string | undefined {
   return decoded?.header?.typ;
 }
 
+export function computeKeyId(publicKeyPem: string): string {
+  const pub = crypto.createPublicKey(publicKeyPem.replace(/\\n/g, '\n'));
+  const jwk = pub.export({ format: 'jwk' }) as { kty: string; n: string; e: string };
+  // RFC 7638 canonical JSON thumbprint for RSA public keys
+  const canonical = JSON.stringify({ e: jwk.e, kty: jwk.kty, n: jwk.n });
+  return crypto.createHash('sha256').update(canonical).digest('base64url').slice(0, 24);
+}
+
+function parsePreviousPublicKeys(raw?: string): string[] {
+  if (!raw || !raw.trim()) return [];
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed.map((k) => String(k || '').replace(/\\n/g, '\n').trim()).filter(Boolean);
+      }
+    } catch {
+      return [];
+    }
+  }
+  if (trimmed.includes('|||')) {
+    return trimmed.split('|||').map((k) => k.replace(/\\n/g, '\n').trim()).filter(Boolean);
+  }
+  // Support multiple PEM blocks separated by commas or whitespace
+  const blocks = trimmed.replace(/\\n/g, '\n').match(/-----BEGIN [A-Z ]*PUBLIC KEY-----[\s\S]*?-----END [A-Z ]*PUBLIC KEY-----/g);
+  return blocks ? blocks.map((b) => b.trim()) : [];
+}
+
+function getKeyring(): { activeKid: string; activePublicKey: string; keysByKid: Map<string, string> } {
+  const activePublicKey = env.JWT_PUBLIC_KEY;
+  const activeKid = computeKeyId(activePublicKey);
+  const keysByKid = new Map<string, string>();
+  keysByKid.set(activeKid, activePublicKey);
+
+  const prevList = parsePreviousPublicKeys(env.JWT_PREVIOUS_PUBLIC_KEYS || process.env.JWT_PREVIOUS_PUBLIC_KEYS);
+  for (const pem of prevList) {
+    try {
+      const kid = computeKeyId(pem);
+      if (!keysByKid.has(kid)) keysByKid.set(kid, pem);
+    } catch {
+      // Ignore malformed previous key entries safely
+    }
+  }
+  return { activeKid, activePublicKey, keysByKid };
+}
+
+function verifyWithKeyring(
+  token: string,
+  verifyOpts: jwt.VerifyOptions
+): AccessTokenPayload & { iat: number; exp: number; jti?: string } {
+  const decodedHeader = jwt.decode(token, { complete: true }) as { header?: { kid?: string } } | null;
+  const kid = decodedHeader?.header?.kid;
+  const { activePublicKey, keysByKid } = getKeyring();
+
+  if (kid) {
+    const keyPem = keysByKid.get(kid);
+    if (!keyPem) {
+      throw new Error(`Unknown signing key id: ${kid}`);
+    }
+    return jwt.verify(token, keyPem, verifyOpts) as AccessTokenPayload & { iat: number; exp: number; jti?: string };
+  }
+  return jwt.verify(token, activePublicKey, verifyOpts) as AccessTokenPayload & { iat: number; exp: number; jti?: string };
+}
+
 export function signAccessToken(payload: AccessTokenPayload, maxLifetimeSeconds?: number): string {
   const defaultSeconds = 15 * 60;
   const expiresInSeconds =
@@ -46,13 +111,14 @@ export function signAccessToken(payload: AccessTokenPayload, maxLifetimeSeconds?
       : defaultSeconds;
   const { aud, jti, ...rest } = payload;
   const resolvedAud = typeof aud === 'string' && aud.trim() ? aud.trim() : resolveAudience(payload.clientId);
+  const { activeKid } = getKeyring();
   return jwt.sign(rest, env.JWT_PRIVATE_KEY, {
     algorithm: 'RS256',
     expiresIn: expiresInSeconds,
     issuer: 'amygdala',
     audience: resolvedAud,
     jwtid: jti || crypto.randomUUID(),
-    header: { alg: 'RS256', typ: TOKEN_TYP_ACCESS },
+    header: { alg: 'RS256', typ: TOKEN_TYP_ACCESS, kid: activeKid },
   });
 }
 
@@ -62,6 +128,7 @@ export function signMfaChallengeToken(
 ): { mfaToken: string; jti: string; expiresAt: string } {
   const expiresAt = new Date(Date.now() + MFA_TOKEN_TTL_SECONDS * 1000).toISOString();
   const jti = crypto.randomUUID();
+  const { activeKid } = getKeyring();
   const mfaToken = jwt.sign(
     {
       sub: userId,
@@ -76,7 +143,7 @@ export function signMfaChallengeToken(
       issuer: 'amygdala',
       audience: resolveAudience(clientId),
       jwtid: jti,
-      header: { alg: 'RS256', typ: TOKEN_TYP_MFA },
+      header: { alg: 'RS256', typ: TOKEN_TYP_MFA, kid: activeKid },
     }
   );
   return { mfaToken, jti, expiresAt };
@@ -96,6 +163,7 @@ export function signOtpChallengeToken(
   const safeTtl = Math.max(1, Math.floor(expiresInSeconds));
   const expiresAt = new Date(Date.now() + safeTtl * 1000).toISOString();
   const jti = crypto.randomUUID();
+  const { activeKid } = getKeyring();
   const otpToken = jwt.sign(
     {
       ...payload,
@@ -108,7 +176,7 @@ export function signOtpChallengeToken(
       issuer: 'amygdala',
       audience: resolveAudience(payload.clientId),
       jwtid: jti,
-      header: { alg: 'RS256', typ: TOKEN_TYP_OTP },
+      header: { alg: 'RS256', typ: TOKEN_TYP_OTP, kid: activeKid },
     }
   );
   return { otpToken, jti, expiresAt };
@@ -130,7 +198,7 @@ export function verifyTokenWithType(
   if (opts.audience) {
     verifyOpts.audience = opts.audience;
   }
-  return jwt.verify(token, env.JWT_PUBLIC_KEY, verifyOpts) as AccessTokenPayload & { iat: number; exp: number; jti?: string };
+  return verifyWithKeyring(token, verifyOpts);
 }
 
 export function verifyAccessToken(
@@ -180,7 +248,7 @@ export function verifyMfaOrAccessToken(
     if (opts.audience) {
       verifyOpts.audience = opts.audience;
     }
-    const decoded = jwt.verify(token, env.JWT_PUBLIC_KEY, verifyOpts) as AccessTokenPayload & { iat: number; exp: number; jti?: string };
+    const decoded = verifyWithKeyring(token, verifyOpts);
     const isMfa = typ === TOKEN_TYP_MFA || decoded.scope === 'mfa' || decoded.purpose === 'mfa_pending';
     if (!isMfa && typ && typ !== TOKEN_TYP_ACCESS && typ !== 'JWT') {
       return {
@@ -207,16 +275,17 @@ export function verifyMfaOrAccessToken(
 }
 
 export function getJWKS(): { keys: any[] } {
-  const publicKey = crypto.createPublicKey(env.JWT_PUBLIC_KEY);
-  const jwk = publicKey.export({ format: 'jwk' });
-  return {
-    keys: [
-      {
-        ...jwk,
-        alg: 'RS256',
-        use: 'sig',
-        kid: 'amygdala-key-1'
-      }
-    ]
-  };
+  const { keysByKid } = getKeyring();
+  const keys: any[] = [];
+  for (const [kid, pem] of keysByKid.entries()) {
+    const publicKey = crypto.createPublicKey(pem);
+    const jwk = publicKey.export({ format: 'jwk' });
+    keys.push({
+      ...jwk,
+      alg: 'RS256',
+      use: 'sig',
+      kid,
+    });
+  }
+  return { keys };
 }
