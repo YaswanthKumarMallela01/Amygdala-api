@@ -163,7 +163,7 @@ router.get('/callback', async (req, res) => {
     const ttlMinutes = await getClientSessionTtlMinutes(clientId || null);
     const { rawToken, familyId } = await createRefreshToken(userId, deviceInfo, ttlMinutes);
     const accessToken = signAccessToken(
-      { sub: userId, email: profile.email, name: userName, mfa_verified: true, sid: familyId },
+      { sub: userId, email: profile.email, name: userName, mfa_verified: true, sid: familyId, clientId: clientId || null },
       ttlMinutes * 60
     );
 

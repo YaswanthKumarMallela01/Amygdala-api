@@ -4,7 +4,12 @@ import * as jwt from 'jsonwebtoken';
 import { validate } from '../../../middleware/validate';
 import { turnstileRequired } from '../../../middleware/turnstile';
 import { hashPassword } from '../../../services/password.service';
-import { signAccessToken, verifyAccessToken } from '../../../services/jwt.service';
+import {
+  signAccessToken,
+  signOtpChallengeToken,
+  verifyOtpChallengeToken,
+  resolveAudience,
+} from '../../../services/jwt.service';
 import { createRefreshToken } from '../../../services/token.service';
 import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
@@ -110,14 +115,12 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
         });
       }
 
-      const signupOtpToken = jwt.sign(
+      const { otpToken: signupOtpToken, expiresAt: otpExpiresAt } = signOtpChallengeToken(
         { sub: otp.pendingId, scope: 'signup_otp', clientId },
-        env.JWT_PRIVATE_KEY,
-        { algorithm: 'RS256', expiresIn: '10m', issuer: 'amygdala' }
+        otp.expiresInSeconds
       );
 
       // Never return the OTP code anywhere in the response
-      const otpExpiresAt = new Date(Date.now() + otp.expiresInSeconds * 1000).toISOString();
       return res.json({
         otpRequired: true,
         signupOtpToken,
@@ -150,7 +153,7 @@ router.post('/', validate(bodySchema), turnstileRequired(), async (req, res) => 
     const ttlMinutes = await getClientSessionTtlMinutes(clientId);
     const { rawToken: refreshToken, familyId, expiresAt } = await createRefreshToken(user.id, deviceInfo, ttlMinutes);
     const accessToken = signAccessToken(
-      { sub: user.id, email: user.email, name: user.name || undefined, sid: familyId },
+      { sub: user.id, email: user.email, name: user.name || undefined, sid: familyId, clientId },
       ttlMinutes * 60
     );
 
@@ -189,11 +192,11 @@ router.post('/verify-otp', validate(verifyOtpSchema), async (req, res) => {
     const { signupOtpToken, code } = req.body;
     let decoded: any;
     try {
-      decoded = verifyAccessToken(signupOtpToken);
+      decoded = verifyOtpChallengeToken(signupOtpToken, 'signup_otp', { audience: resolveAudience(req.apiClient?.id ?? null) });
     } catch {
-      return res.status(401).json({ error: 'Verification session expired. Please sign up again.' });
+      return res.status(401).json({ error: 'Verification session expired or invalid. Please sign up again.' });
     }
-    if (decoded?.scope !== 'signup_otp' || !decoded.sub) {
+    if (!decoded.sub) {
       return res.status(401).json({ error: 'Invalid signup verification token.' });
     }
 
@@ -228,7 +231,7 @@ router.post('/verify-otp', validate(verifyOtpSchema), async (req, res) => {
     const ttlMinutes = await getClientSessionTtlMinutes(clientId);
     const { rawToken: refreshToken, familyId, expiresAt } = await createRefreshToken(user.id, deviceInfo, ttlMinutes);
     const accessToken = signAccessToken(
-      { sub: user.id, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId },
+      { sub: user.id, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId, clientId },
       ttlMinutes * 60
     );
 
@@ -268,11 +271,11 @@ router.post('/resend-otp', validate(resendOtpSchema), async (req, res) => {
     const { signupOtpToken } = req.body;
     let decoded: any;
     try {
-      decoded = verifyAccessToken(signupOtpToken);
+      decoded = verifyOtpChallengeToken(signupOtpToken, 'signup_otp', { audience: resolveAudience(req.apiClient?.id ?? null) });
     } catch {
-      return res.status(401).json({ error: 'Verification session expired. Please sign up again.' });
+      return res.status(401).json({ error: 'Verification session expired or invalid. Please sign up again.' });
     }
-    if (decoded?.scope !== 'signup_otp' || !decoded.sub) {
+    if (!decoded.sub) {
       return res.status(401).json({ error: 'Invalid signup verification token.' });
     }
 

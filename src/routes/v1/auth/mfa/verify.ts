@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../../../middleware/validate';
 import { authenticator } from 'otplib';
-import { verifyMfaOrAccessToken, signAccessToken } from '../../../../services/jwt.service';
+import { verifyMfaOrAccessToken, signAccessToken, resolveAudience } from '../../../../services/jwt.service';
 import { createRefreshToken } from '../../../../services/token.service';
 import { query } from '../../../../db/client';
 import { logger } from '../../../../utils/logger';
@@ -32,7 +32,7 @@ router.post('/', validate(bodySchema), async (req, res) => {
       });
     }
 
-    const verified = verifyMfaOrAccessToken(token);
+    const verified = verifyMfaOrAccessToken(token, { audience: resolveAudience(req.apiClient?.id ?? null) });
     if (!verified.ok) {
       return res.status(401).json({
         error: verified.error,
@@ -97,7 +97,7 @@ router.post('/', validate(bodySchema), async (req, res) => {
     const ttlMinutes = await getClientSessionTtlMinutes(effectiveClientId);
     const { rawToken, familyId, expiresAt } = await createRefreshToken(userId, deviceInfo, ttlMinutes);
     const accessToken = signAccessToken(
-      { sub: userId, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId },
+      { sub: userId, email: user.email, name: user.name || undefined, mfa_verified: true, sid: familyId, clientId: effectiveClientId },
       ttlMinutes * 60
     );
     await createTenantLoginSession({

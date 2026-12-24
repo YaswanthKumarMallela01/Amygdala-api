@@ -98,7 +98,7 @@ router.post('/', validate(bodySchema), async (req, res) => {
 
     const remainingSeconds = Math.floor((effectiveExpiresAt.getTime() - Date.now()) / 1000);
     const accessToken = signAccessToken(
-      { sub: userId, email, name: name || undefined, sid: familyId },
+      { sub: userId, email, name: name || undefined, sid: familyId, clientId: userClientId ?? null },
       remainingSeconds
     );
 

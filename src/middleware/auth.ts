@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction, RequestHandler } from 'express';
-import { verifyAccessToken } from '../services/jwt.service';
+import { verifyAccessToken, resolveAudience, TOKEN_TYP_ACCESS } from '../services/jwt.service';
 import { query } from '../db/client';
 import { isSessionRevokedInRedis, getUserTokensRevokedAfter } from '../services/redis.service';
 import {
@@ -20,12 +20,18 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
   }
 
   const token = authHeader.split(' ')[1];
+  const expectedClientId = req.apiClient?.id ?? null;
+  const expectedAudience = resolveAudience(expectedClientId);
   let decoded;
 
   try {
-    decoded = verifyAccessToken(token);
+    // Strictly enforce RS256, issuer='amygdala', header typ='at+jwt', and tenant-bound aud
+    decoded = verifyAccessToken(token, { audience: expectedAudience });
   } catch {
-    return res.status(401).json({ error: 'Invalid or expired token', code: 'SESSION_REVOKED' });
+    return res.status(401).json({
+      error: 'Invalid or expired token',
+      code: 'SESSION_REVOKED',
+    });
   }
 
   // Reject pending challenge tokens (mfa_pending / login_otp / signup_otp / project_otp) on normal routes
@@ -63,6 +69,15 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
       } else {
         throw err;
       }
+    }
+
+    // Verify the user actually belongs to the calling project / console tenant
+    const userClientId = userRow.client_id ?? null;
+    if (userClientId !== expectedClientId) {
+      return res.status(403).json({
+        error: 'Token does not belong to this project.',
+        code: 'TENANT_MISMATCH',
+      });
     }
 
     // Enforce blocking on both integrated API projects and Amygdala console

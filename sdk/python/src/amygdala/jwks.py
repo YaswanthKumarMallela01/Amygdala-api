@@ -99,10 +99,22 @@ class JWKSCache:
         token: str,
         audience: Optional[str] = None,
         leeway: int = 0,
+        expected_typ: str = "at+jwt",
     ) -> Dict[str, Any]:
         """Verify an RS256 access token locally using cached JWKS public keys."""
         if not token or not isinstance(token, str):
             raise AmygdalaTokenError("Access token must be a non-empty string.")
+
+        try:
+            header = jwt.get_unverified_header(token)
+        except jwt.PyJWTError as exc:
+            raise AmygdalaTokenError(f"Malformed JWT header: {exc}") from exc
+
+        token_typ = header.get("typ")
+        if token_typ and token_typ not in (expected_typ, "JWT"):
+            raise AmygdalaTokenError(
+                f"Invalid token type '{token_typ}' (expected '{expected_typ}')."
+            )
 
         signing_key = self._get_signing_key(token)
         options: Dict[str, Any] = {"verify_aud": audience is not None}
@@ -122,5 +134,9 @@ class JWKSCache:
             raise AmygdalaTokenError("Access token has expired.") from exc
         except jwt.InvalidIssuerError as exc:
             raise AmygdalaTokenError(f"Invalid token issuer (expected '{self.issuer}').") from exc
+        except jwt.InvalidAudienceError as exc:
+            raise AmygdalaTokenError(
+                f"Invalid token audience (expected '{audience}')."
+            ) from exc
         except jwt.PyJWTError as exc:
             raise AmygdalaTokenError(f"Invalid access token: {exc}") from exc

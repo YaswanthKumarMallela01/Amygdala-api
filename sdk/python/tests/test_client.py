@@ -168,3 +168,50 @@ def test_fastapi_and_flask_helpers():
     assert fc.get("/me").status_code == 401
     fl_ok = fc.get("/me", headers={"Authorization": f"Bearer {token}"})
     assert fl_ok.status_code == 200 and fl_ok.get_json()["email"] == "sdk@example.com"
+
+
+def test_jwks_rejects_wrong_typ_and_wrong_audience():
+    private_key, jwks = _make_rsa_pair()
+    session = MagicMock()
+    session.get.return_value = _mock_response(200, jwks)
+    client = AmygdalaClient(session=session)
+    now = int(time.time())
+
+    # Reject MFA/OTP challenge token typ headers
+    mfa_tok = jwt.encode(
+        {"sub": "u1", "email": "a@b.com", "iss": "amygdala", "aud": "proj-1", "exp": now + 300},
+        private_key,
+        algorithm="RS256",
+        headers={"typ": "mfa+jwt"},
+    )
+    with pytest.raises(AmygdalaTokenError, match="type"):
+        client.verify_token(mfa_tok, audience="proj-1")
+
+    otp_tok = jwt.encode(
+        {"sub": "u1", "email": "a@b.com", "iss": "amygdala", "aud": "proj-1", "exp": now + 300},
+        private_key,
+        algorithm="RS256",
+        headers={"typ": "otp+jwt"},
+    )
+    with pytest.raises(AmygdalaTokenError, match="type"):
+        client.verify_token(otp_tok, audience="proj-1")
+
+    # Reject wrong audience
+    wrong_aud = jwt.encode(
+        {"sub": "u1", "email": "a@b.com", "iss": "amygdala", "aud": "proj-1", "exp": now + 300},
+        private_key,
+        algorithm="RS256",
+        headers={"typ": "at+jwt"},
+    )
+    with pytest.raises(AmygdalaTokenError, match="audience"):
+        client.verify_token(wrong_aud, audience="proj-2")
+
+    # Accept matching typ + audience
+    ok_tok = jwt.encode(
+        {"sub": "u1", "email": "a@b.com", "iss": "amygdala", "aud": "proj-1", "exp": now + 300},
+        private_key,
+        algorithm="RS256",
+        headers={"typ": "at+jwt"},
+    )
+    verified = client.verify_token(ok_tok, audience="proj-1")
+    assert verified.sub == "u1"

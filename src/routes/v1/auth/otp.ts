@@ -2,7 +2,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import * as jwt from 'jsonwebtoken';
 import { validate } from '../../../middleware/validate';
-import { verifyAccessToken } from '../../../services/jwt.service';
+import {
+  signOtpChallengeToken,
+  verifyOtpChallengeToken,
+  resolveAudience,
+} from '../../../services/jwt.service';
 import { env } from '../../../config/env';
 import { logger } from '../../../utils/logger';
 import { getUserOrEmailBlockStatus, sendBlockedResponse } from '../../../services/block.service';
@@ -69,14 +73,12 @@ router.post('/request', validate(requestOtpSchema), async (req, res) => {
       });
     }
 
-    const otpToken = jwt.sign(
+    const { otpToken, expiresAt } = signOtpChallengeToken(
       { sub: otp.challengeId, scope: 'project_otp', clientId, email, purpose },
-      env.JWT_PRIVATE_KEY,
-      { algorithm: 'RS256', expiresIn: `${ttlMinutes}m`, issuer: 'amygdala' }
+      otp.expiresInSeconds
     );
 
     // Never return the plaintext OTP code in API responses
-    const expiresAt = new Date(Date.now() + otp.expiresInSeconds * 1000).toISOString();
     res.json({
       otpRequired: true,
       otpToken,
@@ -101,11 +103,11 @@ router.post('/verify', validate(verifyOtpSchema), async (req, res) => {
 
     let decoded: any;
     try {
-      decoded = verifyAccessToken(otpToken);
+      decoded = verifyOtpChallengeToken(otpToken, 'project_otp', { audience: resolveAudience(clientId) });
     } catch {
-      return res.status(401).json({ error: 'Verification session expired. Please request a new code.', projectName });
+      return res.status(401).json({ error: 'Verification session expired or invalid. Please request a new code.', projectName });
     }
-    if (decoded?.scope !== 'project_otp' || !decoded.sub) {
+    if (!decoded.sub) {
       return res.status(401).json({ error: 'Invalid OTP token.', projectName });
     }
     // Enforce strict tenant isolation so OTP tokens cannot be replayed across projects
@@ -146,11 +148,11 @@ router.post('/resend', validate(resendOtpSchema), async (req, res) => {
 
     let decoded: any;
     try {
-      decoded = verifyAccessToken(otpToken);
+      decoded = verifyOtpChallengeToken(otpToken, 'project_otp', { audience: resolveAudience(clientId) });
     } catch {
-      return res.status(401).json({ error: 'Verification session expired. Please request a new code.', projectName });
+      return res.status(401).json({ error: 'Verification session expired or invalid. Please request a new code.', projectName });
     }
-    if (decoded?.scope !== 'project_otp' || !decoded.sub) {
+    if (!decoded.sub) {
       return res.status(401).json({ error: 'Invalid OTP token.', projectName });
     }
     if ((decoded.clientId || null) !== (clientId || null)) {
