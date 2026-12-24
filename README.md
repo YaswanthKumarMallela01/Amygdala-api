@@ -6,7 +6,7 @@
 
 **Production-grade Multi-Tenant Authentication-as-a-Service API**
 
-Drop-in authentication infrastructure with RS256 JWTs, refresh token rotation, Google &amp; GitHub OAuth 2.1 (PKCE), per-project Email OTP &amp; TOTP MFA, custom user profile columns, zero-config Cloudflare Turnstile bot protection, and real-time session control.
+Drop-in authentication infrastructure with tenant-bound RS256 JWTs (`aud`, `typ`, `jti`), zero-downtime JWKS key rotation, refresh token rotation, Google &amp; GitHub OAuth 2.1 (PKCE), per-project Email OTP &amp; encrypted TOTP MFA, hosted cross-domain WebAuthn passkeys, OAuth 2.1 authorization server for AI agents (MCP rev `2026-07-28`), custom user profile columns, zero-config Cloudflare Turnstile bot protection, and append-only security audit logging.
 
 [![Version](https://img.shields.io/badge/version-v1.1.0-1f6b5c.svg)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-18+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -34,10 +34,13 @@ Drop-in authentication infrastructure with RS256 JWTs, refresh token rotation, G
 - [API Reference](#api-reference)
 - [Standardized Auth Responses & Error Codes](#standardized-auth-responses--error-codes)
 - [Zero-Config Cloudflare Turnstile (Any Domain)](#zero-config-cloudflare-turnstile-any-domain)
+- [Cross-Domain Passkeys (WebAuthn)](#cross-domain-passkeys-webauthn)
+- [AI Agent Auth (OAuth 2.1 & MCP 2026-07-28)](#ai-agent-auth-oauth-21--mcp-2026-07-28)
 - [Custom User Profile Columns & OAuth Follow-Up](#custom-user-profile-columns--oauth-follow-up)
 - [Email Delivery & Light-Theme Templates](#email-delivery--light-theme-templates)
 - [Developer Console & Platform Admin](#developer-console--platform-admin)
 - [Security Architecture](#security-architecture)
+- [Operations, Load Test & Proof](#operations-load-test--proof)
 - [Deployment (Render / Docker)](#deployment-render--docker)
 - [Project Structure](#project-structure)
 - [License](#license)
@@ -61,10 +64,13 @@ With **Amygdala**, you integrate once:
 | Category | Capabilities |
 |---|---|
 | **Multi-Tenant Isolation** | Each API key acts as an isolated tenant with its own user directory, sessions, policies, and archived users. The same email can register independently in different projects. |
-| **Credentials & Tokens** | Argon2id password hashing, 15-minute RS256 access JWTs with `sid` session family binding, rotating opaque refresh tokens, and family-wide reuse/theft detection. |
+| **Credentials & Tokens** | Argon2id password hashing, 15-minute RS256 tenant-bound access JWTs (`aud`, `typ: at+jwt`, `jti`, `sid`), derived RFC 7638 JWKS `kid` with overlap key rotation (`JWT_PREVIOUS_PUBLIC_KEYS`), rotating opaque refresh tokens, and family-wide reuse/theft detection. |
 | **OAuth 2.1 (PKCE)** | Multi-tenant Google (Authorization Code + PKCE S256) and GitHub sign-in with dynamic `redirect_uri`, automatic user name extraction, and hash token delivery. |
-| **Email OTP (Signup, Login & Standalone)** | CSPRNG 6-digit OTPs (SHA-256 hashed, timing-safe comparison, max 5 attempts, 30s cooldown) for first-time signup (`requireSignupOtp`), repeat login (`requireLoginOtp`), and custom project actions (`POST /v1/auth/otp/{request,verify,resend}`). Every response includes `projectName` and ISO `expiresAt`. |
-| **Per-Project Authenticator (TOTP) MFA** | RFC 6238 TOTP enrollment (QR + secret) and login challenges (`scope: 'mfa'`, `purpose: 'mfa_pending'`, 10-min TTL). Independent `requireMfa` project toggle and one-click **Reset MFA** per user. |
+| **Email OTP (Signup, Login & Standalone)** | CSPRNG 6-digit OTPs (SHA-256 hashed, `timingSafeEqual`, **atomic SQL attempt counting & single-use consumption**, max 5 attempts, 30s cooldown) for first-time signup (`requireSignupOtp`), repeat login (`requireLoginOtp`), and custom project actions (`POST /v1/auth/otp/{request,verify,resend}`). |
+| **Hardened TOTP MFA & Recovery Codes** | RFC 6238 TOTP encrypted at rest (**AES-256-GCM**), pending secret kept in `mfa_pending_secret` until verified, recent re-auth required to replace/disable (`403 REAUTH_REQUIRED`), 10 SHA-256-hashed single-use recovery codes, step replay blocking (`mfa_last_verified_step`), single-use `mfaToken` JTIs, and per-account Redis lockout (`429 MFA_LOCKED`). |
+| **Cross-Domain Passkeys (WebAuthn)** | `@simplewebauthn/server` v14 passkeys scoped strictly per project (`client_id`) with expiring single-use challenges and hosted `/passkey` popup/redirect + single-use handoff code exchange so any customer domain can use passkeys with zero DNS setup. |
+| **AI Agent Auth (MCP `2026-07-28`)** | Full OAuth 2.1 Authorization Server (`/oauth/*`), RFC 8414 metadata discovery, mandatory PKCE `S256`, RFC 8707 `resource` audience binding, RFC 9207 `iss` responses, **Client ID Metadata Documents (CIMD)** with strict SSRF guards, consent UI, RFC 7009/7662 revocation & introspection, user grant management, and an example protected MCP server. |
+| **Operations & Audit Log** | `/ready` probe (Postgres + Redis), `SIGTERM`/`SIGINT` graceful shutdown, `X-Request-Id` correlation in `pino-http`, migration-only schema (zero runtime DDL), and Postgres-enforced **append-only `security_audit_logs`** with automatic secret redaction. |
 | **Zero-Config Turnstile** | Hosted `/verify-bot` popup/redirect + drop-in `/amygdala-turnstile.js` helper runs on Amygdala's Cloudflare-verified domain, so any integrated website gets real bot defense with zero per-domain Cloudflare configuration. |
 | **Custom User Profile Columns** | Per-project custom schema (`text`, `number`, `phone`, `email`, `date`, `select`, required flags) with quick presets, lossless `PATCH /v1/auth/me` merging, Google/GitHub OAuth profile-completion flags, dashboard columns, and Excel export columns. |
 | **Live Session Policy & Revocation** | Configurable absolute session TTL (`1 minute` to `365 days`), automatic superseding of older logins on the same device, live `sid`-bound revocation, and distinct `SESSION_REVOKED` messages (manual revoke vs. replaced login vs. TTL expiry). |
@@ -202,6 +208,8 @@ See [`.env.example`](.env.example) for the complete template. Never commit real 
 | `PORT` | No | Server port (default: `3000`) |
 | `JWT_PRIVATE_KEY` | Yes | RS256 private key PEM (`\n`-escaped newlines supported) |
 | `JWT_PUBLIC_KEY` | Yes | RS256 public key PEM (`\n`-escaped newlines supported) |
+| `JWT_PREVIOUS_PUBLIC_KEYS` | No | Previous public PEM(s) published alongside the new key in JWKS during rotation overlap (`\|\|\|`-separated or JSON array) |
+| `MFA_ENCRYPTION_KEY` | Recommended | Dedicated 32-byte key (64 hex chars or base64) for AES-256-GCM encryption of TOTP secrets at rest (falls back to HKDF from `JWT_PRIVATE_KEY` with warning) |
 | `GOOGLE_CLIENT_ID` | Yes | Google OAuth 2.0 client ID |
 | `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth 2.0 client secret |
 | `GOOGLE_REDIRECT_URI` | Yes | Google OAuth callback URL |
@@ -235,11 +243,37 @@ See [`.env.example`](.env.example) for the complete template. Never commit real 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | `GET` | `/health` | None | Liveness probe (`{ "status": "ok" }`) |
+| `GET` | `/ready` | None | Readiness probe verifying PostgreSQL (`SELECT 1`) and Redis (`PING`) with 2s timeout (`200` / `503`) |
 | `GET` | `/config` | Optional `x-api-key` / `?api_key=` | Returns `turnstileSiteKey`, `hostedTurnstileUrl`, `hostedTurnstileScript`, `projectName?`, `emailOtpEnabled`, `signupOtpEnabled`, `loginOtpEnabled`, `mfaEnabled`, `turnstileRequiredOnSignup`, `turnstileRequiredOnLogin`, and `customFields` |
-| `GET` | `/v1/auth/.well-known/jwks.json` | None | Public RSA JWKS for zero-DB local JWT verification |
+| `GET` | `/.well-known/jwks.json` | None | Root public RSA JWKS (also available at `/v1/auth/.well-known/jwks.json`) with RFC 7638 derived `kid` and overlap keys |
+| `GET` | `/.well-known/oauth-authorization-server` | None | RFC 8414 metadata advertising `S256`, RFC 9207 `iss`, CIMD support, revocation & introspection endpoints |
 | `GET` | `/amygdala-turnstile.js` | None | Drop-in browser helper for hosted zero-config Turnstile |
 | `GET` | `/verify-bot` | `?api_key=` + `origin` or `redirect_uri` | Hosted Cloudflare Turnstile verification page |
+| `GET` | `/amygdala-passkey.js` | None | Drop-in browser helper for hosted cross-domain WebAuthn passkeys |
+| `GET` | `/passkey` | `?api_key=` + `origin` or `redirect_uri` | Hosted WebAuthn ceremony page running on Amygdala's `rpId` |
 | `GET` | `/reset-password` | None | Hosted light-friendly password reset page |
+
+### Passkeys (WebAuthn)
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `POST` | `/v1/auth/passkey/register/options` | API Key + Bearer | Create project-scoped expiring single-use registration challenge |
+| `POST` | `/v1/auth/passkey/register/verify` | API Key + Bearer | Verify attestation and store credential scoped to `client_id` |
+| `POST` | `/v1/auth/passkey/login/options` | API Key | Create project-scoped expiring single-use assertion challenge |
+| `POST` | `/v1/auth/passkey/login/verify` | API Key | Verify assertion; returns session tokens or single-use `handoffCode` |
+| `POST` | `/v1/auth/passkey/exchange` | API Key | Exchange 60s single-use `handoffCode` for tenant-bound `{ accessToken, refreshToken, expiresAt, user }` |
+| `GET` / `DELETE` | `/v1/auth/passkey` / `/:id` | API Key + Bearer | List or delete current user's passkeys for this project |
+
+### OAuth 2.1 for AI Agents (MCP Rev `2026-07-28`)
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `GET` / `POST` | `/oauth/authorize` | Console Bearer on approve | Consent screen & PKCE `S256` + RFC 8707 `resource` authorization code grant; always returns RFC 9207 `iss` |
+| `POST` | `/oauth/token` | Public (PKCE `S256`) | Exchange `authorization_code` or rotate `refresh_token` → RS256 `at+jwt` bound to `aud = resource` |
+| `POST` | `/oauth/revoke` | Token | RFC 7009 revocation cascading to the parent agent grant and all issued tokens |
+| `POST` | `/oauth/introspect` | Token | RFC 7662 live revocation & `aud` verification for MCP resource servers |
+| `GET` | `/v1/auth/agents/grants` | Bearer | List all AI agent grants authorized by the current user |
+| `DELETE` | `/v1/auth/agents/grants/:grantId` | Bearer | Revoke an agent grant immediately and write `oauth.grant_revoked` to audit log |
 
 ### Credentials, Signup/Login OTP & Sessions
 
@@ -355,12 +389,18 @@ Every auth endpoint (`/signup`, `/login`, `/signup/verify-otp`, `/login/verify-o
 | `400` | `CUSTOM_FIELDS_REQUIRED` | Missing required custom profile column(s) (`missingFields` returned) |
 | `400` | `INVALID_CUSTOM_FIELD` | Custom column value failed type or `select` option validation |
 | `401` | `SESSION_REVOKED` | Session invalidated — distinct `error` messages for manual revoke, newer device login replacement, and TTL expiry |
+| `400` | `PASSKEY_CHALLENGE_INVALID` | WebAuthn challenge expired or already consumed |
+| `401` | `PASSKEY_CODE_INVALID` | Hosted passkey handoff code invalid, expired, or already used |
 | `401` | `MFA_TOKEN_EXPIRED` | MFA challenge JWT expired (10-min TTL) |
 | `401` | `MFA_TOKEN_INVALID` | Missing, tampered, wrong-issuer, or cross-project MFA challenge token |
+| `401` | `MFA_TOKEN_ALREADY_USED` | Single-use `mfaToken` `jti` was already consumed |
+| `403` | `TENANT_MISMATCH` | Token `aud` / user `client_id` does not belong to calling project |
+| `403` | `REAUTH_REQUIRED` | Replacing or disabling MFA requires recent re-authentication |
 | `403` | `USER_BLOCKED_BY_AMYGDALA` | Account/email blocked by Amygdala (includes optional `reason`) |
 | `403` | `TURNSTILE_REQUIRED` | Missing `turnstileToken` on `/signup` or `/login` |
 | `403` | `TURNSTILE_FAILED` | Expired, duplicate, or invalid `turnstileToken` (re-run verification) |
 | `409` | — | Email already registered in this tenant project |
+| `429` | `MFA_LOCKED` | Per-account MFA attempt limit hit (5 failures / 15 min) |
 | `429` | — | Rate limit hit, 30s OTP resend cooldown, or max 5 invalid OTP attempts |
 | `503` | `OTP_DELIVERY_FAILED` | Email providers failed (on Render Free, configure HTTPS port-443 relay) |
 
@@ -386,6 +426,33 @@ Integrated websites do **not** need to register every domain in Cloudflare indiv
 
 > [!TIP]
 > Turnstile tokens are strictly **single-use**. Amygdala's `/verify-bot` returns the token **without** calling `siteverify` so `/v1/auth/signup` or `/v1/auth/login` consumes it exactly once, and omits `remoteip` so server-side proxies (like Cloudflare Pages Functions or Next.js API routes) work reliably.
+
+---
+
+## Cross-Domain Passkeys (WebAuthn)
+
+WebAuthn binds every credential to a single **Relying Party ID (`rpId`)**. Because customer apps run on different domains (e.g., `*.pages.dev`, custom domains, `localhost`), Amygdala runs WebAuthn ceremonies on its own hosted `/passkey` origin — with credentials strictly isolated per project (`client_id`).
+
+```html
+<script src="https://amygdala-api-37nt.onrender.com/amygdala-passkey.js"></script>
+<script>
+  const { code } = await window.AmygdalaPasskey.login({ apiKey: YOUR_PROJECT_API_KEY });
+  // Exchange the 60s single-use code on your backend at POST /v1/auth/passkey/exchange
+</script>
+```
+
+Full architecture and trade-offs: [`docs/PASSKEYS_HOSTED_FLOW.md`](docs/PASSKEYS_HOSTED_FLOW.md).
+
+---
+
+## AI Agent Auth (OAuth 2.1 & MCP `2026-07-28`)
+
+Amygdala acts as a standards-compliant **OAuth 2.1 Authorization Server** aligned with the **MCP Authorization specification revision `2026-07-28`**:
+
+- **Design doc:** [`docs/MCP_AUTH_DESIGN_2026-07-28.md`](docs/MCP_AUTH_DESIGN_2026-07-28.md)
+- **2-minute live demo script:** [`docs/MCP_DEMO_2MIN.md`](docs/MCP_DEMO_2MIN.md)
+- **Protected example MCP server:** [`examples/mcp-server/server.ts`](examples/mcp-server/server.ts) (RFC 9728 `/.well-known/oauth-protected-resource`, `WWW-Authenticate` challenges, header-only Bearer tokens, live `/oauth/introspect` revocation checks)
+- **CIMD SSRF protection:** `https://` URLs with non-root path only, no IP literals/localhost, DNS lookup check blocking private/loopback/link-local/ULA/multicast IPs, redirects rejected, 64 KiB body cap, 5 s timeout, and exact `client_id` match.
 
 ---
 
@@ -466,16 +533,42 @@ The built-in console (`/` or `/test`) includes:
 | Control | Implementation |
 |---|---|
 | **Password Hashing** | Argon2id |
-| **Access Tokens** | RS256 2048-bit RSA, 15-min default lifetime, bound to session family (`sid`) |
+| **Tenant-Bound Access Tokens** | RS256 2048-bit RSA, `typ: "at+jwt"`, `aud` = project ID / `amygdala-console` / MCP `resource`, unique `jti`, `sid` family binding, user `client_id` membership check |
+| **Zero-Downtime Key Rotation** | RFC 7638 JWK thumbprint `kid` derived per key; JWKS publishes active + `JWT_PREVIOUS_PUBLIC_KEYS` during overlap |
 | **Refresh Tokens** | SHA-256 hashed opaque tokens, rotation with family-wide reuse detection |
-| **MFA Challenge Tokens** | RS256, `issuer: 'amygdala'`, `scope: 'mfa'`, `purpose: 'mfa_pending'`, 10-min TTL, project-bound |
-| **OTP Codes** | `crypto.randomInt` CSPRNG 6-digit codes, SHA-256 hashed, `timingSafeEqual`, max 5 attempts |
-| **Bot Defense** | Server-verified Cloudflare Turnstile on signup and login |
-| **Rate Limiting** | Redis-backed sliding window (`100 req / 15 min` global, `20 req / 15 min` on sensitive auth routes) |
-| **HTTP Hardening** | Helmet (CSP, HSTS, `X-Frame-Options: DENY`), `Cache-Control: no-store` on auth routes |
-| **API Keys & Logging** | SHA-256 hashed keys, per-client CORS origins, Pino redaction of tokens, keys, cookies & secrets |
-| **Input Validation** | Strict Zod schemas on every request and environment variable |
-| **Client Deterrence** | Capture-phase context-menu and DevTools shortcut deterrence across auth and dashboard views (UX layer only; all authorization stays strictly server-side) |
+| **Hardened TOTP MFA** | AES-256-GCM encrypted secrets at rest (`MFA_ENCRYPTION_KEY`), `mfa_pending_secret` until confirmed, re-auth to replace/disable (`403 REAUTH_REQUIRED`), 10 hashed single-use recovery codes, step replay guard, single-use `mfaToken` `jti`, per-account Redis lockout (`429 MFA_LOCKED`) |
+| **Atomic OTP Verification** | `crypto.randomInt` CSPRNG 6-digit codes, SHA-256 hashed, `timingSafeEqual`, atomic SQL attempt increment & single-use consumption |
+| **Passkeys (WebAuthn)** | `@simplewebauthn/server` v14, per-project `client_id` scoping, atomic expiring single-use challenges, 60s single-use handoff code exchange |
+| **OAuth 2.1 + CIMD (MCP `2026-07-28`)** | Mandatory PKCE `S256`, RFC 8707 `resource` audience binding, RFC 9207 `iss` parameter, SSRF-hardened CIMD fetcher (no redirects, DNS IP blocklist, 64 KiB cap), cascading revocation & RFC 7662 introspection |
+| **Bot Defense & Rate Limiting** | Server-verified Cloudflare Turnstile + Redis sliding window (`100 req / 15 min` global, `20 req / 15 min` auth routes) |
+| **Append-Only Audit Log** | `security_audit_logs` protected by Postgres `BEFORE UPDATE OR DELETE` trigger, recursive secret redaction, `X-Request-Id` correlation |
+| **Zero Runtime DDL** | Schema managed strictly via SQL migrations (`001`–`019`), enforced by automated test |
+| **HTTP Hardening** | Helmet (CSP, HSTS, `X-Frame-Options: DENY`), `Cache-Control: no-store` on auth routes, SHA-256 hashed API keys, Pino redaction, strict Zod validation |
+
+---
+
+## Operations, Load Test & Proof
+
+- **Threat Model (STRIDE):** [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
+- **Load Test Results:** [`docs/LOAD_TEST_RESULTS.md`](docs/LOAD_TEST_RESULTS.md) — 2,000 requests across 4 endpoints at concurrency 25 (`local-express-with-in-memory-redis-shim`, Node `v20.20.1`): **0.00% error rate**, **p50 13.1–29.0 ms**, **p95 16.0–43.4 ms**, **854–1,853 RPS**.
+- **Two-Minute MCP Demo:** [`docs/MCP_DEMO_2MIN.md`](docs/MCP_DEMO_2MIN.md)
+- **Running Tests:**
+
+```bash
+# Run all Phase 5–7 TypeScript tests (32 tests, incl. real-HTTP MCP E2E)
+npx tsx --test tests/phase5/01_tenant_tokens.test.ts tests/phase5/02_key_rotation.test.ts \
+  tests/phase5/03_mfa_enrollment.test.ts tests/phase5/04_totp_security.test.ts \
+  tests/phase5/05_otp_atomic.test.ts tests/phase5/06_no_runtime_ddl.test.ts \
+  tests/phase5/07_operations.test.ts tests/phase6/08_passkeys.test.ts \
+  tests/phase7/10_oauth21.test.ts tests/phase7/11_cimd_ssrf.test.ts \
+  tests/phase7/12_agent_grants.test.ts tests/phase7/13_mcp_e2e.test.ts
+
+# Run Python SDK tests (6 tests)
+python -m pytest sdk/python/tests/test_client.py -q
+
+# Re-run load benchmark locally (or set TARGET_URL for staging)
+npx tsx scripts/load-test.ts
+```
 
 ---
 
@@ -522,46 +615,64 @@ Amygdala/
 │   │       ├── 011_signup_otp_pending.sql
 │   │       ├── 012_project_otp_challenges.sql
 │   │       ├── 013_project_mfa_and_session_reason.sql
-│   │       └── 014_custom_profile_fields.sql
+│   │       ├── 014_custom_profile_fields.sql
+│   │       ├── 015_phase5_mfa_hardening.sql
+│   │       ├── 016_phase5_consolidate_schema.sql
+│   │       ├── 017_phase5_audit_log.sql
+│   │       ├── 018_phase6_passkeys.sql
+│   │       └── 019_phase7_oauth21_mcp.sql
 │   ├── middleware/
 │   │   ├── api-key.ts                            # x-api-key + console auth + per-client CORS
-│   │   ├── auth.ts                               # Single-query JWT, block, revocation & profile loader
+│   │   ├── auth.ts                               # Single-query JWT (aud/typ/client_id), block & revocation loader
 │   │   ├── rate-limit.ts                         # Redis sliding window limiter
+│   │   ├── request-id.ts                         # X-Request-Id generation & pino-http correlation
 │   │   ├── turnstile.ts                          # TURNSTILE_REQUIRED / TURNSTILE_FAILED enforcement
 │   │   └── validate.ts                           # Zod request validator
-│   ├── routes/v1/auth/
-│   │   ├── index.ts                              # Route aggregator
-│   │   ├── signup.ts                             # /signup, /signup/verify-otp, /signup/resend-otp
-│   │   ├── login.ts                              # /login, /login/verify-otp, /login/resend-otp
-│   │   ├── otp.ts                                # /otp/request, /otp/verify, /otp/resend
-│   │   ├── refresh.ts                            # /refresh (rotation + expiresAt + user)
-│   │   ├── logout.ts                             # /logout (manual_revoked)
-│   │   ├── forgot-password.ts                    # /forgot-password
-│   │   ├── reset-password.ts                     # /reset-password
-│   │   ├── me.ts                                 # GET / PATCH (customData merge) / DELETE (archive)
-│   │   ├── keys.ts                               # /keys CRUD with quota enforcement
-│   │   ├── projects.ts                           # Projects, settings, customFields, block, disable-mfa, .xlsx export
-│   │   ├── admin.ts                              # Owner-only Platform Admin routes
-│   │   ├── jwks.ts                               # /.well-known/jwks.json
-│   │   ├── mfa/ (enroll.ts, verify.ts)           # TOTP enroll & Bearer/body verify
-│   │   └── oauth/ (google.ts, github.ts)         # Multi-tenant OAuth + profile gap hash
+│   ├── routes/
+│   │   ├── oauth.ts                              # OAuth 2.1 AS (/oauth/authorize, /token, /revoke, /introspect)
+│   │   └── v1/auth/
+│   │       ├── index.ts                          # Route aggregator
+│   │       ├── signup.ts                         # /signup, /signup/verify-otp, /signup/resend-otp
+│   │       ├── login.ts                          # /login, /login/verify-otp, /login/resend-otp
+│   │       ├── otp.ts                            # /otp/request, /otp/verify, /otp/resend
+│   │       ├── passkey.ts                        # WebAuthn passkeys + hosted handoff exchange
+│   │       ├── agents.ts                         # AI agent grant listing & instant revocation
+│   │       ├── refresh.ts                        # /refresh (rotation + expiresAt + user)
+│   │       ├── logout.ts                         # /logout (manual_revoked)
+│   │       ├── forgot-password.ts                # /forgot-password
+│   │       ├── reset-password.ts                 # /reset-password
+│   │       ├── me.ts                             # GET / PATCH (customData merge) / DELETE (archive)
+│   │       ├── keys.ts                           # /keys CRUD with quota enforcement
+│   │       ├── projects.ts                       # Projects, settings, customFields, block, disable-mfa, .xlsx export
+│   │       ├── admin.ts                          # Owner-only Platform Admin routes
+│   │       ├── jwks.ts                           # /.well-known/jwks.json
+│   │       ├── mfa/ (enroll.ts, verify.ts)       # Pending secret, re-auth, recovery codes, replay & lockout
+│   │       └── oauth/ (google.ts, github.ts)     # Multi-tenant OAuth + profile gap hash
 │   ├── services/
+│   │   ├── audit.service.ts                      # Append-only security audit writer with redaction
 │   │   ├── block.service.ts                      # User/email blocking + distinct revoke messages
+│   │   ├── cimd.service.ts                       # SSRF-guarded Client ID Metadata Document fetcher
 │   │   ├── cloudflare.service.ts                 # Optional Turnstile hostname sync
 │   │   ├── custom-fields.service.ts              # Custom column validation & lossless merge
 │   │   ├── email.service.ts                      # Light-theme templates + HTTPS/SMTP relays
-│   │   ├── jwt.service.ts                        # RS256 access/MFA challenge tokens & JWKS
-│   │   ├── otp.service.ts                        # Signup, login & standalone project OTP logic
+│   │   ├── jwt.service.ts                        # RS256 tenant-bound tokens, RFC 7638 kid & JWKS overlap
+│   │   ├── mfa-crypto.service.ts                 # AES-256-GCM TOTP secret encryption & recovery codes
+│   │   ├── oauth21.service.ts                    # PKCE S256, RFC 8414/8707/9207, grants & revocation
+│   │   ├── otp.service.ts                        # Atomic SQL OTP verification (signup, login & project)
+│   │   ├── passkey.service.ts                    # @simplewebauthn/server + atomic single-use challenges
 │   │   ├── password.service.ts                   # Argon2id hash/verify
-│   │   ├── redis.service.ts                      # Redis client, login attempts & revoked sid cache
+│   │   ├── redis.service.ts                      # Redis client, login/MFA attempts & revoked sid cache
 │   │   ├── session-policy.service.ts             # TTL expiry & same-device session superseding
 │   │   ├── token.service.ts                      # Refresh token creation, rotation & revocation
 │   │   ├── turnstile.service.ts                  # Cloudflare siteverify + diagnostics
 │   │   └── oauth/ (google.service.ts, github.service.ts)
 │   ├── types/index.ts                            # Express & domain TypeScript interfaces
 │   └── utils/ (cookies.ts, crypto.ts, key-quota.ts, logger.ts)
+├── docs/                                         # Passkeys, MCP 2026-07-28, Threat Model, Load Test & Demo
+├── examples/mcp-server/server.ts                 # Protected MCP 2026-07-28 example server
+├── tests/                                        # Phase 5, Phase 6 & Phase 7 (incl. MCP E2E) tests
 ├── sdk/python/                                   # Official Python SDK (amygdala-auth)
-├── scripts/create-api-client.ts                  # CLI API client generator
+├── scripts/                                      # create-api-client.ts & load-test.ts
 ├── AGENT_INTEGRATION_PROMPT.md                   # Static copy-paste AI integration prompt
 ├── test-client.html                              # Developer Console & Platform Admin UI
 ├── index.html                                    # Standalone multi-tenant client demo
