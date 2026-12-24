@@ -15,7 +15,7 @@ export function buildGoogleAuthURL(state: string, codeChallenge: string): string
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
 
-export async function exchangeGoogleCode(code: string, codeVerifier: string): Promise<{ sub: string; email: string; name: string }> {
+export async function exchangeGoogleCode(code: string, codeVerifier: string): Promise<{ sub: string; email: string; emailVerified: boolean; name: string }> {
   try {
     const response = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -50,6 +50,7 @@ export async function exchangeGoogleCode(code: string, codeVerifier: string): Pr
     return {
       sub: payload.sub,
       email: payload.email,
+      emailVerified: payload.email_verified === true,
       name: payload.name || ''
     };
   } catch (error) {

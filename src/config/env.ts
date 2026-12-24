@@ -4,6 +4,8 @@ dotenv.config();
 
 const envSchema = z.object({
   DATABASE_URL: z.string(),
+  DATABASE_SSL_MODE: z.enum(['verify-full', 'disable', 'require-no-verify']).optional(),
+  DATABASE_SSL_CA: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string(),
   GOOGLE_CLIENT_SECRET: z.string(),
   GOOGLE_REDIRECT_URI: z.string(),

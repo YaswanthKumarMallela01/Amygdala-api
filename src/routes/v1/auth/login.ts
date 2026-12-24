@@ -16,7 +16,7 @@ import { logger } from '../../../utils/logger';
 import { incrementFailedLoginAttempts } from '../../../services/redis.service';
 import * as jwt from 'jsonwebtoken';
 import { env } from '../../../config/env';
-import { setRefreshCookie } from '../../../utils/cookies';
+import { setRefreshCookie, setConsoleSessionCookie } from '../../../utils/cookies';
 import { getUserOrEmailBlockStatus, sendBlockedResponse } from '../../../services/block.service';
 import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../services/session-policy.service';
 import { createAndSendLoginOtp, verifyLoginOtp, resendLoginOtp } from '../../../services/otp.service';
@@ -80,6 +80,9 @@ async function issueLoginResult(req: any, res: any, user: any, clientId: string 
   });
 
   setRefreshCookie(req, res, refreshToken);
+  if (!clientId) {
+    setConsoleSessionCookie(req, res, accessToken);
+  }
   return res.json({
     accessToken,
     refreshToken,

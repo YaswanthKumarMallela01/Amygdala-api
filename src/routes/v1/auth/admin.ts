@@ -3,7 +3,7 @@ import { z } from 'zod';
 import ExcelJS from 'exceljs';
 import { authMiddleware } from '../../../middleware/auth';
 import { validate } from '../../../middleware/validate';
-import { query } from '../../../db/client';
+import { query, withTransaction } from '../../../db/client';
 import { logger } from '../../../utils/logger';
 import { recordAuditEvent } from '../../../services/audit.service';
 import { getUserKeyQuota, UUID_REGEX, isMissingColumnError } from '../../../utils/key-quota';
@@ -326,18 +326,21 @@ router.delete('/users/:targetUserId', async (req, res) => {
     const oauthRes = await query('SELECT DISTINCT provider FROM oauth_identities WHERE user_id = $1', [targetUserId]);
     const providers = oauthRes.rows.map((r: any) => String(r.provider));
 
-    // past_users table is managed by SQL migrations (016_phase5_consolidate_schema.sql)
-    await query(
-      `INSERT INTO past_users (
-         original_user_id, client_id, email, name, email_verified, had_mfa,
-         oauth_providers, original_created_at, deletion_reason, deleted_from_origin
-       )
-       VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, 'admin_removed', 'amygdala-admin')`,
-      [user.id, user.email, user.name || null, !!user.email_verified, !!user.had_mfa, providers, user.created_at || null]
-    );
-
-    await revokeAllUserTokens(targetUserId);
-    await query('DELETE FROM users WHERE id = $1 AND client_id IS NULL', [targetUserId]);
+    // Atomically archive platform user, revoke sessions, and delete active user record
+    await withTransaction(async (client) => {
+      await client.query(
+        `INSERT INTO past_users (
+           original_user_id, client_id, email, name, email_verified, had_mfa,
+           oauth_providers, original_created_at, deletion_reason, deleted_from_origin
+         )
+         VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, 'admin_removed', 'amygdala-admin')`,
+        [user.id, user.email, user.name || null, !!user.email_verified, !!user.had_mfa, providers, user.created_at || null]
+      );
+      await client.query('UPDATE refresh_tokens SET revoked = true WHERE user_id = $1', [targetUserId]);
+      await client.query('UPDATE users SET tokens_revoked_at = now() WHERE id = $1', [targetUserId]);
+      await client.query('DELETE FROM users WHERE id = $1 AND client_id IS NULL', [targetUserId]);
+    });
+    await revokeAllUserTokens(targetUserId).catch(() => {});
 
     logger.info({ ownerId, targetUserId }, 'Platform user archived to past_users by owner');
     res.json({ message: 'User moved to Past Users archive and active sessions revoked.' });

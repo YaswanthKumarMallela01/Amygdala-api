@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { authenticator } from 'otplib';
 import QRCode from 'qrcode';
 import { authMiddleware } from '../../../../middleware/auth';
-import { query } from '../../../../db/client';
+import { query, withTransaction } from '../../../../db/client';
 import { verifyPassword } from '../../../../services/password.service';
 import {
   encryptMfaSecret,
@@ -192,17 +192,19 @@ router.delete('/', authMiddleware, async (req, res) => {
       });
     }
 
-    await query(
-      `UPDATE users
-       SET mfa_secret = NULL,
-           mfa_pending_secret = NULL,
-           mfa_last_verified_step = NULL,
-           mfa_enabled_at = NULL,
-           updated_at = now()
-       WHERE id = $1`,
-      [req.user.sub]
-    );
-    await query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [req.user.sub]);
+    await withTransaction(async (client) => {
+      await client.query(
+        `UPDATE users
+         SET mfa_secret = NULL,
+             mfa_pending_secret = NULL,
+             mfa_last_verified_step = NULL,
+             mfa_enabled_at = NULL,
+             updated_at = now()
+         WHERE id = $1`,
+        [req.user!.sub]
+      );
+      await client.query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [req.user!.sub]);
+    });
     await recordAuditEvent({
       req,
       eventType: 'mfa.disabled',

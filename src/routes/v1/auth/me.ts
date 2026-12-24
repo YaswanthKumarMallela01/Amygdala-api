@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { authMiddleware } from '../../../middleware/auth';
 import { validate } from '../../../middleware/validate';
-import { query } from '../../../db/client';
+import { query, withTransaction } from '../../../db/client';
 import { revokeAllUserTokens } from '../../../services/token.service';
-import { clearRefreshCookie } from '../../../utils/cookies';
+import { clearRefreshCookie, clearConsoleSessionCookie } from '../../../utils/cookies';
 import {
   ensureCustomFieldsSchema,
   getClientCustomFields,
@@ -147,33 +147,36 @@ router.delete('/', authMiddleware, async (req, res) => {
         ? req.body.reason.trim().slice(0, 200)
         : 'user_requested';
 
-    // Retain email metadata permanently in past_users (schema managed by migrations)
-    await query(
-      `INSERT INTO past_users (
-         original_user_id, client_id, email, name, email_verified, had_mfa,
-         oauth_providers, original_created_at, deletion_reason, deleted_from_origin, custom_data
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)`,
-      [
-        user.id,
-        user.client_id || req.apiClient?.id || null,
-        user.email,
-        user.name || null,
-        !!user.email_verified,
-        !!user.had_mfa,
-        providers,
-        user.created_at || null,
-        reason,
-        origin,
-        JSON.stringify(parseCustomDataObject(user.custom_data)),
-      ]
-    );
-
-    // Revoke all refresh tokens and remove active login credentials
-    await revokeAllUserTokens(userId);
-    await query('DELETE FROM users WHERE id = $1', [userId]);
+    // Atomically archive email metadata into past_users, revoke tokens, and delete active user
+    await withTransaction(async (client) => {
+      await client.query(
+        `INSERT INTO past_users (
+           original_user_id, client_id, email, name, email_verified, had_mfa,
+           oauth_providers, original_created_at, deletion_reason, deleted_from_origin, custom_data
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)`,
+        [
+          user.id,
+          user.client_id || req.apiClient?.id || null,
+          user.email,
+          user.name || null,
+          !!user.email_verified,
+          !!user.had_mfa,
+          providers,
+          user.created_at || null,
+          reason,
+          origin,
+          JSON.stringify(parseCustomDataObject(user.custom_data)),
+        ]
+      );
+      await client.query('UPDATE refresh_tokens SET revoked = true WHERE user_id = $1', [userId]);
+      await client.query('UPDATE users SET tokens_revoked_at = now() WHERE id = $1', [userId]);
+      await client.query('DELETE FROM users WHERE id = $1', [userId]);
+    });
+    await revokeAllUserTokens(userId).catch(() => {});
 
     clearRefreshCookie(req, res);
+    clearConsoleSessionCookie(req, res);
     logger.info({ userId, clientId: user.client_id, retainedEmail: true }, 'User archived to past_users and active account removed');
     res.json({
       message: 'Account deleted and moved to Past Users archive. Active credentials and sessions have been revoked.',

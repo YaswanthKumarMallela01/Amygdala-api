@@ -5,7 +5,7 @@ import { authenticator } from 'otplib';
 import { verifyMfaOrAccessToken, signAccessToken, resolveAudience } from '../../../../services/jwt.service';
 import { createRefreshToken } from '../../../../services/token.service';
 import { getMfaAttempts, incrementMfaAttempts, clearMfaAttempts } from '../../../../services/redis.service';
-import { query } from '../../../../db/client';
+import { query, withTransaction } from '../../../../db/client';
 import { logger } from '../../../../utils/logger';
 import { setRefreshCookie } from '../../../../utils/cookies';
 import { getUserOrEmailBlockStatus, sendBlockedResponse } from '../../../../services/block.service';
@@ -158,23 +158,25 @@ router.post('/', validate(bodySchema), async (req, res) => {
       if (user.mfa_pending_secret) {
         const encryptedActive = encryptMfaSecret(secret);
         const batch = generateRecoveryCodes(10);
-        await query(
-          `UPDATE users
-           SET mfa_secret = $1,
-               mfa_pending_secret = NULL,
-               mfa_enabled_at = now(),
-               mfa_last_verified_step = $2,
-               updated_at = now()
-           WHERE id = $3`,
-          [encryptedActive, result.step, userId]
-        );
-        await query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [userId]);
-        for (const hash of batch.hashes) {
-          await query(
-            'INSERT INTO mfa_recovery_codes (user_id, code_hash) VALUES ($1, $2)',
-            [userId, hash]
+        await withTransaction(async (client) => {
+          await client.query(
+            `UPDATE users
+             SET mfa_secret = $1,
+                 mfa_pending_secret = NULL,
+                 mfa_enabled_at = now(),
+                 mfa_last_verified_step = $2,
+                 updated_at = now()
+             WHERE id = $3`,
+            [encryptedActive, result.step, userId]
           );
-        }
+          await client.query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [userId]);
+          for (const hash of batch.hashes) {
+            await client.query(
+              'INSERT INTO mfa_recovery_codes (user_id, code_hash) VALUES ($1, $2)',
+              [userId, hash]
+            );
+          }
+        });
         await recordAuditEvent({
           req,
           eventType: 'mfa.enabled',

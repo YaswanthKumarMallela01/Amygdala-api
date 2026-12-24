@@ -11,7 +11,7 @@ export function buildGitHubAuthURL(state: string): string {
   return `https://github.com/login/oauth/authorize?${params.toString()}`;
 }
 
-export async function exchangeGitHubCode(code: string): Promise<{ id: string; email: string; login: string; name: string }> {
+export async function exchangeGitHubCode(code: string): Promise<{ id: string; email: string; emailVerified: boolean; login: string; name: string }> {
   try {
     const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
@@ -65,12 +65,16 @@ export async function exchangeGitHubCode(code: string): Promise<{ id: string; em
     }
 
     const emailsData = await emailsResponse.json();
-    const primaryEmail = Array.isArray(emailsData)
-      ? (emailsData.find((e: any) => e.primary && e.verified)?.email ||
-         emailsData.find((e: any) => e.verified)?.email ||
-         emailsData[0]?.email)
+    const verifiedPrimary = Array.isArray(emailsData)
+      ? emailsData.find((e: any) => e.primary && e.verified)
       : undefined;
-    const resolvedEmail = primaryEmail || userData.email;
+    const anyVerified = Array.isArray(emailsData)
+      ? emailsData.find((e: any) => e.verified)
+      : undefined;
+    const unverifiedFallback = Array.isArray(emailsData) ? emailsData[0] : undefined;
+    const resolvedEntry = verifiedPrimary || anyVerified || unverifiedFallback;
+    const resolvedEmail = resolvedEntry?.email || userData.email;
+    const emailVerified = Boolean(verifiedPrimary || anyVerified);
 
     if (!resolvedEmail) {
       throw new Error('GitHub account did not return an email address. Ensure the user:email scope is granted and an email is configured.');
@@ -79,6 +83,7 @@ export async function exchangeGitHubCode(code: string): Promise<{ id: string; em
     return {
       id: userData.id.toString(),
       email: resolvedEmail,
+      emailVerified,
       login: userData.login,
       name: userData.name || userData.login || ''
     };

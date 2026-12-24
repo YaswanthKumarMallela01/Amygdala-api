@@ -4,7 +4,7 @@ import { validate } from '../../../middleware/validate';
 import { revokeRefreshToken } from '../../../services/token.service';
 import { query } from '../../../db/client';
 import { logger } from '../../../utils/logger';
-import { clearRefreshCookie } from '../../../utils/cookies';
+import { clearRefreshCookie, clearConsoleSessionCookie } from '../../../utils/cookies';
 
 const router = Router();
 const bodySchema = z.object({
@@ -25,6 +25,7 @@ router.post('/', validate(bodySchema), async (req, res) => {
     logger.error({ err }, 'Logout error');
   }
   clearRefreshCookie(req, res);
+  clearConsoleSessionCookie(req, res);
   res.status(200).json({ message: 'Logged out successfully' });
 });
 
