@@ -3551,6 +3551,8 @@
     /* High-specificity override so inline color:#e4eeea NEVER turns dark-on-dark inside code blocks */
     html[data-theme="light"] #agentPromptBox,
     html[data-theme="light"] pre#agentPromptBox,
+    html[data-theme="light"] #projectPromptBox,
+    html[data-theme="light"] pre#projectPromptBox,
     html[data-theme="light"] .code-display-box,
     html[data-theme="light"] .code-box-container,
     html[data-theme="light"] .code-block-body,
@@ -4483,8 +4485,8 @@
               </div>
               <div class="cf-builder-box" style="margin-bottom: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
-                  <div style="font-size: 12.5px; font-weight: 700; color: var(--text);">Custom User Profile Columns (Issue #10)</div>
-                  <span style="font-size: 11px; color: var(--text-dim);">Automatically included in the AI Agent Integration Prompt &amp; Excel export</span>
+                  <div style="font-size: 12.5px; font-weight: 700; color: var(--text);">Custom User Profile Columns</div>
+                  <span style="font-size: 11px; color: var(--text-dim);">Updates this project's prompt below &amp; Excel export (Documentation default prompt stays unchanged)</span>
                 </div>
                 <div class="cf-preset-row">
                   <button type="button" class="cf-preset-btn" onclick="addCustomFieldPreset('edit', 'Registration Number', 'text', true)">+ Registration No.</button>
@@ -4537,6 +4539,26 @@
                 <button type="button" class="btn-create-key-primary" id="btnSaveSessionPolicy" style="padding: 8px 16px; font-size: 12.5px;" onclick="saveSessionExpiryPolicy()">Save Policy</button>
               </div>
             </div>
+          </div>
+
+          <!-- Project-Scoped AI Agent Integration Prompt Card (Issue #36) -->
+          <div class="tenant-panel" id="projectPromptCard">
+            <div class="tenant-panel-header" style="flex-wrap: wrap; gap: 10px;">
+              <div>
+                <div class="tenant-panel-title" style="flex-wrap: wrap; gap: 8px;">
+                  <span>🤖 Project Integration Prompt</span>
+                  <span class="tenant-panel-badge" id="projectPromptBadge">No project selected</span>
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                  Generated specifically for this project and its custom columns (including the Google / GitHub OAuth follow-up step). The default prompt in Documentation stays untouched.
+                </div>
+              </div>
+              <button type="button" class="btn-copy-prompt" id="btnCopyProjectPrompt" onclick="copyProjectPrompt()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span id="btnCopyProjectPromptText">Copy Project Prompt</span>
+              </button>
+            </div>
+            <pre id="projectPromptBox" class="code-display-box" style="max-height: 360px; overflow-y: auto; color: #e4eeea; margin: 0; white-space: pre-wrap; word-break: break-word;">Select a project to view its tailored integration prompt.</pre>
           </div>
 
           <!-- Live App Users Panel -->
@@ -5025,7 +5047,7 @@ Content-Type: application/json</div>
             <div class="agent-prompt-callout">
               <div class="agent-prompt-header">
                 <div>
-                  <div style="font-size: 18px; font-weight: 800; color: #e4eeea; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span>🤖 AI Agent Integration Prompt</span><span id="agentPromptProjectBadge" class="badge-production" style="font-size: 11px;">All Projects</span></div>
+                  <div style="font-size: 18px; font-weight: 800; color: #e4eeea; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span>🤖 AI Agent Integration Prompt</span><span id="agentPromptProjectBadge" class="badge-production" style="font-size: 11px;">Default Template</span></div>
                   <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; max-width: 680px; line-height: 1.5;">
                     Add <code style="color: #3e8e7e;">AMYGDALA_API_KEY</code> to your other project's <code>.env</code> file, copy this single prompt, and paste it into Cursor, Claude Code, GitHub Copilot, ChatGPT, or Antigravity to scaffold a complete Amygdala auth integration in one shot.
                   </p>
@@ -5728,7 +5750,8 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
       </div>
 
       <div style="background: rgba(62, 142, 126, 0.1); border: 1px solid rgba(62, 142, 126, 0.3); border-radius: 10px; padding: 11px 14px; font-size: 12.5px; color: #e4eeea; line-height: 1.5;">
-        Make sure to copy your API key now. For your security, you will not be able to see it again.
+        Make sure to copy your API key now. For your security, you will not be able to see it again.<br>
+        <span style="font-size: 11.5px; color: var(--text-muted);">After copying, you'll be taken straight to <strong>Projects</strong> to pick custom columns (optional) and copy this project's integration prompt.</span>
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
@@ -6614,7 +6637,7 @@ export class AmygdalaClient {
       if (type === 'select' && optionsCsv) entry.options = optionsCsv.split(',').map(x => x.trim()).filter(Boolean);
       list.push(entry);
       renderCustomFieldsList(mode);
-      if (mode === 'edit') ensureAgentPromptLoaded();
+      if (mode === 'edit') renderProjectPrompt();
     }
 
     function addCustomFieldFromInput(mode) {
@@ -6636,17 +6659,17 @@ export class AmygdalaClient {
       if (labelEl) labelEl.value = '';
       if (optEl) optEl.value = '';
       renderCustomFieldsList(mode);
-      if (mode === 'edit') ensureAgentPromptLoaded();
+      if (mode === 'edit') renderProjectPrompt();
     }
 
     function removeCustomField(mode, idx) {
       const list = mode === 'create' ? createProjectCustomFields : activeProjectCustomFields;
       list.splice(idx, 1);
       renderCustomFieldsList(mode);
-      if (mode === 'edit') ensureAgentPromptLoaded();
+      if (mode === 'edit') renderProjectPrompt();
     }
 
-    function getActiveAgentPrompt() {
+    function getProjectAgentPrompt() {
       const proj = (typeof allProjects !== 'undefined' && Array.isArray(allProjects))
         ? allProjects.find(p => p.id === (tenantProjectId || selectedProjectId))
         : null;
@@ -6675,19 +6698,52 @@ export class AmygdalaClient {
       return AGENT_INTEGRATION_PROMPT + customSection;
     }
 
+    // Documentation tab ALWAYS renders the untouched static default template
     function ensureAgentPromptLoaded() {
       const box = document.getElementById('agentPromptBox');
+      if (box && box.textContent !== AGENT_INTEGRATION_PROMPT) {
+        box.textContent = AGENT_INTEGRATION_PROMPT;
+      }
+      const badge = document.getElementById('agentPromptProjectBadge');
+      if (badge) badge.textContent = 'Default Template';
+    }
+
+    // Projects section renders the project-specific prompt with custom columns & OAuth follow-up
+    function renderProjectPrompt() {
+      const box = document.getElementById('projectPromptBox');
+      const badge = document.getElementById('projectPromptBadge');
       const proj = (typeof allProjects !== 'undefined' && Array.isArray(allProjects))
         ? allProjects.find(p => p.id === (tenantProjectId || selectedProjectId))
         : null;
-      const badge = document.getElementById('agentPromptProjectBadge');
+      const cfCount = Array.isArray(activeProjectCustomFields) ? activeProjectCustomFields.length : 0;
       if (badge) {
-        const cfCount = activeProjectCustomFields.length;
-        badge.textContent = proj ? (proj.name + (cfCount ? ' · ' + cfCount + ' custom field' + (cfCount === 1 ? '' : 's') : '')) : 'Standard Template';
+        badge.textContent = proj
+          ? (proj.name + (cfCount ? ' · ' + cfCount + ' custom column' + (cfCount === 1 ? '' : 's') : ' · Default Auth'))
+          : 'No project selected';
       }
-      const promptText = getActiveAgentPrompt();
-      if (box && box.textContent !== promptText) {
-        box.textContent = promptText;
+      if (box) {
+        box.textContent = proj
+          ? getProjectAgentPrompt()
+          : 'Select or create a project to view its tailored integration prompt.';
+      }
+    }
+
+    function copyProjectPrompt() {
+      const text = getProjectAgentPrompt();
+      const labelEl = document.getElementById('btnCopyProjectPromptText');
+      const btn = document.getElementById('btnCopyProjectPrompt');
+      const markCopied = () => {
+        if (labelEl) labelEl.innerText = 'Copied Project Prompt!';
+        if (btn) btn.style.background = '#2f7a6b';
+        setTimeout(() => {
+          if (labelEl) labelEl.innerText = 'Copy Project Prompt';
+          if (btn) btn.style.background = '';
+        }, 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+      } else {
+        fallbackCopy(text, markCopied);
       }
     }
 
@@ -6757,9 +6813,9 @@ export class AmygdalaClient {
         }, 2200);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        const activePrompt = getActiveAgentPrompt(); navigator.clipboard.writeText(activePrompt).then(markCopied).catch(() => fallbackCopy(activePrompt, markCopied));
+        navigator.clipboard.writeText(AGENT_INTEGRATION_PROMPT).then(markCopied).catch(() => fallbackCopy(AGENT_INTEGRATION_PROMPT, markCopied));
       } else {
-        fallbackCopy(getActiveAgentPrompt(), markCopied);
+        fallbackCopy(AGENT_INTEGRATION_PROMPT, markCopied);
       }
     }
 
@@ -7336,10 +7392,11 @@ export class AmygdalaClient {
       const mfaResetCb = document.getElementById('requireMfaCheckbox');
       if (mfaResetCb) mfaResetCb.checked = true;
       createProjectCustomFields = [];
+      pendingRevealProjectId = null;
       activeProjectCustomFields = [];
       renderCustomFieldsList('create');
       renderCustomFieldsList('edit');
-      ensureAgentPromptLoaded();
+      renderProjectPrompt();
 
       // Always return navigation to Dashboard (never leave previous account's active tab open)
       document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
@@ -7679,8 +7736,14 @@ export class AmygdalaClient {
         closeCreateKeyModal();
         document.getElementById('newKeyText').innerText = data.apiKey;
         document.getElementById('newKeyReveal').style.display = 'block';
-        openKeyRevealModal(data.apiKey, data.key || { name, allowed_origins: allowedOrigins });
-        loadKeys();
+        const createdKey = data.key || { name, allowed_origins: allowedOrigins };
+        if (createdKey && createdKey.id) {
+          selectedProjectId = createdKey.id;
+          tenantProjectId = createdKey.id;
+          localStorage.setItem('amygdala_active_project_id', createdKey.id);
+        }
+        openKeyRevealModal(data.apiKey, createdKey);
+        await loadKeys();
         if (typeof loadTenantData === 'function') loadTenantData();
       } catch (err) {
         alert(err.message);
@@ -7736,7 +7799,33 @@ export class AmygdalaClient {
       document.body.removeChild(ta);
     }
 
+    let pendingRevealProjectId = null;
+
+    function redirectToRevealedProject() {
+      const targetId = pendingRevealProjectId;
+      pendingRevealProjectId = null;
+      if (!targetId) return;
+      selectedProjectId = targetId;
+      tenantProjectId = targetId;
+      try { localStorage.setItem('amygdala_active_project_id', targetId); } catch (e) {}
+      navigate('projects');
+      setTimeout(() => {
+        if (typeof applySelectedProjectDetails === 'function') applySelectedProjectDetails();
+        if (typeof loadTenantUsers === 'function') loadTenantUsers(false);
+        if (typeof loadTenantSessions === 'function') loadTenantSessions(false);
+        if (typeof loadTenantPastUsers === 'function') loadTenantPastUsers(false);
+        if (typeof loadTenantStats === 'function') loadTenantStats();
+        const promptCard = document.getElementById('projectPromptCard');
+        const customBox = document.getElementById('cfEditList');
+        const scrollTarget = customBox ? (customBox.closest('.tenant-panel') || promptCard) : promptCard;
+        if (scrollTarget && scrollTarget.scrollIntoView) {
+          scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 150);
+    }
+
     function openKeyRevealModal(rawKey, keyMeta) {
+      pendingRevealProjectId = (keyMeta && keyMeta.id) ? keyMeta.id : (selectedProjectId || tenantProjectId || null);
       document.getElementById('revealKeyRaw').innerText = rawKey || '';
       document.getElementById('revealKeyName').innerText = (keyMeta && keyMeta.name) ? keyMeta.name : 'Application Key';
       const prefixSource = (keyMeta && keyMeta.id) ? String(keyMeta.id).substring(0, 8) : (rawKey ? rawKey.substring(0, 8) : '—');
@@ -7757,12 +7846,22 @@ export class AmygdalaClient {
 
     function closeKeyRevealModal() {
       document.getElementById('keyRevealModal').style.display = 'none';
+      if (pendingRevealProjectId) redirectToRevealedProject();
     }
 
     function copyRevealModalKey() {
       const k = document.getElementById('revealKeyRaw').innerText;
       const btn = document.getElementById('btnCopyRevealKey');
-      if (k) copyTextWithFeedback(k, btn, 'Copy to Clipboard');
+      if (k) {
+        copyTextWithFeedback(k, btn, 'Copy to Clipboard');
+        if (btn) btn.innerText = 'Copied! Opening Project...';
+        if (pendingRevealProjectId) {
+          setTimeout(() => {
+            document.getElementById('keyRevealModal').style.display = 'none';
+            redirectToRevealedProject();
+          }, 550);
+        }
+      }
     }
 
     function copyNewKey() {
@@ -7940,7 +8039,7 @@ export class AmygdalaClient {
           if (mfaCb && typeof data.requireMfa === 'boolean') mfaCb.checked = data.requireMfa;
           activeProjectCustomFields = Array.isArray(data.customFields) ? data.customFields.slice() : [];
           renderCustomFieldsList('edit');
-          ensureAgentPromptLoaded();
+          renderProjectPrompt();
         }
       } catch (e) {
         /* suppressed internal error from browser console */
