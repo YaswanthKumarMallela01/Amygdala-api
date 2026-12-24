@@ -3503,6 +3503,117 @@
     html[data-theme="light"] [style*="border-bottom: 1px solid rgba(255,255,255,0.06)"] {
       border-bottom-color: #e6ecea !important;
     }
+
+    /* Issue #34: Fix AI Agent Prompt contrast & pale Documentation headings in Light Mode */
+    html[data-theme="light"] .agent-prompt-callout {
+      background: #ffffff !important;
+      border: 1px solid #d5e2dd !important;
+      box-shadow: 0 4px 16px rgba(15, 30, 27, 0.05) !important;
+      color: #0f1e1b !important;
+    }
+    html[data-theme="light"] .agent-prompt-callout p,
+    html[data-theme="light"] .agent-prompt-callout div[style*="color: var(--text-dim)"] {
+      color: #4b5f5a !important;
+    }
+    html[data-theme="light"] .agent-prompt-callout code,
+    html[data-theme="light"] .step-desc code,
+    html[data-theme="light"] .glass-card-panel p code,
+    html[data-theme="light"] #docTab-endpoints code,
+    html[data-theme="light"] #docTab-errors code {
+      background: #edf4f2 !important;
+      color: #144d42 !important;
+      border: 1px solid #cfe0da !important;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    html[data-theme="light"] .step-title,
+    html[data-theme="light"] .docs-hero-h2,
+    html[data-theme="light"] .docs-hero-card strong,
+    html[data-theme="light"] .glass-card-panel .step-title,
+    html[data-theme="light"] .doc-tab-content strong {
+      color: #0f1e1b !important;
+    }
+    html[data-theme="light"] .step-desc,
+    html[data-theme="light"] .docs-hero-desc {
+      color: #4b5f5a !important;
+    }
+    html[data-theme="light"] .docs-subtab:hover,
+    html[data-theme="light"] .code-tab-btn:hover {
+      background: #edf4f2 !important;
+      color: #0f1e1b !important;
+      border-color: #9ec4b8 !important;
+    }
+    html[data-theme="light"] .code-tab-btn.active {
+      background: #1f6b5c !important;
+      border-color: #1f6b5c !important;
+      color: #ffffff !important;
+    }
+    /* High-specificity override so inline color:#e4eeea NEVER turns dark-on-dark inside code blocks */
+    html[data-theme="light"] #agentPromptBox,
+    html[data-theme="light"] pre#agentPromptBox,
+    html[data-theme="light"] .code-display-box,
+    html[data-theme="light"] .code-box-container,
+    html[data-theme="light"] .code-block-body,
+    html[data-theme="light"] pre.agent-prompt-box {
+      background: #0f171a !important;
+      color: #e8f1ee !important;
+      border-color: #243336 !important;
+    }
+    html[data-theme="light"] .code-display-box code,
+    html[data-theme="light"] .code-box-container code {
+      background: transparent !important;
+      border: none !important;
+      color: inherit !important;
+    }
+    html[data-theme="light"] .code-display-box .tok-kw { color: #93e2cf !important; }
+    html[data-theme="light"] .code-display-box .tok-str,
+    html[data-theme="light"] .code-display-box .tok-prop,
+    html[data-theme="light"] .code-display-box .tok-url,
+    html[data-theme="light"] .code-display-box .tok-fn { color: #b8e3c9 !important; }
+    html[data-theme="light"] .code-display-box .tok-comment { color: #8fb2a6 !important; }
+    html[data-theme="light"] .code-display-box .tok-flag { color: #f6b6a5 !important; }
+    html[data-theme="light"] #docTab-endpoints [style*="background: #0e1013"],
+    html[data-theme="light"] #docTab-errors [style*="background: #0e1013"],
+    html[data-theme="light"] #docTab-jwks [style*="background: #0e1013"] {
+      background: #f8fbfa !important;
+      border-color: #d6e2de !important;
+      color: #0f1e1b !important;
+    }
+    html[data-theme="light"] #docTab-errors [style*="color: #ebb1a3"],
+    html[data-theme="light"] #docTab-endpoints [style*="color: #e0917e"],
+    html[data-theme="light"] #docTab-overview [style*="color: #e0917e"] {
+      color: #b42318 !important;
+    }
+    html[data-theme="light"] #docTab-endpoints [style*="color: #a9cdb8"],
+    html[data-theme="light"] #docTab-overview [style*="color: #d0e6d9"] {
+      color: #165649 !important;
+    }
+    html[data-theme="light"] .method-badge.badge-post { background: #e5f3ee !important; color: #165649 !important; border-color: #b4dbce !important; }
+    html[data-theme="light"] .method-badge.badge-get { background: #e0f2fe !important; color: #075985 !important; border-color: #7dd3fc !important; }
+    html[data-theme="light"] .method-badge.badge-patch { background: #fef3c7 !important; color: #92400e !important; border-color: #fcd34d !important; }
+    html[data-theme="light"] .method-badge.badge-delete { background: #fef1f0 !important; color: #b42318 !important; border-color: #f3bbb7 !important; }
+    html[data-theme="light"] .modal-card label,
+    html[data-theme="light"] .modal-content label {
+      color: #314742 !important;
+    }
+    html[data-theme="light"] .modal-card button[aria-label="Close"] {
+      color: #4b5f5a !important;
+    }
+    html[data-theme="light"] .cf-chip {
+      background: #f2f7f5 !important;
+      border-color: #cbdcd6 !important;
+      color: #0f1e1b !important;
+    }
+    html[data-theme="light"] .cf-preset-btn {
+      background: #ffffff !important;
+      border-color: #cbdcd6 !important;
+      color: #1b3832 !important;
+    }
+    html[data-theme="light"] .cf-preset-btn:hover {
+      background: #e5f3ee !important;
+      border-color: #1f6b5c !important;
+      color: #0f3f35 !important;
+    }
   </style>
 </head>
 <body>
