@@ -84,7 +84,7 @@ declare global {
   namespace Express {
     interface Request {
       apiClient?: ApiClient;
-      user?: { sub: string; email: string; name?: string; mfa_verified?: boolean; sid?: string };
+      user?: { sub: string; email: string; name?: string; mfa_verified?: boolean; sid?: string; iat?: number };
       userProfile?: {
         id: string;
         email: string;

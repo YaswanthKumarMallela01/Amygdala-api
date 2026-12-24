@@ -175,6 +175,7 @@ export const authMiddleware: RequestHandler = async (req: Request, res: Response
       name: decoded.name ?? userRow.name ?? undefined,
       mfa_verified: decoded.mfa_verified,
       sid: decoded.sid,
+      iat: typeof decoded.iat === 'number' ? decoded.iat : undefined,
     };
     const projectDefs = getProjectCustomFields(req.apiClient?.custom_fields);
     const customData = parseCustomDataObject(userRow.custom_data);

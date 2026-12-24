@@ -9,6 +9,11 @@ import { logger } from '../../../../utils/logger';
 import { setRefreshCookie } from '../../../../utils/cookies';
 import { getUserOrEmailBlockStatus, sendBlockedResponse } from '../../../../services/block.service';
 import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../../services/session-policy.service';
+import {
+  encryptMfaSecret,
+  decryptMfaSecret,
+  generateRecoveryCodes,
+} from '../../../../services/mfa-crypto.service';
 
 const router = Router();
 const bodySchema = z.object({
@@ -61,8 +66,11 @@ router.post('/', validate(bodySchema), async (req, res) => {
     }
 
     const userId = decoded.sub;
-    const { rows } = await query('SELECT mfa_secret, email, name, client_id FROM users WHERE id = $1', [userId]);
-    if (rows.length === 0 || !rows[0].mfa_secret) {
+    const { rows } = await query(
+      'SELECT mfa_secret, mfa_pending_secret, email, name, client_id FROM users WHERE id = $1',
+      [userId]
+    );
+    if (rows.length === 0) {
       return res.status(400).json({
         error: 'MFA is not enabled or pending for this account.',
         code: 'MFA_NOT_ENABLED',
@@ -81,16 +89,69 @@ router.post('/', validate(bodySchema), async (req, res) => {
       return sendBlockedResponse(res, blockStatus.reason);
     }
 
-    const isValid = authenticator.verify({ token: code, secret: user.mfa_secret });
+    if (isEnrollment) {
+      const candidateStored = user.mfa_pending_secret || user.mfa_secret;
+      if (!candidateStored) {
+        return res.status(400).json({
+          error: 'MFA is not enabled or pending for this account.',
+          code: 'MFA_NOT_ENABLED',
+        });
+      }
+
+      const secret = decryptMfaSecret(candidateStored);
+      const isValid = authenticator.verify({ token: code, secret });
+      if (!isValid) {
+        return res.status(400).json({
+          error: 'Invalid 6-digit authenticator code. Please try again.',
+          code: 'INVALID_MFA_CODE',
+        });
+      }
+
+      // Confirming a pending enrollment promotes it to active MFA and issues fresh hashed single-use recovery codes
+      if (user.mfa_pending_secret) {
+        const encryptedActive = encryptMfaSecret(secret);
+        const batch = generateRecoveryCodes(10);
+        await query(
+          `UPDATE users
+           SET mfa_secret = $1,
+               mfa_pending_secret = NULL,
+               mfa_enabled_at = now(),
+               mfa_last_verified_step = NULL,
+               updated_at = now()
+           WHERE id = $2`,
+          [encryptedActive, userId]
+        );
+        await query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [userId]);
+        for (const hash of batch.hashes) {
+          await query(
+            'INSERT INTO mfa_recovery_codes (user_id, code_hash) VALUES ($1, $2)',
+            [userId, hash]
+          );
+        }
+        return res.json({
+          message: 'MFA enabled successfully',
+          mfaEnabled: true,
+          recoveryCodes: batch.plaintext,
+        });
+      }
+
+      return res.json({ message: 'MFA enabled successfully', mfaEnabled: true });
+    }
+
+    if (!user.mfa_secret) {
+      return res.status(400).json({
+        error: 'MFA is not enabled or pending for this account.',
+        code: 'MFA_NOT_ENABLED',
+      });
+    }
+
+    const secret = decryptMfaSecret(user.mfa_secret);
+    const isValid = authenticator.verify({ token: code, secret });
     if (!isValid) {
       return res.status(400).json({
         error: 'Invalid 6-digit authenticator code. Please try again.',
         code: 'INVALID_MFA_CODE',
       });
-    }
-
-    if (isEnrollment) {
-      return res.json({ message: 'MFA enabled successfully', mfaEnabled: true });
     }
 
     const deviceInfo = req.header('user-agent');

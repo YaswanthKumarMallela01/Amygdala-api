@@ -475,10 +475,18 @@ router.post('/:id/users/:targetUserId/disable-mfa', async (req, res) => {
     if (ownership.rows.length === 0) return res.status(403).json({ error: 'Forbidden' });
 
     const updated = await query(
-      'UPDATE users SET mfa_secret = NULL, updated_at = now() WHERE id = $1 AND client_id = $2 RETURNING id, email',
+      `UPDATE users
+       SET mfa_secret = NULL,
+           mfa_pending_secret = NULL,
+           mfa_last_verified_step = NULL,
+           mfa_enabled_at = NULL,
+           updated_at = now()
+       WHERE id = $1 AND client_id = $2
+       RETURNING id, email`,
       [targetUserId, projectId]
     );
     if (updated.rows.length === 0) return res.status(404).json({ error: 'User not found in this project' });
+    await query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [targetUserId]).catch(() => {});
 
     logger.info({ ownerId, projectId, targetUserId }, 'Project user TOTP MFA disabled by project owner');
     res.json({

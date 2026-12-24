@@ -277,10 +277,18 @@ router.post('/users/:targetUserId/disable-mfa', async (req, res) => {
   if (!UUID_REGEX.test(targetUserId)) return res.status(400).json({ error: 'Invalid user ID format' });
   try {
     const updated = await query(
-      'UPDATE users SET mfa_secret = NULL, updated_at = now() WHERE id = $1 AND client_id IS NULL RETURNING id',
+      `UPDATE users
+       SET mfa_secret = NULL,
+           mfa_pending_secret = NULL,
+           mfa_last_verified_step = NULL,
+           mfa_enabled_at = NULL,
+           updated_at = now()
+       WHERE id = $1 AND client_id IS NULL
+       RETURNING id`,
       [targetUserId]
     );
     if (updated.rows.length === 0) return res.status(404).json({ error: 'Platform user not found' });
+    await query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [targetUserId]).catch(() => {});
     logger.info({ ownerId: req.user?.sub, targetUserId }, 'Platform user TOTP MFA disabled by owner');
     res.json({ message: 'Authenticator (TOTP) MFA disabled for this user.', mfaEnabled: false });
   } catch (err) {
