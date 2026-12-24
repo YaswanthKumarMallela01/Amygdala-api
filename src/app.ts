@@ -13,6 +13,7 @@ import { hashToken } from './utils/crypto';
 import { getProjectCustomFields } from './services/custom-fields.service';
 import { getJWKS } from './services/jwt.service';
 import { buildAuthorizationServerMetadata } from './services/oauth21.service';
+import { isRedirectOriginAllowed, shouldAllowDevLocalhost } from './utils/origins';
 import authRouter from './routes/v1/auth';
 import oauthRouter from './routes/oauth';
 
@@ -264,41 +265,12 @@ app.get('/demo', serveClientApp);
 app.get('/sample-client', serveClientApp);
 app.get('/index.html', serveClientApp);
 
-// Helper to check if an origin is allowed for a given api_clients row
+// Helper to check if an origin is strictly allowed for a given api_clients row (no substring/wildcard redirects)
 function isOriginAllowedForClient(origin: string, allowedOrigins: string[] = []): boolean {
-  if (!origin) return false;
-  let parsed: URL;
-  try {
-    parsed = new URL(origin);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
-  } catch {
-    return false;
-  }
-  const normalizedTarget = parsed.origin.toLowerCase();
-  const normalizedAllowed = allowedOrigins.map((entry) => {
-    const trimmed = String(entry || '').trim();
-    if (trimmed === '*') return '*';
-    try {
-      return new URL(trimmed).origin.toLowerCase();
-    } catch {
-      return trimmed.replace(/\/$/, '').toLowerCase();
-    }
+  return isRedirectOriginAllowed(origin, allowedOrigins, {
+    appOrigin: env.APP_BASE_URL,
+    allowDevLocalhost: shouldAllowDevLocalhost(),
   });
-  if (normalizedAllowed.includes('*') || normalizedAllowed.includes(normalizedTarget)) return true;
-  try {
-    const appOrigin = new URL(env.APP_BASE_URL).origin.toLowerCase();
-    if (
-      normalizedTarget === appOrigin ||
-      parsed.hostname === 'localhost' ||
-      parsed.hostname === '127.0.0.1' ||
-      parsed.hostname.endsWith('.onrender.com')
-    ) {
-      return true;
-    }
-  } catch {
-    return false;
-  }
-  return false;
 }
 
 // Drop-in cross-origin helper script for zero-config hosted Cloudflare Turnstile on ANY website

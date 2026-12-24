@@ -3,6 +3,7 @@ import { query } from '../db/client';
 import { hashToken } from '../utils/crypto';
 import { logger } from '../utils/logger';
 import { env } from '../config/env';
+import { isExactOriginAllowed, parseHttpOrigin, shouldAllowDevLocalhost } from '../utils/origins';
 
 const DB_UNAVAILABLE_CODES = new Set([
   'ENOTFOUND',
@@ -40,18 +41,11 @@ function isBrowserOAuthInit(req: Request): boolean {
   );
 }
 
-function isAllowedConsoleOrigin(origin: string): boolean {
-  try {
-    const parsed = new URL(origin);
-    const appOrigin = new URL(env.APP_BASE_URL).origin;
-    return (
-      parsed.origin === appOrigin ||
-      parsed.hostname === 'localhost' ||
-      parsed.hostname === '127.0.0.1'
-    );
-  } catch {
-    return false;
-  }
+function isAllowedConsoleOrigin(rawOrigin: string): boolean {
+  return isExactOriginAllowed(rawOrigin, [], {
+    appOrigin: env.APP_BASE_URL,
+    allowDevLocalhost: shouldAllowDevLocalhost(),
+  });
 }
 
 function handleMiddlewareError(err: any, req: Request, res: Response, context: string) {
@@ -69,14 +63,28 @@ function handleMiddlewareError(err: any, req: Request, res: Response, context: s
   return res.status(dbDown ? 503 : 500).json({ error: message });
 }
 
-export async function apiKeyMiddleware(req: Request, res: Response, next: NextFunction) {
-  // Handle CORS preflight OPTIONS requests immediately
-  if (req.method === 'OPTIONS') {
-    const origin = req.header('Origin') || '*';
-    res.setHeader('Access-Control-Allow-Origin', origin);
+function applyCorsHeaders(res: Response, origin: string, allowCredentials: boolean, headers: string) {
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
+  if (allowCredentials) {
     res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  }
+  res.setHeader('Access-Control-Allow-Headers', headers);
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+}
+
+export async function apiKeyMiddleware(req: Request, res: Response, next: NextFunction) {
+  // Handle CORS preflight without blindly reflecting arbitrary origins with credentials
+  if (req.method === 'OPTIONS') {
+    const reqOrigin = parseHttpOrigin(req.header('Origin'));
+    if (reqOrigin && isAllowedConsoleOrigin(reqOrigin)) {
+      applyCorsHeaders(res, reqOrigin, true, 'Content-Type, Authorization, x-api-key');
+    } else {
+      // Non-credentialed preflight: actual request checks per-client allowed_origins precisely
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Vary', 'Origin');
+    }
     return res.status(204).end();
   }
 
@@ -89,12 +97,14 @@ export async function apiKeyMiddleware(req: Request, res: Response, next: NextFu
     return next();
   }
 
+  // Allow query-string API key only on top-level browser GET OAuth initiation redirects
+  const allowQueryKey = req.method === 'GET' && (req.path.includes('/oauth/google') || req.path.includes('/oauth/github'));
   const apiKey =
     req.header('x-api-key') ||
-    (req.query['x-api-key'] as string) ||
-    (req.query['apiKey'] as string) ||
-    (req.query['api_key'] as string);
-  
+    (allowQueryKey
+      ? ((req.query['x-api-key'] as string) || (req.query['apiKey'] as string) || (req.query['api_key'] as string))
+      : undefined);
+
   if (!apiKey) {
     return res.status(401).json({ error: 'Missing API key' });
   }
@@ -102,31 +112,29 @@ export async function apiKeyMiddleware(req: Request, res: Response, next: NextFu
   try {
     const hash = hashToken(apiKey);
     const result = await query('SELECT * FROM api_clients WHERE api_key_hash = $1', [hash]);
-    
+
     if (result.rows.length === 0) {
       return res.status(401).json({ error: 'Invalid API key' });
     }
-    
+
     const client = result.rows[0];
     req.apiClient = client;
 
-    const origin = req.header('Origin');
-    if (origin) {
-      const isAllowed =
-        client.allowed_origins.includes('*') ||
-        client.allowed_origins.includes(origin) ||
-        origin.includes('localhost') ||
-        origin.includes('127.0.0.1') ||
-        origin.includes('onrender.com');
-
-      if (isAllowed) {
-        res.setHeader('Access-Control-Allow-Origin', origin);
-        res.setHeader('Access-Control-Allow-Credentials', 'true');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    const rawOrigin = req.header('Origin');
+    if (rawOrigin) {
+      const normalized = parseHttpOrigin(rawOrigin);
+      const exactAllowed = isExactOriginAllowed(normalized, client.allowed_origins || [], {
+        appOrigin: env.APP_BASE_URL,
+        allowDevLocalhost: shouldAllowDevLocalhost(),
+      });
+      if (exactAllowed && normalized) {
+        applyCorsHeaders(res, normalized, true, 'Content-Type, Authorization, x-api-key');
+      } else if (Array.isArray(client.allowed_origins) && client.allowed_origins.includes('*')) {
+        // Never combine wildcard CORS with Access-Control-Allow-Credentials: true
+        applyCorsHeaders(res, '*', false, 'Content-Type, Authorization, x-api-key');
       }
     }
-    
+
     next();
   } catch (error) {
     return handleMiddlewareError(error, req, res, 'API key verification error');
@@ -134,26 +142,30 @@ export async function apiKeyMiddleware(req: Request, res: Response, next: NextFu
 }
 
 export async function consoleAuthMiddleware(req: Request, res: Response, next: NextFunction) {
-  const origin = req.header('Origin');
+  const rawOrigin = req.header('Origin');
+  const rawReferer = req.header('Referer');
+  const isStateChanging = req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE';
+
   if (req.method === 'OPTIONS') {
-    if (origin && isAllowedConsoleOrigin(origin)) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Credentials', 'true');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    const normalized = parseHttpOrigin(rawOrigin);
+    if (normalized && isAllowedConsoleOrigin(normalized)) {
+      applyCorsHeaders(res, normalized, true, 'Content-Type, Authorization');
     }
     return res.status(204).end();
   }
 
-  if (origin && !isAllowedConsoleOrigin(origin)) {
-    return res.status(403).json({ error: 'Origin not allowed for console endpoint' });
-  }
-
-  if (origin) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  if (rawOrigin) {
+    const normalized = parseHttpOrigin(rawOrigin);
+    if (!normalized || !isAllowedConsoleOrigin(normalized)) {
+      return res.status(403).json({ error: 'Origin not allowed for console endpoint', code: 'ORIGIN_NOT_ALLOWED' });
+    }
+    applyCorsHeaders(res, normalized, true, 'Content-Type, Authorization');
+  } else if (isStateChanging && rawReferer) {
+    // Reject cross-site state-changing requests sent with a foreign Referer and no Origin header
+    const refOrigin = parseHttpOrigin(rawReferer);
+    if (!refOrigin || !isAllowedConsoleOrigin(refOrigin)) {
+      return res.status(403).json({ error: 'Referer origin not allowed for console endpoint', code: 'ORIGIN_NOT_ALLOWED' });
+    }
   }
 
   // Resolve MASTER_API_KEY strictly server-side so no API key is ever shipped to frontend HTML/JS.

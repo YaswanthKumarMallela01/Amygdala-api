@@ -25,8 +25,9 @@ export async function getUserKeyQuota(
   const user = userResult.rows[0];
   const isUnlimited =
     !!user &&
-    isUnlimitedKeyEmail(user.email) &&
-    (user.email_verified === true || user.client_id === null);
+    user.client_id === null &&
+    user.email_verified === true &&
+    isUnlimitedKeyEmail(user.email);
 
   return isUnlimited
     ? { unlimited: true, limit: null }
