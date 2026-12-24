@@ -4,6 +4,7 @@ import { validate } from '../../../../middleware/validate';
 import { authenticator } from 'otplib';
 import { verifyMfaOrAccessToken, signAccessToken, resolveAudience } from '../../../../services/jwt.service';
 import { createRefreshToken } from '../../../../services/token.service';
+import { getMfaAttempts, incrementMfaAttempts, clearMfaAttempts } from '../../../../services/redis.service';
 import { query } from '../../../../db/client';
 import { logger } from '../../../../utils/logger';
 import { setRefreshCookie } from '../../../../utils/cookies';
@@ -12,18 +13,35 @@ import { getClientSessionTtlMinutes, createTenantLoginSession } from '../../../.
 import {
   encryptMfaSecret,
   decryptMfaSecret,
+  isEncryptedMfaSecret,
   generateRecoveryCodes,
+  hashRecoveryCode,
 } from '../../../../services/mfa-crypto.service';
 
 const router = Router();
+const MAX_MFA_ATTEMPTS_PER_ACCOUNT = 5;
+
 const bodySchema = z.object({
-  code: z.string().trim().regex(/^\d{6}$/, 'Verification code must be 6 digits'),
+  code: z.string().trim().regex(/^\d{6}$/, 'Verification code must be 6 digits').optional(),
+  recoveryCode: z.string().trim().min(6, 'Invalid recovery code').optional(),
   mfaToken: z.string().min(10).optional(),
+}).refine((data) => Boolean(data.code || data.recoveryCode), {
+  message: 'Provide either a 6-digit authenticator code or a recoveryCode.',
 });
+
+function verifyTotpWithStep(code: string, secret: string): { valid: boolean; step: number | null } {
+  const delta = authenticator.checkDelta(code, secret);
+  if (delta === null) {
+    return { valid: false, step: null };
+  }
+  const stepSeconds = authenticator.allOptions().step || 30;
+  const currentStep = Math.floor(Date.now() / 1000 / stepSeconds);
+  return { valid: true, step: currentStep + delta };
+}
 
 router.post('/', validate(bodySchema), async (req, res) => {
   try {
-    const { code, mfaToken: bodyToken } = req.body;
+    const { code, recoveryCode, mfaToken: bodyToken } = req.body;
     const authHeader = req.headers.authorization;
     const headerToken = authHeader && authHeader.startsWith('Bearer ')
       ? authHeader.substring(7).trim()
@@ -66,8 +84,18 @@ router.post('/', validate(bodySchema), async (req, res) => {
     }
 
     const userId = decoded.sub;
+
+    // Per-account MFA attempt limit (protects against distributed IP brute force)
+    const attempts = await getMfaAttempts(userId);
+    if (attempts >= MAX_MFA_ATTEMPTS_PER_ACCOUNT) {
+      return res.status(429).json({
+        error: 'Too many failed MFA attempts for this account. Please wait 15 minutes and try again.',
+        code: 'MFA_LOCKED',
+      });
+    }
+
     const { rows } = await query(
-      'SELECT mfa_secret, mfa_pending_secret, email, name, client_id FROM users WHERE id = $1',
+      'SELECT mfa_secret, mfa_pending_secret, mfa_last_verified_step, email, name, client_id FROM users WHERE id = $1',
       [userId]
     );
     if (rows.length === 0) {
@@ -90,6 +118,13 @@ router.post('/', validate(bodySchema), async (req, res) => {
     }
 
     if (isEnrollment) {
+      if (!code) {
+        return res.status(400).json({
+          error: 'A 6-digit authenticator code is required to confirm MFA enrollment.',
+          code: 'INVALID_MFA_CODE',
+        });
+      }
+
       const candidateStored = user.mfa_pending_secret || user.mfa_secret;
       if (!candidateStored) {
         return res.status(400).json({
@@ -99,13 +134,16 @@ router.post('/', validate(bodySchema), async (req, res) => {
       }
 
       const secret = decryptMfaSecret(candidateStored);
-      const isValid = authenticator.verify({ token: code, secret });
-      if (!isValid) {
+      const result = verifyTotpWithStep(code, secret);
+      if (!result.valid || result.step === null) {
+        await incrementMfaAttempts(userId);
         return res.status(400).json({
           error: 'Invalid 6-digit authenticator code. Please try again.',
           code: 'INVALID_MFA_CODE',
         });
       }
+
+      await clearMfaAttempts(userId);
 
       // Confirming a pending enrollment promotes it to active MFA and issues fresh hashed single-use recovery codes
       if (user.mfa_pending_secret) {
@@ -116,10 +154,10 @@ router.post('/', validate(bodySchema), async (req, res) => {
            SET mfa_secret = $1,
                mfa_pending_secret = NULL,
                mfa_enabled_at = now(),
-               mfa_last_verified_step = NULL,
+               mfa_last_verified_step = $2,
                updated_at = now()
-           WHERE id = $2`,
-          [encryptedActive, userId]
+           WHERE id = $3`,
+          [encryptedActive, result.step, userId]
         );
         await query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [userId]);
         for (const hash of batch.hashes) {
@@ -145,14 +183,95 @@ router.post('/', validate(bodySchema), async (req, res) => {
       });
     }
 
-    const secret = decryptMfaSecret(user.mfa_secret);
-    const isValid = authenticator.verify({ token: code, secret });
-    if (!isValid) {
-      return res.status(400).json({
-        error: 'Invalid 6-digit authenticator code. Please try again.',
-        code: 'INVALID_MFA_CODE',
-      });
+    let usedRecoveryCode = false;
+    let verifiedStep: number | null = null;
+
+    if (recoveryCode) {
+      const codeHash = hashRecoveryCode(recoveryCode);
+      const consumedRecovery = await query(
+        `UPDATE mfa_recovery_codes
+         SET used_at = now()
+         WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL
+         RETURNING id`,
+        [userId, codeHash]
+      );
+      if (consumedRecovery.rows.length === 0) {
+        const nextCount = await incrementMfaAttempts(userId);
+        if (nextCount >= MAX_MFA_ATTEMPTS_PER_ACCOUNT) {
+          return res.status(429).json({
+            error: 'Too many failed MFA attempts for this account. Please wait 15 minutes and try again.',
+            code: 'MFA_LOCKED',
+          });
+        }
+        return res.status(400).json({
+          error: 'Invalid or already used recovery code.',
+          code: 'INVALID_MFA_CODE',
+        });
+      }
+      usedRecoveryCode = true;
+    } else if (code) {
+      const secret = decryptMfaSecret(user.mfa_secret);
+      const result = verifyTotpWithStep(code, secret);
+      if (!result.valid || result.step === null) {
+        const nextCount = await incrementMfaAttempts(userId);
+        if (nextCount >= MAX_MFA_ATTEMPTS_PER_ACCOUNT) {
+          return res.status(429).json({
+            error: 'Too many failed MFA attempts for this account. Please wait 15 minutes and try again.',
+            code: 'MFA_LOCKED',
+          });
+        }
+        return res.status(400).json({
+          error: 'Invalid 6-digit authenticator code. Please try again.',
+          code: 'INVALID_MFA_CODE',
+        });
+      }
+      verifiedStep = result.step;
     }
+
+    // Atomically block TOTP code replay within the same or earlier 30s time step
+    if (!usedRecoveryCode && verifiedStep !== null) {
+      const replayGuard = await query(
+        `UPDATE users
+         SET mfa_last_verified_step = $1,
+             mfa_secret = $2,
+             updated_at = now()
+         WHERE id = $3
+           AND COALESCE(mfa_last_verified_step, -1) < $1
+         RETURNING id`,
+        [
+          verifiedStep,
+          isEncryptedMfaSecret(user.mfa_secret)
+            ? user.mfa_secret
+            : encryptMfaSecret(decryptMfaSecret(user.mfa_secret)),
+          userId,
+        ]
+      );
+      if (replayGuard.rows.length === 0) {
+        return res.status(400).json({
+          error: 'This authenticator code was already used. Please wait for the next 6-digit code.',
+          code: 'INVALID_MFA_CODE',
+        });
+      }
+    }
+
+    // Enforce single-use MFA challenge token (consumed_challenge_jtis)
+    if (decoded.jti) {
+      const consumedJti = await query(
+        `INSERT INTO consumed_challenge_jtis (jti, purpose, user_id, expires_at)
+         VALUES ($1, 'mfa_login', $2, to_timestamp($3))
+         ON CONFLICT (jti) DO NOTHING
+         RETURNING jti`,
+        [decoded.jti, userId, decoded.exp]
+      );
+      if (consumedJti.rows.length === 0) {
+        return res.status(401).json({
+          error: 'This MFA verification challenge has already been used. Please sign in again.',
+          code: 'MFA_TOKEN_ALREADY_USED',
+        });
+      }
+    }
+
+    await clearMfaAttempts(userId);
 
     const deviceInfo = req.header('user-agent');
     const ttlMinutes = await getClientSessionTtlMinutes(effectiveClientId);
@@ -178,6 +297,7 @@ router.post('/', validate(bodySchema), async (req, res) => {
       refreshToken: rawToken,
       expiresAt: expiresAt.toISOString(),
       user: { id: userId, email: user.email, name: user.name || null },
+      ...(usedRecoveryCode ? { recoveryCodeUsed: true } : {}),
     });
   } catch (err) {
     logger.error({ err }, 'MFA verify error');

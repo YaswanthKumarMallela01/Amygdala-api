@@ -97,3 +97,37 @@ export async function getUserTokensRevokedAfter(userId: string): Promise<number 
   }
 }
 
+const MFA_ATTEMPT_TTL_SECONDS = 15 * 60;
+
+export async function getMfaAttempts(userId: string): Promise<number> {
+  try {
+    const val = await redis.get(`mfa_attempts:${userId}`);
+    return val ? parseInt(val, 10) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function incrementMfaAttempts(userId: string): Promise<number> {
+  try {
+    const key = `mfa_attempts:${userId}`;
+    const pipeline = redis.pipeline();
+    pipeline.incr(key);
+    pipeline.expire(key, MFA_ATTEMPT_TTL_SECONDS);
+    const res = await pipeline.exec();
+    const count = Number(res?.[0]?.[1] ?? 1);
+    return Number.isFinite(count) ? count : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export async function clearMfaAttempts(userId: string): Promise<void> {
+  try {
+    await redis.del(`mfa_attempts:${userId}`);
+  } catch {
+    // Non-fatal
+  }
+}
+
+
