@@ -18,12 +18,13 @@ import {
   type ResolvedOAuthClient,
 } from '../services/oauth21.service';
 import { recordAuditEvent } from '../services/audit.service';
+import { fetchCimdDocument } from '../services/cimd.service';
 import { logger } from '../utils/logger';
 
 // Optional hook filled by Phase 7.11 (cimd.service.ts)
 export type ClientResolverFn = (clientId: string) => Promise<ResolvedOAuthClient | null>;
 
-let cimdResolver: ClientResolverFn | null = null;
+let cimdResolver: ClientResolverFn | null = (clientId) => fetchCimdDocument(clientId);
 export function registerCimdResolver(fn: ClientResolverFn): void {
   cimdResolver = fn;
 }
