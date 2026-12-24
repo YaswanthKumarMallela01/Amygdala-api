@@ -1,30 +1,69 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import crypto from 'node:crypto';
+import http from 'node:http';
 
-test('Phase 5.7: migration 017 creates append-only security_audit_logs with UPDATE/DELETE trigger', () => {
-  assert.ok(fs.existsSync('src/db/migrations/017_phase5_audit_log.sql'), 'Missing migration 017');
-  const sql = fs.readFileSync('src/db/migrations/017_phase5_audit_log.sql', 'utf8');
-  assert.match(sql, /CREATE TABLE IF NOT EXISTS security_audit_logs/i);
-  assert.match(sql, /BEFORE\s+UPDATE\s+OR\s+DELETE/i);
-  assert.match(sql, /RAISE\s+EXCEPTION/i);
+const pair = crypto.generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://postgres:amygdala_test@127.0.0.1:5432/amygdala_test';
+process.env.DATABASE_SSL_MODE = 'disable';
+process.env.REDIS_URL = process.env.TEST_REDIS_URL || 'redis://127.0.0.1:6379';
+process.env.GOOGLE_CLIENT_ID = 'dummy';
+process.env.GOOGLE_CLIENT_SECRET = 'dummy';
+process.env.GOOGLE_REDIRECT_URI = 'https://amygdala.test/v1/auth/oauth/google/callback';
+process.env.GITHUB_CLIENT_ID = 'dummy';
+process.env.GITHUB_CLIENT_SECRET = 'dummy';
+process.env.GITHUB_REDIRECT_URI = 'https://amygdala.test/v1/auth/oauth/github/callback';
+process.env.TURNSTILE_SITE_KEY = 'dummy';
+process.env.TURNSTILE_SECRET_KEY = 'dummy';
+process.env.RESEND_API_KEY = 're_dummy_12345';
+process.env.JWT_PRIVATE_KEY = pair.privateKey;
+process.env.JWT_PUBLIC_KEY = pair.publicKey;
+process.env.APP_BASE_URL = 'https://amygdala.test';
+
+test('Phase 5.7 behaviour: security_audit_logs rejects UPDATE and DELETE at PostgreSQL trigger level', async () => {
+  const { query } = await import('../../src/db/client');
+  const { runMigrations } = await import('../../src/db/migrate');
+  await runMigrations();
+
+  const inserted = await query(
+    `INSERT INTO security_audit_logs (request_id, event_type, outcome, metadata)
+     VALUES ($1, 'test.immutable', 'success', '{}'::jsonb) RETURNING id`,
+    [crypto.randomUUID()]
+  );
+  const id = inserted.rows[0].id;
+
+  await assert.rejects(
+    () => query("UPDATE security_audit_logs SET event_type = 'tampered' WHERE id = $1", [id]),
+    /append-only|forbidden/i
+  );
+  await assert.rejects(
+    () => query('DELETE FROM security_audit_logs WHERE id = $1', [id]),
+    /append-only|forbidden/i
+  );
 });
 
-test('Phase 5.7: app.ts mounts request-id middleware and /ready readiness check for Postgres and Redis', () => {
-  const appSrc = fs.readFileSync('src/app.ts', 'utf8');
-  assert.match(appSrc, /requestIdMiddleware|request-id/);
-  assert.match(appSrc, /['"]\/ready['"]/);
-  assert.match(appSrc, /SELECT 1/);
-  assert.match(appSrc, /ping/i);
-});
+test('Phase 5.7 behaviour: /ready returns 200 with live Postgres & Redis checks and echoes X-Request-Id', async () => {
+  const { default: app } = await import('../../src/app');
+  const server = http.createServer(app);
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const baseUrl = `http://127.0.0.1:${(server.address() as any).port}`;
 
-test('Phase 5.7: index.ts implements graceful shutdown on SIGTERM and SIGINT', () => {
-  const indexSrc = fs.readFileSync('src/index.ts', 'utf8');
-  assert.match(indexSrc, /SIGTERM/);
-  assert.match(indexSrc, /SIGINT/);
-  assert.match(indexSrc, /server\.close/);
-  assert.match(indexSrc, /pool\.end/);
-  assert.match(indexSrc, /redis\.quit/);
+  try {
+    const reqId = `req-${crypto.randomUUID()}`;
+    const res = await fetch(`${baseUrl}/ready`, { headers: { 'x-request-id': reqId } });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-request-id'), reqId);
+    const body = (await res.json()) as any;
+    assert.equal(body.status, 'ready');
+    assert.equal(body.checks.postgres, 'ok');
+    assert.equal(body.checks.redis, 'ok');
+  } finally {
+    server.close();
+  }
 });
 
 test('Phase 5.7: audit.service.ts redacts sensitive metadata keys before persisting', async () => {

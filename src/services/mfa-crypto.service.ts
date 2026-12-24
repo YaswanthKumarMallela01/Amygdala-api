@@ -63,8 +63,8 @@ export function isEncryptedMfaSecret(value: string): boolean {
   return typeof value === 'string' && value.startsWith(CIPHER_PREFIX);
 }
 
-export function encryptMfaSecret(plaintext: string): string {
-  const key = deriveEncryptionKey();
+export function encryptMfaSecret(plaintext: string, keyOverride?: Buffer): string {
+  const key = keyOverride || deriveEncryptionKey();
   const iv = crypto.randomBytes(IV_BYTES);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
@@ -72,7 +72,7 @@ export function encryptMfaSecret(plaintext: string): string {
   return `${CIPHER_PREFIX}${iv.toString('base64url')}:${authTag.toString('base64url')}:${ciphertext.toString('base64url')}`;
 }
 
-export function decryptMfaSecret(stored: string): string {
+export function decryptMfaSecret(stored: string, keyOverride?: Buffer): string {
   if (!isEncryptedMfaSecret(stored)) {
     // Legacy plaintext secret compatibility for existing rows created before Phase 5.4
     return stored;
@@ -89,7 +89,7 @@ export function decryptMfaSecret(stored: string): string {
   if (iv.length !== IV_BYTES || authTag.length !== 16) {
     throw new Error('Invalid encrypted MFA secret envelope');
   }
-  const key = deriveEncryptionKey();
+  const key = keyOverride || deriveEncryptionKey();
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
   decipher.setAuthTag(authTag);
   return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
