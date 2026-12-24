@@ -11,7 +11,10 @@ import { query } from './db/client';
 import { redis } from './services/redis.service';
 import { hashToken } from './utils/crypto';
 import { getProjectCustomFields } from './services/custom-fields.service';
+import { getJWKS } from './services/jwt.service';
+import { buildAuthorizationServerMetadata } from './services/oauth21.service';
 import authRouter from './routes/v1/auth';
+import oauthRouter from './routes/oauth';
 
 import { env } from './config/env';
 
@@ -90,6 +93,15 @@ app.use('/console/auth', noStoreAuthHeaders, consoleAuthMiddleware, authRouter);
 
 // Health check (liveness — no API key required)
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+// RFC 8414 OAuth 2.1 Authorization Server Metadata & root JWKS for MCP clients
+app.get('/.well-known/oauth-authorization-server', (_req, res) => {
+  res.json(buildAuthorizationServerMetadata(env.APP_BASE_URL));
+});
+app.get('/.well-known/jwks.json', (_req, res) => {
+  res.json(getJWKS());
+});
+app.use('/oauth', noStoreAuthHeaders, oauthRouter);
 
 // Readiness check (verifies Postgres and Redis connectivity with short timeout)
 app.get('/ready', async (_req, res) => {
