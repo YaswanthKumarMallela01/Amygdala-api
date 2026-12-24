@@ -203,6 +203,8 @@ See [`.env.example`](.env.example) for the complete template. Never commit real 
 | Variable | Required | Purpose |
 |---|---|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection string (Supabase) |
+| `DATABASE_SSL_MODE` | No | `verify-full` (default: verified TLS), `disable` (local/disposable tests only), or `require-no-verify` (explicit opt-out) |
+| `DATABASE_SSL_CA` | No | Optional CA certificate PEM (`\n`-escaped) for verified PostgreSQL TLS |
 | `REDIS_URL` | Yes | Redis connection string (Upstash) |
 | `APP_BASE_URL` | Yes | Public base URL of your Amygdala instance |
 | `PORT` | No | Server port (default: `3000`) |
@@ -534,12 +536,16 @@ The built-in console (`/` or `/test`) includes:
 |---|---|
 | **Password Hashing** | Argon2id |
 | **Tenant-Bound Access Tokens** | RS256 2048-bit RSA, `typ: "at+jwt"`, `aud` = project ID / `amygdala-console` / MCP `resource`, unique `jti`, `sid` family binding, user `client_id` membership check |
+| **Exact-Origin & Console Auth** | Strict exact-origin matching (no `localhost`/`onrender.com` substring bypasses, no wildcard `*` redirects or credentials), `/console/auth` origin & `Referer` checks, verified-email owner quota |
+| **Verified DB TLS & Transactions** | PostgreSQL TLS certificate verification enabled by default (`DATABASE_SSL_CA` supported); real single-connection `withTransaction()` on multi-step writes; fail-fast `schema_migrations` tracking |
 | **Zero-Downtime Key Rotation** | RFC 7638 JWK thumbprint `kid` derived per key; JWKS publishes active + `JWT_PREVIOUS_PUBLIC_KEYS` during overlap |
-| **Refresh Tokens** | SHA-256 hashed opaque tokens, rotation with family-wide reuse detection |
+| **Atomic Refresh & OAuth State** | Transactional `SELECT ... FOR UPDATE` refresh rotation with family-wide reuse detection; atomic Redis `GETDEL` OAuth `state` consumption |
+| **OAuth MFA & Verified Linking** | Enforces TOTP MFA challenge on Google/GitHub login when enrolled & allowed; refuses auto-linking unverified provider emails to existing accounts |
 | **Hardened TOTP MFA** | AES-256-GCM encrypted secrets at rest (`MFA_ENCRYPTION_KEY`), `mfa_pending_secret` until confirmed, re-auth to replace/disable (`403 REAUTH_REQUIRED`), 10 hashed single-use recovery codes, step replay guard, single-use `mfaToken` `jti`, per-account Redis lockout (`429 MFA_LOCKED`) |
 | **Atomic OTP Verification** | `crypto.randomInt` CSPRNG 6-digit codes, SHA-256 hashed, `timingSafeEqual`, atomic SQL attempt increment & single-use consumption |
 | **Passkeys (WebAuthn)** | `@simplewebauthn/server` v14, per-project `client_id` scoping, atomic expiring single-use challenges, 60s single-use handoff code exchange |
-| **OAuth 2.1 + CIMD (MCP `2026-07-28`)** | Mandatory PKCE `S256`, RFC 8707 `resource` audience binding, RFC 9207 `iss` parameter, SSRF-hardened CIMD fetcher (no redirects, DNS IP blocklist, 64 KiB cap), cascading revocation & RFC 7662 introspection |
+| **OAuth 2.1 + CIMD (MCP `2026-07-28`)** | Mandatory PKCE `S256`, RFC 8707 `resource` audience binding, RFC 9207 `iss` parameter, browser sign-in + CSRF-protected consent (`_csrf` cookie + hidden field, CSP `form-action` scoped strictly to validated callback origin), SSRF-hardened CIMD fetcher, cascading revocation & RFC 7662 introspection |
+| **Security Policy** | See [`SECURITY.md`](SECURITY.md) for vulnerability reporting and full control summary |
 | **Bot Defense & Rate Limiting** | Server-verified Cloudflare Turnstile + Redis sliding window (`100 req / 15 min` global, `20 req / 15 min` auth routes) |
 | **Append-Only Audit Log** | `security_audit_logs` protected by Postgres `BEFORE UPDATE OR DELETE` trigger, recursive secret redaction, `X-Request-Id` correlation |
 | **Zero Runtime DDL** | Schema managed strictly via SQL migrations (`001`–`019`), enforced by automated test |
@@ -552,18 +558,16 @@ The built-in console (`/` or `/test`) includes:
 - **Threat Model (STRIDE):** [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
 - **Load Test Results:** [`docs/LOAD_TEST_RESULTS.md`](docs/LOAD_TEST_RESULTS.md) — 2,000 requests across 4 endpoints at concurrency 25 (`local-express-with-in-memory-redis-shim`, Node `v20.20.1`): **0.00% error rate**, **p50 13.1–29.0 ms**, **p95 16.0–43.4 ms**, **854–1,853 RPS**.
 - **Two-Minute MCP Demo:** [`docs/MCP_DEMO_2MIN.md`](docs/MCP_DEMO_2MIN.md)
-- **Running Tests:**
+- **Running Tests (CI runs automatically via [`.github/workflows/ci.yml`](.github/workflows/ci.yml) with Postgres 16, Redis 7 & Chromium):**
 
 ```bash
-# Run all Phase 5–7 TypeScript tests (32 tests, incl. real-HTTP MCP E2E)
-npx tsx --test tests/phase5/01_tenant_tokens.test.ts tests/phase5/02_key_rotation.test.ts \
-  tests/phase5/03_mfa_enrollment.test.ts tests/phase5/04_totp_security.test.ts \
-  tests/phase5/05_otp_atomic.test.ts tests/phase5/06_no_runtime_ddl.test.ts \
-  tests/phase5/07_operations.test.ts tests/phase6/08_passkeys.test.ts \
-  tests/phase7/10_oauth21.test.ts tests/phase7/11_cimd_ssrf.test.ts \
-  tests/phase7/12_agent_grants.test.ts tests/phase7/13_mcp_e2e.test.ts
+# Runs EVERY test file under tests/ in isolated processes (requires disposable Postgres & Redis)
+TEST_DATABASE_URL="postgres://postgres:amygdala_test@127.0.0.1:5432/amygdala_test" \
+TEST_REDIS_URL="redis://127.0.0.1:6379" \
+DATABASE_SSL_MODE=disable \
+npm test
 
-# Run Python SDK tests (6 tests)
+# Run Python SDK tests
 python -m pytest sdk/python/tests/test_client.py -q
 
 # Re-run load benchmark locally (or set TARGET_URL for staging)
