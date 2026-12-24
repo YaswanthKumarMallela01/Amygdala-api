@@ -1,11 +1,22 @@
 import express, { Router } from 'express';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { query } from '../db/client';
+import { query, withTransaction } from '../db/client';
 import { env } from '../config/env';
 import { hashToken } from '../utils/crypto';
-import { verifyAccessToken, CONSOLE_AUDIENCE, computeKeyId } from '../services/jwt.service';
+import { verifyPassword } from '../services/password.service';
+import { getUserOrEmailBlockStatus } from '../services/block.service';
+import { verifyAccessToken, signAccessToken, CONSOLE_AUDIENCE, computeKeyId } from '../services/jwt.service';
 import {
+  parseCookieHeader,
+  CONSOLE_SESSION_COOKIE_NAME,
+  OAUTH_CSRF_COOKIE_NAME,
+  setConsoleSessionCookie,
+  setOAuthCsrfCookie,
+} from '../utils/cookies';
+import { isExactOriginAllowed, shouldAllowDevLocalhost } from '../utils/origins';
+import {
+  OAUTH_CODE_TTL_SECONDS,
   OAUTH_ACCESS_TOKEN_TTL_SECONDS,
   OAUTH_REFRESH_TOKEN_TTL_SECONDS,
   verifyPkceS256,
@@ -13,7 +24,6 @@ import {
   isValidCanonicalResource,
   appendAuthResponseParams,
   signOAuthAccessToken,
-  createGrantAndAuthCode,
   revokeGrantCascade,
   type ResolvedOAuthClient,
 } from '../services/oauth21.service';
@@ -21,7 +31,6 @@ import { recordAuditEvent } from '../services/audit.service';
 import { fetchCimdDocument } from '../services/cimd.service';
 import { logger } from '../utils/logger';
 
-// Optional hook filled by Phase 7.11 (cimd.service.ts)
 export type ClientResolverFn = (clientId: string) => Promise<ResolvedOAuthClient | null>;
 
 let cimdResolver: ClientResolverFn | null = (clientId) => fetchCimdDocument(clientId);
@@ -53,13 +62,58 @@ function escapeHtml(s: string): string {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] || c));
 }
 
-function extractConsoleUser(req: express.Request): { sub: string; email?: string } | null {
+function csrfEqual(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function getOrCreateCsrfToken(req: express.Request, res: express.Response): string {
+  const cookies = parseCookieHeader(req.headers.cookie);
+  const existing = cookies[OAUTH_CSRF_COOKIE_NAME];
+  if (existing && existing.length >= 24) {
+    return existing;
+  }
+  const fresh = crypto.randomBytes(24).toString('base64url');
+  setOAuthCsrfCookie(req, res, fresh);
+  return fresh;
+}
+
+function verifyBrowserCsrf(req: express.Request): boolean {
+  const cookies = parseCookieHeader(req.headers.cookie);
+  const cookieCsrf = cookies[OAUTH_CSRF_COOKIE_NAME] || '';
+  const bodyCsrf = String(req.body?._csrf || '');
+  if (!csrfEqual(cookieCsrf, bodyCsrf)) return false;
+
+  const origin = req.header('origin');
+  if (origin) {
+    return isExactOriginAllowed(origin, [], {
+      appOrigin: env.APP_BASE_URL,
+      allowDevLocalhost: shouldAllowDevLocalhost(),
+    });
+  }
+  return true;
+}
+
+function extractConsoleUser(req: express.Request): { sub: string; email?: string; viaCookie: boolean } | null {
   const auth = req.header('authorization');
   if (auth && auth.startsWith('Bearer ')) {
     const token = auth.slice(7).trim();
     try {
       const dec = verifyAccessToken(token, { audience: CONSOLE_AUDIENCE });
-      return { sub: dec.sub, email: dec.email };
+      return { sub: dec.sub, email: dec.email, viaCookie: false };
+    } catch {
+      return null;
+    }
+  }
+  const cookies = parseCookieHeader(req.headers.cookie);
+  const cookieToken = cookies[CONSOLE_SESSION_COOKIE_NAME];
+  if (cookieToken) {
+    try {
+      const dec = verifyAccessToken(cookieToken, { audience: CONSOLE_AUDIENCE });
+      return { sub: dec.sub, email: dec.email, viaCookie: true };
     } catch {
       return null;
     }
@@ -67,10 +121,167 @@ function extractConsoleUser(req: express.Request): { sub: string; email?: string
   return null;
 }
 
+function renderSignInPage(params: {
+  client: ResolvedOAuthClient;
+  redirectUri: string;
+  state: string;
+  scopes: string[];
+  resource: string;
+  codeChallenge: string;
+  csrfToken: string;
+  errorMessage?: string;
+}) {
+  const errHtml = params.errorMessage
+    ? `<div class="err">${escapeHtml(params.errorMessage)}</div>`
+    : '';
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign In to Authorize ${escapeHtml(params.client.clientName)} — Amygdala</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#0f172a;font-family:system-ui,sans-serif;padding:24px}.card{max-width:420px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px;box-shadow:0 8px 30px rgba(15,23,42,.08)}h1{font-size:20px;margin:0 0 6px}p{font-size:13.5px;color:#475569;margin:0 0 16px}label{display:block;font-size:12.5px;font-weight:600;margin:10px 0 4px}input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}button{width:100%;margin-top:16px;padding:11px;border-radius:8px;border:0;background:#0f766e;color:#fff;font-weight:600;font-size:14px;cursor:pointer}.err{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:10px;border-radius:8px;font-size:13px;margin-bottom:12px}</style>
+</head><body><div class="card">
+<h1>Sign in to Amygdala</h1>
+<p>Sign in to review and approve access for <strong>${escapeHtml(params.client.clientName)}</strong>.</p>
+${errHtml}
+<form method="POST" action="/oauth/login">
+  <input type="hidden" name="_csrf" value="${escapeHtml(params.csrfToken)}">
+  <input type="hidden" name="client_id" value="${escapeHtml(params.client.clientId)}">
+  <input type="hidden" name="redirect_uri" value="${escapeHtml(params.redirectUri)}">
+  <input type="hidden" name="state" value="${escapeHtml(params.state)}">
+  <input type="hidden" name="scope" value="${escapeHtml(params.scopes.join(' '))}">
+  <input type="hidden" name="resource" value="${escapeHtml(params.resource)}">
+  <input type="hidden" name="code_challenge" value="${escapeHtml(params.codeChallenge)}">
+  <input type="hidden" name="code_challenge_method" value="S256">
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="email" required>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required>
+  <button type="submit">Sign In &amp; Continue</button>
+</form>
+</div></body></html>`;
+}
+
+function renderConsentPage(params: {
+  client: ResolvedOAuthClient;
+  userEmail?: string;
+  redirectUri: string;
+  state: string;
+  scopes: string[];
+  resource: string;
+  codeChallenge: string;
+  csrfToken: string;
+}) {
+  const scopeListHtml = params.scopes.map((s) => `<li><code>${escapeHtml(s)}</code></li>`).join('');
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Authorize ${escapeHtml(params.client.clientName)} — Amygdala</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#0f172a;font-family:system-ui,sans-serif;padding:24px}.card{max-width:440px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px;box-shadow:0 8px 30px rgba(15,23,42,.08)}h1{font-size:20px;margin:0 0 8px}p{font-size:14px;color:#475569;margin:0 0 14px}ul{padding-left:20px;margin:12px 0 20px}li{margin:6px 0}.meta{font-size:12px;color:#64748b;word-break:break-all;background:#f1f5f9;padding:8px 10px;border-radius:8px;margin-bottom:14px}.actions{display:flex;gap:10px}button{flex:1;padding:11px;border-radius:8px;border:0;font-weight:600;cursor:pointer}.approve{background:#0f766e;color:#fff}.deny{background:#e2e8f0;color:#0f172a}</style>
+</head><body><div class="card">
+<h1>Authorize AI Agent</h1>
+<p><strong>${escapeHtml(params.client.clientName)}</strong> requests delegated access${params.userEmail ? ` as <strong>${escapeHtml(params.userEmail)}</strong>` : ''}.</p>
+<div class="meta"><strong>Client:</strong> ${escapeHtml(params.client.clientId)}<br><strong>Resource:</strong> ${escapeHtml(params.resource)}</div>
+<p>Requested permissions:</p><ul>${scopeListHtml}</ul>
+<form method="POST" action="/oauth/authorize" id="consentForm">
+  <input type="hidden" name="_csrf" value="${escapeHtml(params.csrfToken)}">
+  <input type="hidden" name="client_id" value="${escapeHtml(params.client.clientId)}">
+  <input type="hidden" name="redirect_uri" value="${escapeHtml(params.redirectUri)}">
+  <input type="hidden" name="state" value="${escapeHtml(params.state)}">
+  <input type="hidden" name="scope" value="${escapeHtml(params.scopes.join(' '))}">
+  <input type="hidden" name="resource" value="${escapeHtml(params.resource)}">
+  <input type="hidden" name="code_challenge" value="${escapeHtml(params.codeChallenge)}">
+  <input type="hidden" name="code_challenge_method" value="S256">
+  <div class="actions">
+    <button type="submit" name="decision" value="deny" class="deny">Deny</button>
+    <button type="submit" name="decision" value="approve" class="approve">Approve Access</button>
+  </div>
+</form>
+</div></body></html>`;
+}
+
 const router = Router();
 router.use(express.urlencoded({ extended: false }));
 
-// GET /oauth/authorize - Renders consent screen for AI agent / MCP authorization
+// POST /oauth/login - Browser sign-in for OAuth consent flow (CSRF protected, sets HttpOnly cookie)
+router.post('/login', async (req, res) => {
+  const body = req.body || {};
+  if (!verifyBrowserCsrf(req)) {
+    return res.status(403).json({ error: 'Invalid CSRF token', code: 'CSRF_INVALID' });
+  }
+
+  const email = String(body.email || '').trim();
+  const password = String(body.password || '');
+  const clientId = String(body.client_id || '').trim();
+  const redirectUri = String(body.redirect_uri || '').trim();
+  const state = String(body.state || '').trim();
+  const scopeRaw = String(body.scope || 'mcp:tools:list mcp:tools:call').trim();
+  const resource = String(body.resource || '').trim();
+  const codeChallenge = String(body.code_challenge || '').trim();
+  const codeChallengeMethod = String(body.code_challenge_method || '').trim();
+
+  const client = await resolveOAuthClient(clientId).catch(() => null);
+  if (!client || !client.redirectUris.includes(redirectUri) || codeChallengeMethod !== 'S256' || !isValidCanonicalResource(resource)) {
+    return res.status(400).json({ error: 'invalid_request', error_description: 'Invalid OAuth authorization parameters.' });
+  }
+  const scopes = parseRequestedScopes(scopeRaw).filter(
+    (s) => client.allowedScopes.length === 0 || client.allowedScopes.includes(s)
+  );
+  const csrfToken = getOrCreateCsrfToken(req, res);
+
+  const uRes = await query(
+    'SELECT id, email, name, password_hash FROM users WHERE LOWER(email) = LOWER($1) AND client_id IS NULL LIMIT 1',
+    [email]
+  );
+  const user = uRes.rows[0];
+  if (!user || !user.password_hash || !(await verifyPassword(user.password_hash, password))) {
+    return res.status(401).setHeader('Content-Type', 'text/html; charset=utf-8').send(
+      renderSignInPage({
+        client,
+        redirectUri,
+        state,
+        scopes,
+        resource,
+        codeChallenge,
+        csrfToken,
+        errorMessage: 'Invalid email or password.',
+      })
+    );
+  }
+
+  const block = await getUserOrEmailBlockStatus({ userId: user.id, email: user.email, clientId: null });
+  if (block.blocked) {
+    return res.status(403).setHeader('Content-Type', 'text/html; charset=utf-8').send(
+      renderSignInPage({
+        client,
+        redirectUri,
+        state,
+        scopes,
+        resource,
+        codeChallenge,
+        csrfToken,
+        errorMessage: 'This account has been blocked by Amygdala.',
+      })
+    );
+  }
+
+  const accessToken = signAccessToken(
+    { sub: user.id, email: user.email, name: user.name || undefined, mfa_verified: true, clientId: null },
+    15 * 60
+  );
+  setConsoleSessionCookie(req, res, accessToken);
+
+  const qs = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    resource,
+    scope: scopes.join(' '),
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256',
+    ...(state ? { state } : {}),
+  });
+  return res.redirect(`/oauth/authorize?${qs.toString()}`);
+});
+
+// GET /oauth/authorize - Sign-in gate (if needed) + CSRF-protected consent screen
 router.get('/authorize', async (req, res) => {
   const issuer = env.APP_BASE_URL.replace(/\/$/, '');
   const clientId = String(req.query.client_id || '').trim();
@@ -114,38 +325,48 @@ router.get('/authorize', async (req, res) => {
     return res.redirect(errUrl);
   }
 
-  // Render clean consent screen (user approves with their Amygdala session token)
-  const scopeListHtml = scopes.map((s) => `<li><code>${escapeHtml(s)}</code></li>`).join('');
-  return res.setHeader('Content-Type', 'text/html; charset=utf-8').send(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Authorize ${escapeHtml(client.clientName)} — Amygdala</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#0f172a;font-family:system-ui,sans-serif;padding:24px}.card{max-width:440px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px;box-shadow:0 8px 30px rgba(15,23,42,.08)}h1{font-size:20px;margin:0 0 8px}p{font-size:14px;color:#475569;margin:0 0 14px}ul{padding-left:20px;margin:12px 0 20px}li{margin:6px 0}.meta{font-size:12px;color:#64748b;word-break:break-all;background:#f1f5f9;padding:8px 10px;border-radius:8px;margin-bottom:14px}.actions{display:flex;gap:10px}button{flex:1;padding:11px;border-radius:8px;border:0;font-weight:600;cursor:pointer}.approve{background:#0f766e;color:#fff}.deny{background:#e2e8f0;color:#0f172a}</style>
-</head><body><div class="card">
-<h1>Authorize AI Agent</h1>
-<p><strong>${escapeHtml(client.clientName)}</strong> requests delegated access on your behalf.</p>
-<div class="meta"><strong>Client:</strong> ${escapeHtml(client.clientId)}<br><strong>Resource:</strong> ${escapeHtml(resource)}</div>
-<p>Requested permissions:</p><ul>${scopeListHtml}</ul>
-<form method="POST" action="/oauth/authorize" id="consentForm">
-  <input type="hidden" name="client_id" value="${escapeHtml(clientId)}">
-  <input type="hidden" name="redirect_uri" value="${escapeHtml(redirectUri)}">
-  <input type="hidden" name="state" value="${escapeHtml(state)}">
-  <input type="hidden" name="scope" value="${escapeHtml(scopes.join(' '))}">
-  <input type="hidden" name="resource" value="${escapeHtml(resource)}">
-  <input type="hidden" name="code_challenge" value="${escapeHtml(codeChallenge)}">
-  <input type="hidden" name="code_challenge_method" value="S256">
-  <input type="hidden" name="decision" id="decisionInput" value="approve">
-  <div class="actions">
-    <button type="submit" class="deny" onclick="document.getElementById('decisionInput').value='deny'">Deny</button>
-    <button type="submit" class="approve" onclick="document.getElementById('decisionInput').value='approve'">Approve Access</button>
-  </div>
-</form>
-</div></body></html>`);
+  const csrfToken = getOrCreateCsrfToken(req, res);
+  const user = extractConsoleUser(req);
+  if (!user) {
+    return res.setHeader('Content-Type', 'text/html; charset=utf-8').send(
+      renderSignInPage({ client, redirectUri, state, scopes, resource, codeChallenge, csrfToken })
+    );
+  }
+
+  // Chromium enforces CSP form-action from the submitting page on 302 redirects after form POST.
+  // Permit ONLY the exact validated redirect_uri origin on the consent screen.
+  const cbOrigin = new URL(redirectUri).origin;
+  res.setHeader(
+    'Content-Security-Policy',
+    `default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' ${cbOrigin}`
+  );
+  return res.setHeader('Content-Type', 'text/html; charset=utf-8').send(
+    renderConsentPage({
+      client,
+      userEmail: user.email,
+      redirectUri,
+      state,
+      scopes,
+      resource,
+      codeChallenge,
+      csrfToken,
+    })
+  );
 });
 
-// POST /oauth/authorize - Approves or denies consent, issues single-use PKCE auth code with RFC 9207 `iss`
+// POST /oauth/authorize - Approves or denies consent (CSRF strictly enforced for browser sessions)
 router.post('/authorize', async (req, res) => {
   const issuer = env.APP_BASE_URL.replace(/\/$/, '');
   const body = req.body || {};
+  const user = extractConsoleUser(req);
+
+  // Enforce CSRF token on all browser cookie-authenticated submissions
+  if (!user || user.viaCookie) {
+    if (!verifyBrowserCsrf(req)) {
+      return res.status(403).json({ error: 'Invalid CSRF token', code: 'CSRF_INVALID' });
+    }
+  }
+
   const clientId = String(body.client_id || '').trim();
   const redirectUri = String(body.redirect_uri || '').trim();
   const state = String(body.state || '').trim();
@@ -174,12 +395,16 @@ router.post('/authorize', async (req, res) => {
 
   if (decision === 'deny') {
     const denyUrl = appendAuthResponseParams(redirectUri, { error: 'access_denied', ...(state ? { state } : {}) }, issuer);
+    const cbOrigin = new URL(redirectUri).origin;
+    res.setHeader(
+      'Content-Security-Policy',
+      `default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' ${cbOrigin}`
+    );
     return res.redirect(denyUrl);
   }
 
-  const user = extractConsoleUser(req);
   if (!user) {
-    return res.status(401).json({ error: 'unauthorized', error_description: 'Sign in with a valid Amygdala Bearer access token to approve consent.' });
+    return res.status(401).json({ error: 'unauthorized', error_description: 'Sign in with a valid Amygdala session to approve consent.' });
   }
 
   const scopes = parseRequestedScopes(scopeRaw).filter(
@@ -191,15 +416,26 @@ router.post('/authorize', async (req, res) => {
   }
 
   try {
-    const { grantId, code } = await createGrantAndAuthCode({
-      userId: user.sub,
-      clientId: client.clientId,
-      clientName: client.clientName,
-      redirectUri,
-      resource,
-      scopes,
-      codeChallenge,
+    const { grantId, code } = await withTransaction(async (db) => {
+      const grantRes = await db.query(
+        `INSERT INTO oauth_agent_grants (user_id, client_id, client_name, resource, scopes)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id`,
+        [user.sub, client!.clientId, client!.clientName, resource, scopes]
+      );
+      const gid = grantRes.rows[0].id as string;
+      const rawCode = crypto.randomBytes(32).toString('base64url');
+      const codeHash = hashToken(rawCode);
+      const expiresAt = new Date(Date.now() + OAUTH_CODE_TTL_SECONDS * 1000);
+      await db.query(
+        `INSERT INTO oauth_authorization_codes
+           (code_hash, grant_id, user_id, client_id, redirect_uri, resource, scopes, code_challenge, code_challenge_method, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'S256', $9)`,
+        [codeHash, gid, user.sub, client!.clientId, redirectUri, resource, scopes, codeChallenge, expiresAt]
+      );
+      return { grantId: gid, code: rawCode };
     });
+
     await recordAuditEvent({
       req,
       eventType: 'oauth.grant_created',
@@ -213,6 +449,13 @@ router.post('/authorize', async (req, res) => {
     if (req.header('accept')?.includes('application/json')) {
       return res.json({ redirectUrl: callbackUrl, code, state: state || undefined, iss: issuer, grantId });
     }
+    // Chromium enforces CSP form-action on 302 redirects resulting from form POSTs.
+    // Permit ONLY the exact validated redirect_uri origin (no wildcards).
+    const cbOrigin = new URL(redirectUri).origin;
+    res.setHeader(
+      'Content-Security-Policy',
+      `default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' ${cbOrigin}`
+    );
     return res.redirect(callbackUrl);
   } catch (err) {
     logger.error({ err }, 'OAuth authorize error');
@@ -279,23 +522,24 @@ router.post('/token', async (req, res) => {
         scopes,
       });
 
-      await query(
-        `INSERT INTO oauth_access_tokens (jti, grant_id, user_id, client_id, resource, scopes, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [issued.jti, row.grant_id, row.user_id, row.client_id, row.resource, scopes, issued.expiresAt]
-      );
-      await query('UPDATE oauth_agent_grants SET last_used_at = now() WHERE id = $1', [row.grant_id]);
-
       let refreshToken: string | undefined;
-      if (scopes.includes('offline_access')) {
-        refreshToken = crypto.randomBytes(32).toString('base64url');
-        const rtExp = new Date(Date.now() + OAUTH_REFRESH_TOKEN_TTL_SECONDS * 1000);
-        await query(
-          `INSERT INTO oauth_refresh_tokens (token_hash, grant_id, user_id, client_id, resource, scopes, expires_at)
+      await withTransaction(async (db) => {
+        await db.query(
+          `INSERT INTO oauth_access_tokens (jti, grant_id, user_id, client_id, resource, scopes, expires_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [hashToken(refreshToken), row.grant_id, row.user_id, row.client_id, row.resource, scopes, rtExp]
+          [issued.jti, row.grant_id, row.user_id, row.client_id, row.resource, scopes, issued.expiresAt]
         );
-      }
+        await db.query('UPDATE oauth_agent_grants SET last_used_at = now() WHERE id = $1', [row.grant_id]);
+        if (scopes.includes('offline_access')) {
+          refreshToken = crypto.randomBytes(32).toString('base64url');
+          const rtExp = new Date(Date.now() + OAUTH_REFRESH_TOKEN_TTL_SECONDS * 1000);
+          await db.query(
+            `INSERT INTO oauth_refresh_tokens (token_hash, grant_id, user_id, client_id, resource, scopes, expires_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [hashToken(refreshToken), row.grant_id, row.user_id, row.client_id, row.resource, scopes, rtExp]
+          );
+        }
+      });
 
       await recordAuditEvent({
         req,
@@ -350,17 +594,19 @@ router.post('/token', async (req, res) => {
         grantId: row.grant_id,
         scopes,
       });
-      await query(
-        `INSERT INTO oauth_access_tokens (jti, grant_id, user_id, client_id, resource, scopes, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [issued.jti, row.grant_id, row.user_id, row.client_id, row.resource, scopes, issued.expiresAt]
-      );
       const newRt = crypto.randomBytes(32).toString('base64url');
-      await query(
-        `INSERT INTO oauth_refresh_tokens (token_hash, grant_id, user_id, client_id, resource, scopes, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [hashToken(newRt), row.grant_id, row.user_id, row.client_id, row.resource, scopes, new Date(Date.now() + OAUTH_REFRESH_TOKEN_TTL_SECONDS * 1000)]
-      );
+      await withTransaction(async (db) => {
+        await db.query(
+          `INSERT INTO oauth_access_tokens (jti, grant_id, user_id, client_id, resource, scopes, expires_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [issued.jti, row.grant_id, row.user_id, row.client_id, row.resource, scopes, issued.expiresAt]
+        );
+        await db.query(
+          `INSERT INTO oauth_refresh_tokens (token_hash, grant_id, user_id, client_id, resource, scopes, expires_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [hashToken(newRt), row.grant_id, row.user_id, row.client_id, row.resource, scopes, new Date(Date.now() + OAUTH_REFRESH_TOKEN_TTL_SECONDS * 1000)]
+        );
+      });
       return res.json({
         access_token: issued.accessToken,
         token_type: 'Bearer',
@@ -378,7 +624,7 @@ router.post('/token', async (req, res) => {
   }
 });
 
-// POST /oauth/revoke (RFC 7009) - revokes token and cascades to its parent agent grant
+// POST /oauth/revoke (RFC 7009)
 router.post('/revoke', async (req, res) => {
   const token = String(req.body?.token || '').trim();
   if (!token) return res.status(200).json({});
@@ -417,7 +663,7 @@ router.post('/revoke', async (req, res) => {
   return res.status(200).json({});
 });
 
-// POST /oauth/introspect (RFC 7662) - lets MCP resource servers verify live revocation status
+// POST /oauth/introspect (RFC 7662)
 router.post('/introspect', async (req, res) => {
   const token = String(req.body?.token || '').trim();
   const expectedResource = String(req.body?.resource || '').trim();
