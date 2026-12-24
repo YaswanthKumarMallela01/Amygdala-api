@@ -1140,6 +1140,125 @@ app.get('/auth/callback', (_req, res) => {
 </html>`);
 });
 
+// Drop-in cross-origin helper script for hosted WebAuthn passkeys on ANY website
+app.get('/amygdala-passkey.js', (_req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.send(`(function(global){
+  'use strict';
+  var scriptEl = document.currentScript;
+  var defaultBase = (scriptEl && scriptEl.src) ? new URL(scriptEl.src).origin : '${env.APP_BASE_URL.replace(/\/$/, '')}';
+  function openPasskey(opts, action) {
+    opts = opts || {};
+    var apiKey = String(opts.apiKey || '').trim();
+    var baseUrl = String(opts.baseUrl || defaultBase).replace(/\\/$/, '');
+    var mode = opts.mode || 'popup';
+    if (!apiKey) return Promise.reject(new Error('AmygdalaPasskey requires { apiKey }'));
+    if (mode === 'redirect') {
+      var returnUrl = opts.redirectUri || (window.location.origin + window.location.pathname);
+      window.location.href = baseUrl + '/passkey?action=' + encodeURIComponent(action) + '&api_key=' + encodeURIComponent(apiKey) + '&redirect_uri=' + encodeURIComponent(returnUrl);
+      return new Promise(function(){});
+    }
+    var expectedOrigin = new URL(baseUrl).origin;
+    var url = baseUrl + '/passkey?action=' + encodeURIComponent(action) + '&api_key=' + encodeURIComponent(apiKey) + '&origin=' + encodeURIComponent(window.location.origin);
+    var popup = window.open(url, 'amygdala_passkey', 'width=460,height=480,menubar=no,toolbar=no,status=no');
+    if (!popup) return Promise.reject(new Error('Popup blocked. Use mode: "redirect" instead.'));
+    return new Promise(function(resolve, reject) {
+      var settled = false;
+      function cleanup() { window.removeEventListener('message', onMsg); clearInterval(timer); }
+      function onMsg(ev) {
+        if (ev.origin !== expectedOrigin || !ev.data || ev.data.type !== 'amygdala:passkey') return;
+        if (settled) return; settled = true; cleanup();
+        try { popup.close(); } catch (e) {}
+        if (ev.data.error) reject(new Error(ev.data.error));
+        else resolve(ev.data);
+      }
+      var timer = setInterval(function(){ if (popup.closed && !settled) { settled = true; cleanup(); reject(new Error('Passkey window closed.')); } }, 400);
+      window.addEventListener('message', onMsg);
+    });
+  }
+  global.AmygdalaPasskey = {
+    login: function(opts) { return openPasskey(opts, 'login'); },
+    register: function(opts) { return openPasskey(opts, 'register'); }
+  };
+})(window);`);
+});
+
+// Hosted WebAuthn passkey ceremony page (runs on Amygdala rpId for cross-domain clients)
+app.get('/passkey', async (req, res) => {
+  res.setHeader('Cross-Origin-Opener-Policy', 'unsafe-none');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  const apiKey = String(req.query.api_key || '').trim();
+  const originParam = String(req.query.origin || '').trim();
+  const redirectUriParam = String(req.query.redirect_uri || '').trim();
+  const action = req.query.action === 'register' ? 'register' : 'login';
+
+  if (!apiKey) return res.status(400).send('Missing api_key parameter.');
+  const hash = hashToken(apiKey);
+  const clientRes = await query('SELECT id, name, allowed_origins FROM api_clients WHERE api_key_hash = $1', [hash]).catch(() => ({ rows: [] as any[] }));
+  if (!clientRes.rows.length) return res.status(401).send('Invalid API key.');
+  const client = clientRes.rows[0];
+  let targetOrigin = '';
+  let redirectUri = '';
+  if (redirectUriParam) {
+    try {
+      const u = new URL(redirectUriParam);
+      if (!isOriginAllowedForClient(u.origin, client.allowed_origins || [])) return res.status(403).send('Origin not allowed for this API key.');
+      targetOrigin = u.origin;
+      redirectUri = redirectUriParam;
+    } catch { return res.status(400).send('Invalid redirect_uri.'); }
+  } else if (originParam) {
+    if (!isOriginAllowedForClient(originParam, client.allowed_origins || [])) return res.status(403).send('Origin not allowed for this API key.');
+    targetOrigin = new URL(originParam).origin;
+  } else {
+    return res.status(400).send('Provide origin or redirect_uri.');
+  }
+
+  const safeAppName = String(client.name || 'Application').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] || c));
+  return res.send(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passkey — ${safeAppName}</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;padding:24px}.card{max-width:400px;width:100%;background:#1e293b;border-radius:14px;padding:28px;text-align:center}button{background:#2563eb;color:#fff;border:0;padding:12px 20px;border-radius:8px;font-weight:600;cursor:pointer;margin-top:16px}p{color:#cbd5e1;font-size:14px}</style>
+</head><body><div class="card"><h2>Passkey ${action === 'register' ? 'Setup' : 'Sign In'}</h2><p>${safeAppName} — hosted on Amygdala for secure domain-bound WebAuthn.</p><button id="go">Continue with Passkey</button><p id="msg"></p></div>
+<script>
+const API_KEY = ${JSON.stringify(apiKey).replace(/</g, '\\u003c')};
+const ACTION = ${JSON.stringify(action)};
+const TARGET_ORIGIN = ${JSON.stringify(targetOrigin).replace(/</g, '\\u003c')};
+const REDIRECT_URI = ${JSON.stringify(redirectUri).replace(/</g, '\\u003c')};
+const b64uToBuf = (s) => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+const bufToB64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+const done = (payload) => {
+  if (REDIRECT_URI) {
+    const u = new URL(REDIRECT_URI);
+    u.hash = payload.code ? 'passkey_code=' + encodeURIComponent(payload.code) : 'auth_error=' + encodeURIComponent(payload.error || 'Passkey failed');
+    location.href = u.toString();
+  } else if (window.opener) {
+    window.opener.postMessage({ type: 'amygdala:passkey', ...payload }, TARGET_ORIGIN);
+    setTimeout(() => window.close(), 250);
+  }
+};
+document.getElementById('go').onclick = async () => {
+  const msg = document.getElementById('msg');
+  try {
+    if (ACTION !== 'login') { msg.textContent = 'Registration requires a Bearer access token via POST /v1/auth/passkey/register/options.'; return; }
+    const optRes = await fetch('/v1/auth/passkey/login/options', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY }, body: '{}' });
+    const { challengeId, options } = await optRes.json();
+    options.challenge = b64uToBuf(options.challenge);
+    if (options.allowCredentials) options.allowCredentials = options.allowCredentials.map(c => ({ ...c, id: b64uToBuf(c.id) }));
+    const cred = await navigator.credentials.get({ publicKey: options });
+    const payload = { id: cred.id, rawId: bufToB64u(cred.rawId), type: cred.type, response: { authenticatorData: bufToB64u(cred.response.authenticatorData), clientDataJSON: bufToB64u(cred.response.clientDataJSON), signature: bufToB64u(cred.response.signature), userHandle: cred.response.userHandle ? bufToB64u(cred.response.userHandle) : null } };
+    const verRes = await fetch('/v1/auth/passkey/login/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY }, body: JSON.stringify({ challengeId, response: payload, handoff: true }) });
+    const data = await verRes.json();
+    if (!verRes.ok) throw new Error(data.error || 'Passkey verification failed');
+    msg.textContent = 'Verified! Returning...';
+    done({ code: data.code });
+  } catch (e) { msg.textContent = e.message; done({ error: e.message }); }
+};
+</script></body></html>`);
+});
+
 // Global error handler
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   logger.error({ err }, 'Unhandled exception');

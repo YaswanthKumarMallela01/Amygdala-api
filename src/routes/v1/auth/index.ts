@@ -16,6 +16,7 @@ import keysRouter from './keys';
 import projectsRouter from './projects';
 import adminRouter from './admin';
 import otpRouter from './otp';
+import passkeyRouter from './passkey';
 import { createRateLimiter } from '../../../middleware/rate-limit';
 
 const router = Router();
@@ -34,6 +35,7 @@ router.use('/keys', keysRouter);
 router.use('/projects', projectsRouter);
 router.use('/admin', adminRouter);
 router.use('/otp', authEndpointLimiter, otpRouter);
+router.use('/passkey', authEndpointLimiter, passkeyRouter);
 router.use('/.well-known/jwks.json', jwksRouter);
 router.use('/mfa/enroll', mfaEnrollRouter);
 router.use('/mfa/verify', authEndpointLimiter, mfaVerifyRouter);
