@@ -123,48 +123,69 @@ export async function verifyLoginOtp(params: {
     return { ok: false, status: 400, error: 'Enter a valid 6-digit verification code.' };
   }
 
-  const res = await query(
-    `SELECT id, code_hash, attempts, used, expires_at
-     FROM login_otp_codes
-     WHERE id = $1 AND user_id = $2`,
-    [challengeId, userId]
+  // Atomically reserve one verification attempt under row lock (prevents parallel brute-force TOCTOU)
+  const attemptRes = await query(
+    `UPDATE login_otp_codes
+     SET attempts = attempts + 1
+     WHERE id = $1
+       AND user_id = $2
+       AND used = false
+       AND expires_at > now()
+       AND attempts < $3
+     RETURNING id, code_hash, attempts`,
+    [challengeId, userId, OTP_MAX_ATTEMPTS]
   );
 
-  if (res.rows.length === 0) {
-    return { ok: false, status: 401, error: 'Verification challenge not found. Please sign in again.' };
-  }
-
-  const row = res.rows[0];
-  if (row.used) {
-    return { ok: false, status: 401, error: 'This verification code has already been used or invalidated. Please sign in again.' };
-  }
-  if (new Date(row.expires_at).getTime() <= Date.now()) {
-    await query('UPDATE login_otp_codes SET used = true WHERE id = $1', [row.id]);
-    return { ok: false, status: 401, error: 'Verification code expired. Please sign in again or resend a new code.' };
-  }
-  if (row.attempts >= OTP_MAX_ATTEMPTS) {
-    await query('UPDATE login_otp_codes SET used = true WHERE id = $1', [row.id]);
+  if (attemptRes.rows.length === 0) {
+    const check = await query(
+      'SELECT used, expires_at, attempts FROM login_otp_codes WHERE id = $1 AND user_id = $2',
+      [challengeId, userId]
+    );
+    if (check.rows.length === 0) {
+      return { ok: false, status: 401, error: 'Verification challenge not found. Please sign in again.' };
+    }
+    const existing = check.rows[0];
+    if (existing.used) {
+      return { ok: false, status: 401, error: 'This verification code has already been used or invalidated. Please sign in again.' };
+    }
+    if (new Date(existing.expires_at).getTime() <= Date.now()) {
+      await query('UPDATE login_otp_codes SET used = true WHERE id = $1 AND used = false', [challengeId]);
+      return { ok: false, status: 401, error: 'Verification code expired. Please sign in again or resend a new code.' };
+    }
+    await query('UPDATE login_otp_codes SET used = true WHERE id = $1 AND used = false', [challengeId]);
     return { ok: false, status: 429, error: 'Too many invalid attempts. Please sign in again.' };
   }
 
+  const row = attemptRes.rows[0];
+  const currentAttempts = Number(row.attempts);
   const submittedHash = hashToken(cleanCode);
+
   if (!hashesEqual(submittedHash, row.code_hash)) {
-    const nextAttempts = Number(row.attempts) + 1;
-    const exhausted = nextAttempts >= OTP_MAX_ATTEMPTS;
-    await query(
-      'UPDATE login_otp_codes SET attempts = $1, used = $2 WHERE id = $3',
-      [nextAttempts, exhausted, row.id]
-    );
+    const exhausted = currentAttempts >= OTP_MAX_ATTEMPTS;
+    if (exhausted) {
+      await query('UPDATE login_otp_codes SET used = true WHERE id = $1 AND used = false', [row.id]);
+    }
     return {
       ok: false,
       status: exhausted ? 429 : 401,
       error: exhausted
         ? 'Too many invalid attempts. Please sign in again.'
-        : `Invalid verification code. ${OTP_MAX_ATTEMPTS - nextAttempts} attempt(s) remaining.`,
+        : `Invalid verification code. ${OTP_MAX_ATTEMPTS - currentAttempts} attempt(s) remaining.`,
     };
   }
 
-  await query('UPDATE login_otp_codes SET used = true WHERE id = $1', [row.id]);
+  // Atomically consume the OTP so concurrent valid submits succeed at most once
+  const consumed = await query(
+    `UPDATE login_otp_codes
+     SET used = true
+     WHERE id = $1 AND user_id = $2 AND used = false
+     RETURNING id`,
+    [row.id, userId]
+  );
+  if (consumed.rows.length === 0) {
+    return { ok: false, status: 401, error: 'This verification code has already been used or invalidated. Please sign in again.' };
+  }
+
   return { ok: true };
 }
 
@@ -272,50 +293,77 @@ export async function verifyPendingSignupOtp(params: {
     return { ok: false, status: 400, error: 'Enter a valid 6-digit verification code.' };
   }
 
-  const res = await query(
-    "SELECT id, email, name, password_hash, client_id, COALESCE(custom_data, '{}'::jsonb) AS custom_data, code_hash, attempts, verified, expires_at FROM pending_signups WHERE id = $1",
-    [params.pendingId]
+  // Atomically reserve one verification attempt under row lock
+  const attemptRes = await query(
+    `UPDATE pending_signups
+     SET attempts = attempts + 1
+     WHERE id = $1
+       AND verified = false
+       AND expires_at > now()
+       AND attempts < $2
+     RETURNING id, email, name, password_hash, client_id, COALESCE(custom_data, '{}'::jsonb) AS custom_data, code_hash, attempts`,
+    [params.pendingId, OTP_MAX_ATTEMPTS]
   );
-  if (res.rows.length === 0) {
-    return { ok: false, status: 401, error: 'Signup verification session not found. Please sign up again.' };
-  }
 
-  const row = res.rows[0];
-  if (row.verified) {
-    return { ok: false, status: 401, error: 'This verification code has already been used or invalidated. Please sign up again.' };
-  }
-  if (new Date(row.expires_at).getTime() <= Date.now()) {
-    await query('UPDATE pending_signups SET verified = true WHERE id = $1', [row.id]);
-    return { ok: false, status: 401, error: 'Verification code expired. Please sign up again.' };
-  }
-  if (row.attempts >= OTP_MAX_ATTEMPTS) {
-    await query('UPDATE pending_signups SET verified = true WHERE id = $1', [row.id]);
+  if (attemptRes.rows.length === 0) {
+    const check = await query(
+      'SELECT verified, expires_at, attempts FROM pending_signups WHERE id = $1',
+      [params.pendingId]
+    );
+    if (check.rows.length === 0) {
+      return { ok: false, status: 401, error: 'Signup verification session not found. Please sign up again.' };
+    }
+    const existing = check.rows[0];
+    if (existing.verified) {
+      return { ok: false, status: 401, error: 'This verification code has already been used or invalidated. Please sign up again.' };
+    }
+    if (new Date(existing.expires_at).getTime() <= Date.now()) {
+      await query('UPDATE pending_signups SET verified = true WHERE id = $1 AND verified = false', [params.pendingId]);
+      return { ok: false, status: 401, error: 'Verification code expired. Please sign up again.' };
+    }
+    await query('UPDATE pending_signups SET verified = true WHERE id = $1 AND verified = false', [params.pendingId]);
     return { ok: false, status: 429, error: 'Too many invalid attempts. Please sign up again.' };
   }
 
+  const row = attemptRes.rows[0];
+  const currentAttempts = Number(row.attempts);
   const submittedHash = hashToken(cleanCode);
+
   if (!hashesEqual(submittedHash, row.code_hash)) {
-    const nextAttempts = Number(row.attempts) + 1;
-    const exhausted = nextAttempts >= OTP_MAX_ATTEMPTS;
-    await query('UPDATE pending_signups SET attempts = $1, verified = $2 WHERE id = $3', [nextAttempts, exhausted, row.id]);
+    const exhausted = currentAttempts >= OTP_MAX_ATTEMPTS;
+    if (exhausted) {
+      await query('UPDATE pending_signups SET verified = true WHERE id = $1 AND verified = false', [row.id]);
+    }
     return {
       ok: false,
       status: exhausted ? 429 : 401,
       error: exhausted
         ? 'Too many invalid attempts. Please sign up again.'
-        : `Invalid verification code. ${OTP_MAX_ATTEMPTS - nextAttempts} attempt(s) remaining.`,
+        : `Invalid verification code. ${OTP_MAX_ATTEMPTS - currentAttempts} attempt(s) remaining.`,
     };
   }
 
-  await query('UPDATE pending_signups SET verified = true WHERE id = $1', [row.id]);
+  // Atomically consume pending signup so concurrent submits succeed at most once
+  const consumed = await query(
+    `UPDATE pending_signups
+     SET verified = true
+     WHERE id = $1 AND verified = false
+     RETURNING email, name, password_hash, client_id, COALESCE(custom_data, '{}'::jsonb) AS custom_data`,
+    [row.id]
+  );
+  if (consumed.rows.length === 0) {
+    return { ok: false, status: 401, error: 'This verification code has already been used or invalidated. Please sign up again.' };
+  }
+
+  const finalRow = consumed.rows[0];
   return {
     ok: true,
     signup: {
-      email: row.email,
-      name: row.name || null,
-      passwordHash: row.password_hash,
-      clientId: row.client_id || null,
-      customData: row.custom_data && typeof row.custom_data === 'object' ? row.custom_data : {},
+      email: finalRow.email,
+      name: finalRow.name || null,
+      passwordHash: finalRow.password_hash,
+      clientId: finalRow.client_id || null,
+      customData: finalRow.custom_data && typeof finalRow.custom_data === 'object' ? finalRow.custom_data : {},
     },
   };
 }
@@ -442,49 +490,87 @@ export async function verifyProjectOtp(params: {
     return { ok: false, status: 400, error: 'Enter a valid 6-digit verification code.' };
   }
 
-  const res = params.clientId
+  // Atomically reserve one verification attempt under row lock
+  const attemptRes = params.clientId
     ? await query(
-        'SELECT id, email, purpose, code_hash, attempts, used, expires_at FROM project_otp_challenges WHERE id = $1 AND client_id = $2',
-        [params.challengeId, params.clientId]
+        `UPDATE project_otp_challenges
+         SET attempts = attempts + 1
+         WHERE id = $1
+           AND client_id = $2
+           AND used = false
+           AND expires_at > now()
+           AND attempts < $3
+         RETURNING id, email, purpose, code_hash, attempts`,
+        [params.challengeId, params.clientId, OTP_MAX_ATTEMPTS]
       )
     : await query(
-        'SELECT id, email, purpose, code_hash, attempts, used, expires_at FROM project_otp_challenges WHERE id = $1 AND client_id IS NULL',
-        [params.challengeId]
+        `UPDATE project_otp_challenges
+         SET attempts = attempts + 1
+         WHERE id = $1
+           AND client_id IS NULL
+           AND used = false
+           AND expires_at > now()
+           AND attempts < $2
+         RETURNING id, email, purpose, code_hash, attempts`,
+        [params.challengeId, OTP_MAX_ATTEMPTS]
       );
 
-  if (res.rows.length === 0) {
-    return { ok: false, status: 401, error: 'Verification challenge not found. Please request a new code.' };
-  }
-
-  const row = res.rows[0];
-  if (row.used) {
-    return { ok: false, status: 401, error: 'This verification code has already been used or invalidated.' };
-  }
-  if (new Date(row.expires_at).getTime() <= Date.now()) {
-    await query('UPDATE project_otp_challenges SET used = true WHERE id = $1', [row.id]);
-    return { ok: false, status: 401, error: 'Verification code expired. Please request a new code.' };
-  }
-  if (row.attempts >= OTP_MAX_ATTEMPTS) {
-    await query('UPDATE project_otp_challenges SET used = true WHERE id = $1', [row.id]);
+  if (attemptRes.rows.length === 0) {
+    const check = params.clientId
+      ? await query(
+          'SELECT used, expires_at, attempts FROM project_otp_challenges WHERE id = $1 AND client_id = $2',
+          [params.challengeId, params.clientId]
+        )
+      : await query(
+          'SELECT used, expires_at, attempts FROM project_otp_challenges WHERE id = $1 AND client_id IS NULL',
+          [params.challengeId]
+        );
+    if (check.rows.length === 0) {
+      return { ok: false, status: 401, error: 'Verification challenge not found. Please request a new code.' };
+    }
+    const existing = check.rows[0];
+    if (existing.used) {
+      return { ok: false, status: 401, error: 'This verification code has already been used or invalidated.' };
+    }
+    if (new Date(existing.expires_at).getTime() <= Date.now()) {
+      await query('UPDATE project_otp_challenges SET used = true WHERE id = $1 AND used = false', [params.challengeId]);
+      return { ok: false, status: 401, error: 'Verification code expired. Please request a new code.' };
+    }
+    await query('UPDATE project_otp_challenges SET used = true WHERE id = $1 AND used = false', [params.challengeId]);
     return { ok: false, status: 429, error: 'Too many invalid attempts. Please request a new code.' };
   }
 
+  const row = attemptRes.rows[0];
+  const currentAttempts = Number(row.attempts);
   const submittedHash = hashToken(cleanCode);
+
   if (!hashesEqual(submittedHash, row.code_hash)) {
-    const nextAttempts = Number(row.attempts) + 1;
-    const exhausted = nextAttempts >= OTP_MAX_ATTEMPTS;
-    await query('UPDATE project_otp_challenges SET attempts = $1, used = $2 WHERE id = $3', [nextAttempts, exhausted, row.id]);
+    const exhausted = currentAttempts >= OTP_MAX_ATTEMPTS;
+    if (exhausted) {
+      await query('UPDATE project_otp_challenges SET used = true WHERE id = $1 AND used = false', [row.id]);
+    }
     return {
       ok: false,
       status: exhausted ? 429 : 401,
       error: exhausted
         ? 'Too many invalid attempts. Please request a new code.'
-        : `Invalid verification code. ${OTP_MAX_ATTEMPTS - nextAttempts} attempt(s) remaining.`,
+        : `Invalid verification code. ${OTP_MAX_ATTEMPTS - currentAttempts} attempt(s) remaining.`,
     };
   }
 
-  await query('UPDATE project_otp_challenges SET used = true WHERE id = $1', [row.id]);
-  return { ok: true, challenge: { email: row.email, purpose: row.purpose } };
+  // Atomically consume project OTP so concurrent valid submits succeed at most once
+  const consumed = await query(
+    `UPDATE project_otp_challenges
+     SET used = true
+     WHERE id = $1 AND used = false
+     RETURNING email, purpose`,
+    [row.id]
+  );
+  if (consumed.rows.length === 0) {
+    return { ok: false, status: 401, error: 'This verification code has already been used or invalidated.' };
+  }
+
+  return { ok: true, challenge: { email: consumed.rows[0].email, purpose: consumed.rows[0].purpose } };
 }
 
 export async function resendProjectOtp(params: {
