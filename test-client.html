@@ -4930,7 +4930,7 @@
                 <div class="docs-hero-btns">
                   <button class="btn-create-key-primary" onclick="switchDocTab('agent-prompt')">🤖 Copy AI Agent Prompt</button>
                   <button class="btn-outline-project" onclick="switchDocTab('quickstart')">Get Started in 5 Minutes &rarr;</button>
-                  <button class="btn-outline-project" onclick="switchDocTab('endpoints')">Explore 15 Endpoints</button>
+                  <button class="btn-outline-project" onclick="switchDocTab('endpoints')">Explore All Endpoints</button>
                   <a href="https://github.com/YaswanthKumarMallela01/Amygdala-api" target="_blank" class="btn-outline-project" style="text-decoration: none;">GitHub Source</a>
                 </div>
               </div>
@@ -4986,18 +4986,18 @@ Content-Type: application/json</div>
                 </div>
                 <div class="step-card">
                   <div class="step-num-badge">2</div>
-                  <div class="step-title">Send Auth Request</div>
-                  <div class="step-desc">Call <code>/v1/auth/signup</code> or <code>/login</code> with your key in the <code>x-api-key</code> header.</div>
+                  <div class="step-title">Fetch Policy &amp; Verify</div>
+                  <div class="step-desc">Read <code>GET /config?api_key=...</code> for OTP, MFA, Turnstile, and custom field rules. Obtain a Turnstile token via <code>amygdala-turnstile.js</code>.</div>
                 </div>
                 <div class="step-card">
                   <div class="step-num-badge">3</div>
-                  <div class="step-title">Receive Tokens</div>
-                  <div class="step-desc">Store the 15-minute <code>accessToken</code> in memory, and <code>refreshToken</code> in secure storage.</div>
+                  <div class="step-title">Handle Challenges &amp; Tokens</div>
+                  <div class="step-desc">Check <code>otpRequired</code> / <code>mfaRequired</code> before expecting <code>accessToken</code>. Store tokens and track ISO <code>expiresAt</code>.</div>
                 </div>
                 <div class="step-card">
                   <div class="step-num-badge">4</div>
-                  <div class="step-title">Call Authenticated APIs</div>
-                  <div class="step-desc">Pass <code>Authorization: Bearer &lt;accessToken&gt;</code> to access user profiles or verify JWT locally with JWKS.</div>
+                  <div class="step-title">Profile &amp; Live Validation</div>
+                  <div class="step-desc">Call <code>GET /v1/auth/me</code> on startup/focus to catch revoked/blocked sessions or missing custom columns after OAuth.</div>
                 </div>
               </div>
             </div>
@@ -5127,7 +5127,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
           <!-- TAB 4: API ENDPOINTS (FULL 15 ENDPOINTS) -->
           <div id="docTab-endpoints" class="doc-tab-content" style="display: none;">
             <div class="glass-card-panel">
-              <div style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 16px;">⚡ All 15 API Endpoints (Comprehensive Reference)</div>
+              <div style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 16px;">⚡ API Endpoints (Comprehensive Reference)</div>
               
               <div style="display: flex; flex-direction: column; gap: 14px;">
                 <!-- 1. POST /v1/auth/signup -->
@@ -5284,7 +5284,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                     <span style="font-size: 11px; color: #a9cdb8;">Bearer Auth</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
-                    Validates 6-digit TOTP code. Body: <code>{ "code": "123456" }</code>. Activates MFA for user.
+                    Accepts <code>mfaToken</code> via <code>Authorization: Bearer</code> or JSON body (<code>{ "code": "123456", "mfaToken": "..." }</code>) on login challenges (10-min TTL, issuer <code>amygdala</code>), or <code>accessToken</code> during enrollment. Returns distinct codes: <code>MFA_TOKEN_EXPIRED</code>, <code>MFA_TOKEN_INVALID</code>, <code>INVALID_MFA_CODE</code>.
                   </div>
                 </div>
 
@@ -5340,7 +5340,7 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                     <span style="font-size: 11px; color: var(--text-dim);">Auth: x-api-key</span>
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted);">
-                    Sends a cryptographically secure 1-hour password reset link to user's registered email.
+                    Sends a light-themed, cryptographically secure 30-minute password reset link &amp; token to the user's email.
                   </div>
                 </div>
 
@@ -5385,6 +5385,48 @@ api.interceptors.response.<span class="tok-fn">use</span>(
                   </div>
                   <div style="font-size: 12.5px; color: var(--text-muted);">
                     List all project API keys, create a new key with name &amp; CORS origins, or delete an existing key.
+                  </div>
+                </div>
+
+                <!-- 16. GET /config -->
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                    <div>
+                      <span class="method-badge badge-get">GET</span>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/config</strong>
+                    </div>
+                    <span style="font-size: 11px; color: #a9cdb8;">Optional x-api-key / ?api_key=</span>
+                  </div>
+                  <div style="font-size: 12.5px; color: var(--text-muted);">
+                    Returns <code>turnstileSiteKey</code>, <code>emailOtpEnabled</code>, <code>signupOtpEnabled</code>, <code>loginOtpEnabled</code>, <code>mfaEnabled</code>, <code>turnstileRequiredOnSignup</code>, <code>turnstileRequiredOnLogin</code>, and <code>customFields</code>.
+                  </div>
+                </div>
+
+                <!-- 17. Email OTP & Standalone Project OTP -->
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                    <div>
+                      <span class="method-badge badge-post">POST</span>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/otp/{request,verify,resend}</strong>
+                    </div>
+                    <span style="font-size: 11px; color: var(--text-dim);">Auth: x-api-key</span>
+                  </div>
+                  <div style="font-size: 12.5px; color: var(--text-muted);">
+                    Standalone on-demand Email OTP for any project action (also <code>/signup/{verify,resend}-otp</code> and <code>/login/{verify,resend}-otp</code>). Always returns <code>projectName</code>, <code>maskedEmail</code>, and ISO <code>expiresAt</code> (never plaintext OTP).
+                  </div>
+                </div>
+
+                <!-- 18. Project Policy, Custom Columns & Admin Controls -->
+                <div style="background: #0e1013; padding: 18px; border-radius: 12px; border: 1px solid var(--card-border);">
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                    <div>
+                      <span class="method-badge badge-patch">PATCH</span>
+                      <strong style="color: #e4eeea; font-family: var(--font-mono); font-size: 14px;">/v1/auth/projects/:id/settings</strong>
+                    </div>
+                    <span style="font-size: 11px; color: #a9cdb8;">Bearer Auth</span>
+                  </div>
+                  <div style="font-size: 12.5px; color: var(--text-muted);">
+                    Updates <code>sessionTtlMinutes</code>, <code>requireSignupOtp</code>, <code>requireLoginOtp</code>, <code>requireMfa</code>, and <code>customFields</code>. Companion routes: <code>GET /export.xlsx</code>, <code>POST /users/:userId/block</code>, <code>/unblock</code>, and <code>/disable-mfa</code>.
                   </div>
                 </div>
               </div>
@@ -5462,21 +5504,21 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
             <div class="glass-card-panel">
               <div style="font-size: 16px; font-weight: 700; color: #e4eeea; margin-bottom: 6px;">⚠️ Standard Error Reference</div>
               <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px;">
-                All error responses return a standardized JSON envelope: <code>{ "error": "Descriptive message" }</code>.
+                All error responses return a standardized JSON envelope: <code>{ "error": "Descriptive message", "code": "STABLE_CODE" }</code>.
               </p>
 
               <div style="display: flex; flex-direction: column; gap: 10px;">
                 <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">400</span>
-                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Bad Request</strong> — Zod schema validation failed (missing password, malformed email, or invalid payload).</div>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Bad Request</strong> — Validation error, <code>INVALID_MFA_CODE</code> (wrong 6-digit TOTP), <code>CUSTOM_FIELDS_REQUIRED</code>, or <code>INVALID_CUSTOM_FIELD</code>.</div>
                 </div>
                 <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">401</span>
-                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Unauthorized</strong> — Invalid password, expired RS256 token, revoked refresh token, or invalid <code>x-api-key</code>.</div>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Unauthorized</strong> — <code>SESSION_REVOKED</code> (distinct messages for manual revoke, newer login replacement, and TTL expiry), <code>MFA_TOKEN_EXPIRED</code>, <code>MFA_TOKEN_INVALID</code>, or invalid <code>x-api-key</code>.</div>
                 </div>
                 <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">403</span>
-                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Forbidden</strong> — Cloudflare Turnstile bot verification failed or CORS origin mismatch for this API key.</div>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Forbidden</strong> — <code>USER_BLOCKED_BY_AMYGDALA</code> (optional <code>reason</code>), <code>TURNSTILE_REQUIRED</code> (missing token), <code>TURNSTILE_FAILED</code> (invalid/expired/duplicate token), or CORS origin mismatch.</div>
                 </div>
                 <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">409</span>
@@ -5484,7 +5526,11 @@ jwks_client = <span class="tok-fn">PyJWKClient</span>(url)
                 </div>
                 <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
                   <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">429</span>
-                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Too Many Requests</strong> — Redis sliding window rate limit exceeded (e.g. max 5 login attempts / 15 mins).</div>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Too Many Requests</strong> — Rate limit exceeded, OTP resend cooldown (30s), or max OTP verification attempts (5).</div>
+                </div>
+                <div style="display: flex; gap: 14px; padding: 14px; background: #0e1013; border-radius: 8px; border: 1px solid var(--card-border);">
+                  <span style="font-weight: 800; color: #ebb1a3; font-family: var(--font-mono); width: 60px;">503</span>
+                  <div style="font-size: 13px; color: var(--text-muted);"><strong style="color: #e4eeea;">Service Unavailable</strong> — <code>OTP_DELIVERY_FAILED</code> when email relays fail (configure <code>GMAIL_WEBAPP_URL</code>, <code>BREVO_API_KEY</code>, or verified Resend domain on Render Free).</div>
                 </div>
               </div>
             </div>
