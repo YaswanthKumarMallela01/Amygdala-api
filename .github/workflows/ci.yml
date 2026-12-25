@@ -65,5 +65,5 @@ jobs:
 
       - name: Run Python SDK tests
         run: |
-          pip install pytest cryptography PyJWT requests
+          pip install -e "sdk/python[fastapi,flask,dev]" httpx
           python -m pytest sdk/python/tests/test_client.py -q
