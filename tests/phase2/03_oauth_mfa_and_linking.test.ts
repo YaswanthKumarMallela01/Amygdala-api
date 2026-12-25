@@ -7,7 +7,7 @@ const pair = crypto.generateKeyPairSync('rsa', {
   publicKeyEncoding: { type: 'spki', format: 'pem' },
   privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
 });
-process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://postgres:amygdala_test@127.0.0.1:5432/amygdala_test';
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://postgres@127.0.0.1:5432/amygdala_test';
 process.env.DATABASE_SSL_MODE = 'disable';
 process.env.REDIS_URL = process.env.TEST_REDIS_URL || 'redis://127.0.0.1:6379';
 process.env.GOOGLE_CLIENT_ID = 'dummy';
@@ -110,4 +110,26 @@ test('Phase 2: OAuth login enforces MFA challenge when user has mfa_secret and p
     await query('DELETE FROM users WHERE id = $1', [userId]);
     await query('DELETE FROM api_clients WHERE id IN ($1, $2)', [pOn.rows[0].id, pOff.rows[0].id]);
   }
+});
+
+test('Phase 2: Google ID token parser validates iss, aud, exp, and email_verified claims', async () => {
+  const { parseAndValidateGoogleIdToken } = await import('../../src/services/oauth/google.service');
+  const makeJwt = (payload: Record<string, any>) =>
+    `eyJhbGciOiJSUzI1NiJ9.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
+  const now = Math.floor(Date.now() / 1000);
+
+  const valid = parseAndValidateGoogleIdToken(
+    makeJwt({ iss: 'https://accounts.google.com', aud: 'dummy', exp: now + 600, sub: 'g1', email: 'u@example.com', email_verified: true, name: 'U' }),
+    'dummy',
+    now
+  );
+  assert.equal(valid.emailVerified, true);
+
+  assert.throws(() => parseAndValidateGoogleIdToken(makeJwt({ iss: 'https://evil.example', aud: 'dummy', exp: now + 600, sub: 'g1', email: 'u@example.com' }), 'dummy', now), /issuer/i);
+  assert.throws(() => parseAndValidateGoogleIdToken(makeJwt({ iss: 'https://accounts.google.com', aud: 'other-client', exp: now + 600, sub: 'g1', email: 'u@example.com' }), 'dummy', now), /audience/i);
+  assert.throws(() => parseAndValidateGoogleIdToken(makeJwt({ iss: 'https://accounts.google.com', aud: 'dummy', exp: now - 10, sub: 'g1', email: 'u@example.com' }), 'dummy', now), /expired/i);
+  assert.equal(
+    parseAndValidateGoogleIdToken(makeJwt({ iss: 'accounts.google.com', aud: 'dummy', exp: now + 600, sub: 'g1', email: 'u@example.com', email_verified: false }), 'dummy', now).emailVerified,
+    false
+  );
 });

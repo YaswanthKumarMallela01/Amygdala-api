@@ -562,7 +562,7 @@ The built-in console (`/` or `/test`) includes:
 
 ```bash
 # Runs EVERY test file under tests/ in isolated processes (requires disposable Postgres & Redis)
-TEST_DATABASE_URL="postgres://postgres:amygdala_test@127.0.0.1:5432/amygdala_test" \
+TEST_DATABASE_URL="postgres://postgres@127.0.0.1:5432/amygdala_test" \
 TEST_REDIS_URL="redis://127.0.0.1:6379" \
 DATABASE_SSL_MODE=disable \
 npm test

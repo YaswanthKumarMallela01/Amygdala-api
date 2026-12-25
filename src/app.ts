@@ -65,7 +65,7 @@ app.use(pinoHttp({
   serializers: {
     req(req) {
       const safeUrl = typeof req.url === 'string'
-        ? req.url.replace(/([?&](?:api_key|x-api-key|apiKey|token|turnstile_token)=)[^&]*/gi, '$1[REDACTED]')
+        ? req.url.replace(/([?&](?:api_key|x-api-key|apiKey|token|turnstile_token|passkey_code|code|code_verifier|code_challenge|access_token|refresh_token|mfa_token)=)[^&]*/gi, '$1[REDACTED]')
         : req.url;
       return {
         id: req.id,

@@ -15,6 +15,37 @@ export function buildGoogleAuthURL(state: string, codeChallenge: string): string
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
 
+export function parseAndValidateGoogleIdToken(
+  idToken: string,
+  expectedClientId: string,
+  nowSec: number = Math.floor(Date.now() / 1000)
+): { sub: string; email: string; emailVerified: boolean; name: string } {
+  const parts = String(idToken || '').split('.');
+  if (parts.length !== 3) {
+    throw new Error('Invalid ID token');
+  }
+  const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  const validIssuer = payload.iss === 'https://accounts.google.com' || payload.iss === 'accounts.google.com';
+  if (!validIssuer) {
+    throw new Error('Invalid Google ID token issuer');
+  }
+  if (payload.aud !== expectedClientId) {
+    throw new Error('Invalid Google ID token audience');
+  }
+  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) {
+    throw new Error('Expired Google ID token');
+  }
+  if (!payload.sub || !payload.email) {
+    throw new Error('Google ID token missing required sub or email claim');
+  }
+  return {
+    sub: payload.sub,
+    email: payload.email,
+    emailVerified: payload.email_verified === true,
+    name: payload.name || '',
+  };
+}
+
 export async function exchangeGoogleCode(code: string, codeVerifier: string): Promise<{ sub: string; email: string; emailVerified: boolean; name: string }> {
   try {
     const response = await fetch('https://oauth2.googleapis.com/token', {
@@ -37,22 +68,7 @@ export async function exchangeGoogleCode(code: string, codeVerifier: string): Pr
     }
 
     const data = await response.json();
-    
-    // Decode id_token payload
-    const parts = data.id_token.split('.');
-    if (parts.length !== 3) {
-      throw new Error('Invalid ID token');
-    }
-    
-    const payloadBuffer = Buffer.from(parts[1], 'base64url');
-    const payload = JSON.parse(payloadBuffer.toString('utf8'));
-    
-    return {
-      sub: payload.sub,
-      email: payload.email,
-      emailVerified: payload.email_verified === true,
-      name: payload.name || ''
-    };
+    return parseAndValidateGoogleIdToken(data.id_token, env.GOOGLE_CLIENT_ID);
   } catch (error) {
     logger.error({ err: error }, 'Google OAuth exchange error');
     throw error;
