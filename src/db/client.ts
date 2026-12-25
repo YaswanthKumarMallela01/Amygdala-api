@@ -1,8 +1,33 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Pool, type PoolClient } from 'pg';
 import type { ConnectionOptions } from 'node:tls';
 import { env } from '../config/env';
 
 export type DatabaseSslConfig = false | ConnectionOptions;
+
+function loadBundledSupabaseCa(): string | undefined {
+  const candidates = [
+    path.join(__dirname, 'certs', 'supabase-prod-ca-2021.crt'),
+    path.join(process.cwd(), 'src', 'db', 'certs', 'supabase-prod-ca-2021.crt'),
+    path.join(process.cwd(), 'dist', 'db', 'certs', 'supabase-prod-ca-2021.crt'),
+  ];
+  for (const file of candidates) {
+    if (fs.existsSync(file)) {
+      return fs.readFileSync(file, 'utf8');
+    }
+  }
+  return undefined;
+}
+
+function isSupabaseHost(connectionString: string): boolean {
+  try {
+    const host = new URL(connectionString).hostname.toLowerCase();
+    return host.endsWith('.supabase.com') || host.endsWith('.supabase.co');
+  } catch {
+    return false;
+  }
+}
 
 export function resolveDatabaseSslConfig(
   connectionString: string,
@@ -26,11 +51,24 @@ export function resolveDatabaseSslConfig(
     // Non-URL DSN; fall through to verified TLS
   }
 
-  const ca = overrides.DATABASE_SSL_CA?.trim()
+  // Explicit custom CA always wins
+  const customCa = overrides.DATABASE_SSL_CA?.trim()
     ? overrides.DATABASE_SSL_CA.replace(/\\n/g, '\n')
     : undefined;
+  if (customCa) {
+    return { rejectUnauthorized: true, ca: customCa };
+  }
 
-  return ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: true };
+  // For Supabase hosts, verify strictly against Supabase's official Root 2021 CA
+  // (which is not part of Node's default system CA bundle).
+  if (isSupabaseHost(connectionString)) {
+    const supabaseCa = loadBundledSupabaseCa();
+    if (supabaseCa) {
+      return { rejectUnauthorized: true, ca: supabaseCa };
+    }
+  }
+
+  return { rejectUnauthorized: true };
 }
 
 export const pool = new Pool({

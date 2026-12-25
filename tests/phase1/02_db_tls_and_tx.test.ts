@@ -26,12 +26,21 @@ process.env.APP_BASE_URL = 'https://amygdala.test';
 test('Phase 2: DB TLS verifies certificates by default and only disables when explicitly requested', async () => {
   const { resolveDatabaseSslConfig } = await import('../../src/db/client');
 
-  // Remote DB default: verified TLS (rejectUnauthorized: true)
-  const remoteDefault = resolveDatabaseSslConfig('postgres://u:p@db.supabase.co:5432/postgres', {});
+  // Remote non-Supabase DB default: verified TLS with system CAs only (no Supabase CA)
+  const remoteDefault = resolveDatabaseSslConfig('postgres://u:p@db.example.com:5432/postgres', {});
   assert.deepEqual(remoteDefault, { rejectUnauthorized: true });
 
-  // Custom CA PEM supported
-  const caCfg = resolveDatabaseSslConfig('postgres://u:p@db.supabase.co:5432/postgres', {
+  // Lookalike host must NOT receive Supabase CA
+  const lookalike = resolveDatabaseSslConfig('postgres://u:p@supabase.com.evil.com:5432/postgres', {});
+  assert.deepEqual(lookalike, { rejectUnauthorized: true });
+
+  // Official Supabase pooler/direct host receives verified TLS + bundled Supabase Root 2021 CA
+  const supabaseCfg = resolveDatabaseSslConfig('postgres://u:p@aws-0-eu-west-1.pooler.supabase.com:5432/postgres', {});
+  assert.equal((supabaseCfg as any).rejectUnauthorized, true);
+  assert.match((supabaseCfg as any).ca, /BEGIN CERTIFICATE/);
+
+  // Custom CA PEM always overrides bundled CA
+  const caCfg = resolveDatabaseSslConfig('postgres://u:p@aws-0-eu-west-1.pooler.supabase.com:5432/postgres', {
     DATABASE_SSL_CA: '-----BEGIN CERTIFICATE-----\\nABC\\n-----END CERTIFICATE-----',
   });
   assert.equal((caCfg as any).rejectUnauthorized, true);
